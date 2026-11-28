@@ -413,7 +413,7 @@ export const ARRealWorldModal: React.FC<ARRealWorldModalProps> = ({ isOpen, onCl
       `Real-World Stamp Proof: *${projectTitle}*\n` +
       `Physical Size: ${widthMm} × ${heightMm} mm\n` +
       `Ink Color: ${activeInk}\n` +
-      `Tested with Stamiox AR Real-World Camera Preview`
+      `Tested with StampDraw AR Real-World Camera Preview`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };

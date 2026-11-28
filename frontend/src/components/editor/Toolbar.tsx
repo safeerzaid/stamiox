@@ -7,6 +7,7 @@ import { STAMP_MOUNT_PRESETS } from '../../lib/units';
 import { Tooltip } from '../common/Tooltip';
 import { ShapeSizeBadge } from '../common/ShapeSizeBadge';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { HelpTourButton } from '../tour/HelpTourButton';
 import { MyDesignsModal } from './MyDesignsModal';
 import { SaveSplitButton } from './SaveSplitButton';
 import { useAuth } from '../../context/AuthContext';
@@ -20,7 +21,7 @@ import {
   Cloud,
   History,
   Check,
-  Compass,
+  Stamp,
   Undo2,
   Redo2,
   Copy,
@@ -102,17 +103,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   };
 
   return (
-    <header className="w-full bg-white dark:bg-slate-900 text-[#1e1e1e] dark:text-slate-100 border-b border-[#e5e5e5] dark:border-slate-800 px-2 sm:px-3 h-12 flex items-center justify-between gap-1.5 sm:gap-2 select-none z-40 relative shadow-2xs min-w-0 transition-colors">
+    <header className="tb-bar w-full bg-white dark:bg-slate-900 text-[#1e1e1e] dark:text-slate-100 border-b border-[#e5e5e5] dark:border-slate-800 px-2 sm:px-3 min-h-12 py-1 lg:py-0 lg:h-12 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 select-none z-40 relative shadow-2xs min-w-0 transition-colors">
       {/* --- LEFT: PANEL TOGGLE, HOME, DESIGN NAME & STAMP SIZE --- */}
-      <div className="flex items-center gap-0.5 shrink-0">
+      <div className="flex items-center gap-0.5 min-w-0">
         {/* only while the layers panel is hidden — when it is open, its own header has the collapse button */}
         {!isLeftSidebarOpen && (
-          <Tooltip content="Show layers" shortcut="L" side="bottom">
+          <Tooltip content="Show the list of items" shortcut="L" side="bottom">
             <button
               type="button"
               onClick={toggleLeftSidebar}
               aria-pressed={false}
-              aria-label="Toggle layers panel"
+              aria-label="Show or hide the list of items"
               className="h-8 w-8 rounded-md flex items-center justify-center transition-colors shrink-0 cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <PanelLeftOpen className="w-4 h-4" />
@@ -133,19 +134,19 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <span aria-hidden className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1.5 shrink-0" />
 
         {/* Design name — click to rename */}
-        <div className="flex items-center min-w-0">
+        <div className="flex items-center min-w-0 mr-1.5">
           <input
             type="text"
             value={projectTitle}
             onChange={(e) => setProjectTitle(e.target.value)}
-            className="font-semibold text-[13px] text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 ring-1 ring-transparent focus:ring-[#0d99ff] px-2 h-8 rounded-md outline-none w-[120px] 2xl:w-[190px] truncate transition-colors"
+            className="font-semibold text-[13px] text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-800 ring-1 ring-transparent focus:ring-[#0d99ff] px-2 h-8 rounded-md outline-none [field-sizing:content] min-w-[60px] tb-title text-ellipsis transition-colors"
             placeholder="Untitled stamp"
-            title="Click to rename"
+            title={projectTitle ? `${projectTitle} (click to rename)` : "Click to rename"}
           />
         </div>
 
         {/* Stamp size chip */}
-        <div className="relative hidden 2xl:block shrink-0">
+        <div className="relative tb-show-wide shrink-0">
           <button
             onClick={() => setIsMountOpen(!isMountOpen)}
             aria-expanded={isMountOpen}
@@ -168,7 +169,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               {/* Header */}
               <div className="px-3.5 pt-3 pb-2.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                 <span className="text-[13px] font-semibold text-slate-900 dark:text-white">Stamp size</span>
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                <span className="text-[11px] text-slate-400 dark:text-slate-400 tabular-nums">
                   <ShapeSizeBadge shape={shape} widthMm={widthMm} heightMm={heightMm} />
                 </span>
               </div>
@@ -230,7 +231,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                           <span className={`text-[12px] font-medium truncate ${isSelected ? 'text-[#0d99ff]' : 'text-slate-800 dark:text-slate-200'}`}>
                             {preset.name.replace(/\(.*\)/, '').trim()}
                           </span>
-                          <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                          <span className="text-[11px] text-slate-400 dark:text-slate-400 truncate">
                             {preset.brand} ·{' '}
                             {preset.shape === 'ROUND' ? `Ø ${preset.widthMm} mm` : `${preset.widthMm} × ${preset.heightMm} mm`}
                           </span>
@@ -266,7 +267,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             </span>
           </button>
         ) : (
-          <div role="tablist" aria-label="Workspace" className="relative grid grid-cols-2 p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0 whitespace-nowrap">
+          <div role="tablist" aria-label="View: one stamp or A4 print sheet" className="relative grid grid-cols-2 p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0 whitespace-nowrap">
             {/* sliding highlight */}
             <span
               aria-hidden
@@ -274,37 +275,39 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 viewMode === 'A4_SHEET' ? 'translate-x-full' : ''
               }`}
             />
+            <Tooltip content="One stamp: design and edit a single stamp, shown large" side="bottom" className="w-full">
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'SINGLE'}
               onClick={() => setViewMode('SINGLE')}
-              title="Design one stamp"
-              className={`relative z-10 h-7 px-3.5 flex items-center justify-center gap-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
+              className={`relative z-10 w-full h-7 px-3.5 flex items-center justify-center gap-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
                 viewMode === 'SINGLE' ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'
               }`}
             >
-              <Compass className={`w-3.5 h-3.5 ${viewMode === 'SINGLE' ? 'text-[#0d99ff]' : ''}`} />
-              <span className="hidden min-[1360px]:inline">Single</span>
+              <Stamp className={`w-3.5 h-3.5 ${viewMode === 'SINGLE' ? 'text-[#0d99ff]' : ''}`} />
+              <span className="tb-label-mid">One stamp</span>
             </button>
+            </Tooltip>
+            <Tooltip content="A4 print sheet: place many stamps on one A4 page to print them together" side="bottom" className="w-full">
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'A4_SHEET'}
               onClick={() => setViewMode('A4_SHEET')}
-              title="Arrange many stamps on an A4 sheet"
-              className={`relative z-10 h-7 px-3.5 flex items-center justify-center gap-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
+              className={`relative z-10 w-full h-7 px-3.5 flex items-center justify-center gap-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
                 viewMode === 'A4_SHEET' ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'
               }`}
             >
               <LayoutGrid className={`w-3.5 h-3.5 ${viewMode === 'A4_SHEET' ? 'text-[#0d99ff]' : ''}`} />
-              <span className="hidden min-[1360px]:inline">A4 sheet</span>
+              <span className="tb-label-mid">A4 print sheet</span>
               {a4Instances.length > 0 && (
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0d99ff] text-white text-[10px] font-bold leading-[18px] text-center tabular-nums">
                   {a4Instances.length}
                 </span>
               )}
             </button>
+            </Tooltip>
           </div>
         )}
       </div>
@@ -324,11 +327,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         const atMax = zoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1] - 0.001;
 
         return (
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-0.5 min-w-0 lg:shrink-0">
             {/* Undo / Redo / Copy / Paste */}
-            <div className="hidden sm:flex items-center gap-0.5">
+            <div className="flex items-center gap-0.5">
               <Tooltip content="Undo" shortcut="Ctrl+Z" side="bottom">
-                <button onClick={undo} disabled={!canUndo} className={`${ICON} ${canUndo ? IDLE : OFF}`} aria-label="Undo">
+                <button data-tour="undo" onClick={undo} disabled={!canUndo} className={`${ICON} ${canUndo ? IDLE : OFF}`} aria-label="Undo">
                   <Undo2 className="w-4 h-4" />
                 </button>
               </Tooltip>
@@ -355,7 +358,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 aria-expanded={isZoomOpen}
               >
                 {Math.round(zoom * 100)}%
-                <ChevronDown className={`w-3 h-3 text-slate-400 dark:text-slate-500 transition-transform duration-300 ${isZoomOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-3 h-3 text-slate-400 dark:text-slate-400 transition-transform duration-300 ${isZoomOpen ? 'rotate-180' : ''}`} />
               </button>
               <button type="button" onClick={() => stepZoom(1)} disabled={atMax} className={`${ICON} w-7 hidden min-[1360px]:flex ${atMax ? OFF : IDLE}`} title="Zoom in" aria-label="Zoom in">
                 <Plus className="w-3.5 h-3.5" />
@@ -393,7 +396,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                     className="fx-item w-full h-7 px-2.5 flex items-center justify-between rounded-md text-[12px] text-slate-700 dark:text-slate-300 cursor-pointer"
                   >
                     Fit to screen
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">220%</span>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-400 tabular-nums">220%</span>
                   </button>
                 </div>
               )}
@@ -403,29 +406,32 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
             {/* Support, Requirements & Suggestions */}
             {onOpenSupportModal && (
-              <Tooltip content="Support, Requirements & Suggestions" side="bottom">
+              <Tooltip content="Help: ask a question or tell us what you need" side="bottom">
                 <button
                   type="button"
                   onClick={onOpenSupportModal}
                   className={`${ICON} ${IDLE} hover:text-[#0d99ff] hidden min-[1360px]:flex`}
-                  aria-label="Support, Requirements & Suggestions"
+                  aria-label="Help"
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
               </Tooltip>
             )}
 
+            {/* Help: replays the editor guide */}
+            <HelpTourButton variant="editor" />
+
             {/* Theme + Save */}
             <ThemeToggle size="sm" variant="ghost" />
             {/* History: the user's saved designs & templates */}
-            <Tooltip content="My designs — your saved designs & templates" side="bottom">
+            <Tooltip content="My designs: designs you have saved" side="bottom">
               <button
                 type="button"
                 onClick={() => requireLogin(user, 'designs') && setIsDesignsOpen(true)}
                 className="h-8 px-2.5 rounded-lg flex items-center gap-1.5 text-[12px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
               >
                 <History className="w-4 h-4" />
-                <span className="hidden 2xl:inline">My designs</span>
+                <span className="tb-label-wide">My designs</span>
               </button>
             </Tooltip>
 
@@ -435,13 +441,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
 
             {/* Export — the one primary action */}
-            <Tooltip content="Export for laser / print" side="bottom">
+            <Tooltip content="Download your stamp to print or send to your stamp maker" side="bottom">
               <button
+                data-tour="export"
                 onClick={onOpenExportModal}
-                className="hidden md:flex h-8 ml-1.5 items-center gap-1.5 px-3.5 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] active:scale-[0.97] text-white text-[12px] font-semibold shadow-[0_4px_12px_-4px_rgba(13,153,255,0.7)] transition-all shrink-0 cursor-pointer select-none"
+                className="flex h-8 ml-1.5 items-center gap-1.5 px-3 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] active:scale-[0.97] text-white text-[12px] font-semibold shadow-[0_4px_12px_-4px_rgba(13,153,255,0.7)] transition-all shrink-0 cursor-pointer select-none"
               >
                 <Download className="w-3.5 h-3.5" />
-                Export
+                Download
               </button>
             </Tooltip>
 
@@ -449,10 +456,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <Tooltip content={isRightSidebarOpen ? 'Hide panel' : 'Show panel'} side="bottom">
               <button
                 type="button"
+                data-tour="settings-toggle"
                 onClick={toggleRightSidebar}
                 aria-pressed={isRightSidebarOpen}
                 className={`${ICON} ml-0.5 ${isRightSidebarOpen ? 'text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800' : IDLE}`}
-                aria-label="Toggle panel"
+                aria-label="Show or hide stamp settings"
               >
                 {isRightSidebarOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
               </button>

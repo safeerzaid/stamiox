@@ -3,6 +3,8 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useEditor } from '../../context/EditorContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { claimExport, releaseExport } from '../../lib/export-quota';
 import { A4StampInstance, COMMON_A4_PRESET_SIZES } from '../../types/a4-sheet';
 import { A4StampEditorModal } from './A4StampEditorModal';
 import {
@@ -172,6 +174,25 @@ const SheetNumberField: React.FC<{
 };
 
 export const A4ProductionSheet: React.FC = () => {
+  const { user } = useAuth();
+  // each print / download of the sheet uses one export from the account allowance
+  const exportSheet = async (kind: 'a4-print' | 'a4-svg' | 'a4-pdf') => {
+    // the print window must open during the click, before the server answers
+    const win = kind === 'a4-print' && user ? window.open('', '_blank') : null;
+    const claim = await claimExport(user, kind, projectTitle);
+    if (!claim.ok) {
+      win?.close();
+      return;
+    }
+    try {
+      if (kind === 'a4-print') printA4Sheet(a4Instances, a4Config, projectTitle, win);
+      else if (kind === 'a4-svg') downloadA4Svg(a4Instances, a4Config, `${projectTitle}_a4_sheet.svg`);
+      else await downloadA4Pdf(a4Instances, a4Config, `${projectTitle}_a4_sheet.pdf`);
+    } catch (e) {
+      console.error(e);
+      releaseExport(claim.exportId);
+    }
+  };
   const {
     projectTitle,
     elements: currentElements,
@@ -607,7 +628,7 @@ export const A4ProductionSheet: React.FC = () => {
         <div className="p-4 space-y-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
-            onClick={() => printA4Sheet(a4Instances, a4Config, projectTitle)}
+            onClick={() => exportSheet('a4-print')}
             className="w-full h-9 flex items-center justify-center gap-2 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] active:scale-[0.98] text-white text-[12px] font-semibold shadow-[0_4px_12px_-4px_rgba(13,153,255,0.7)] transition-all cursor-pointer"
           >
             <Printer className="w-4 h-4" />
@@ -616,7 +637,7 @@ export const A4ProductionSheet: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => downloadA4Svg(a4Instances, a4Config, `${projectTitle}_a4_sheet.svg`)}
+              onClick={() => exportSheet('a4-svg')}
               className="h-8 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[12px] font-medium transition-colors cursor-pointer"
             >
               <FileCode className="w-3.5 h-3.5 text-slate-400" />
@@ -624,7 +645,7 @@ export const A4ProductionSheet: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => downloadA4Pdf(a4Instances, a4Config, `${projectTitle}_a4_sheet.pdf`)}
+              onClick={() => exportSheet('a4-pdf')}
               className="h-8 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[12px] font-medium transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5 text-slate-400" />
@@ -739,7 +760,7 @@ export const A4ProductionSheet: React.FC = () => {
                     fontWeight="bold"
                     fill={(screenInvert || darkPaper) ? '#ffffff' : '#0f172a'}
                   >
-                    STAMIOX A4 GANG-SHEET PRODUCTION
+                    STAMPDRAW A4 GANG-SHEET PRODUCTION
                   </text>
                   <text
                     x="0"

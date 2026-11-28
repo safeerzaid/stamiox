@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { db } from '../services/db.service';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { logActivity, notifyAdmins } from '../services/activity.service';
 
 export const SUBSCRIPTION_PLANS = [
   {
@@ -137,6 +138,9 @@ export const upgradeSubscription = async (req: AuthRequest, res: Response) => {
       currentPeriodEnd: periodEnd,
       cancelAtPeriodEnd: false,
     });
+    const who = await db.findUserById(req.user.id);
+    logActivity('subscription.changed', `Upgraded to ${planId}`, req.user.id, { plan: planId });
+    notifyAdmins('subscription.changed', 'Plan upgraded', `${who?.name || 'A user'} upgraded to ${planId.replace('_', ' ')}.`, { link: `/admin/users/${req.user.id}`, severity: 'success' });
 
     return res.json({
       success: true,
@@ -157,6 +161,8 @@ export const cancelSubscription = async (req: AuthRequest, res: Response) => {
     const updated = await db.updateSubscription(req.user.id, {
       cancelAtPeriodEnd: true,
     });
+    logActivity('subscription.changed', 'Cancelled subscription renewal', req.user.id, { cancelAtPeriodEnd: true });
+    notifyAdmins('subscription.changed', 'Subscription cancelled', 'A user turned off renewal of their plan.', { link: `/admin/users/${req.user.id}`, severity: 'warning' });
 
     return res.json({
       success: true,

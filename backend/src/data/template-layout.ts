@@ -292,6 +292,8 @@ export function layoutTemplate(src: StampTemplateSeed): StampTemplateSeed {
       if (e.fontSize == null) e.fontSize = 3;
     }
   }
+  // hand-measured templates (copied exactly from a customer's artwork) are served as drawn
+  if (t.exactLayout) return t;
   if (t.shape === 'ROUND') layoutRound(t);
   else if (t.shape === 'RECTANGULAR' || t.shape === 'SQUARE') layoutRect(t);
   return t;

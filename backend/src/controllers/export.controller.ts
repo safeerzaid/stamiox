@@ -23,7 +23,7 @@ export const exportStampPdf = async (req: Request, res: Response) => {
       margin: 0,
       info: {
         Title: title,
-        Author: 'Stamiox Vector Stamp Studio',
+        Author: 'StampDraw Stamp Studio',
         Subject: 'Production-Ready Rubber Stamp Vector',
       },
     });

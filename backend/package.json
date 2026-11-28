@@ -1,7 +1,7 @@
 {
   "name": "stamiox-backend",
   "version": "1.0.0",
-  "description": "Backend API for Stamiox Rubber Stamp Designing Software",
+  "description": "Backend API for StampDraw Rubber Stamp Designing Software",
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node src/index.ts",
@@ -18,7 +18,8 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
-    "pdfkit": "^0.15.0"
+    "pdfkit": "^0.15.0",
+    "sanitize-html": "^2.13.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -27,6 +28,7 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^20.12.12",
     "@types/pdfkit": "^0.13.4",
+    "@types/sanitize-html": "^2.13.0",
     "prisma": "^5.14.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.5"

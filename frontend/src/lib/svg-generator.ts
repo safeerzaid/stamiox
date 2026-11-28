@@ -1,6 +1,7 @@
 import { StampElement, ArcTextElement, StraightTextElement, RingElement, SerratedRingElement, RectElement, OvalElement, LineElement, ClipartElement, ImageElement, QRCodeElement } from '../types/stamp';
-import { calculateArcGlyphs, generateSerratedPath, generatePatternFrame, framePattern } from './arc-text';
+import { calculateArcGlyphs, generateSerratedPath, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from './arc-text';
 import QRCode from 'qrcode';
+import { templateArt } from './template-art-registry';
 
 
 /**
@@ -88,6 +89,17 @@ export function generateStampSvg(options: SvgRenderOptions): string {
   `.trim();
 }
 
+/**
+ * Fill of a box / oval: none (an outline), 'ink' (solid ink — a black disc behind a logo), or
+ * 'paper' (no ink — a white band cut through a solid shape). Paper is white, or black when the
+ * stamp is drawn inverted (white ink).
+ */
+export function shapeFill(el: any, inkColor: string): string {
+  if (el?.fillMode === 'ink') return inkColor;
+  if (el?.fillMode === 'paper') return String(inkColor).toLowerCase() === '#ffffff' ? '#000000' : '#ffffff';
+  return 'none';
+}
+
 function renderElementSvg(
   el: StampElement,
   inkColor: string,
@@ -133,12 +145,16 @@ function renderElementSvg(
       const lineHeight = (txt.lineHeight || 1.25) * fontSize;
       const totalBlockHeight = (lines.length - 1) * lineHeight;
       const startY = txt.y - totalBlockHeight / 2;
+      // letter spacing also adds a gap after the last letter: shift it back so centred /
+      // right-aligned text is really centred / flush
+      const ls = Number(txt.letterSpacing) || 0;
+      const drawX = +(txt.x + (textAnchor === 'middle' ? ls / 2 : textAnchor === 'end' ? ls : 0)).toFixed(3);
 
       const renderedLines = lines
         .map((line, idx) => {
           const lineY = lines.length === 1 ? txt.y : startY + idx * lineHeight;
           return `<text 
-            x="${txt.x}" 
+            x="${drawX}" 
             y="${lineY.toFixed(2)}" 
             font-family="${txt.fontFamily || 'Montserrat, Arial, sans-serif'}" 
             font-size="${fontSize}" 
@@ -198,7 +214,7 @@ function renderElementSvg(
         <path 
           id="${s.id}" 
           d="${pathD}" 
-          fill="${isWreath && (isWreath === true || isWreath === 'wreath' || isWreath === 'checkered' || isWreath === 'diamond') ? inkColor : 'none'}" 
+          fill="${isFilledPatternStyle(isWreath) ? inkColor : 'none'}" fill-rule="${patternFillRule(isWreath)}" 
           stroke="${inkColor}" 
           stroke-width="${s.strokeWidth || 0.6}" 
         />
@@ -210,7 +226,7 @@ function renderElementSvg(
       const pat = framePattern(r);
       if (pat) {
         const d = generatePatternFrame({ kind: 'rect', x: r.x, y: r.y, w: r.width, h: r.height, r: Math.max(r.rx || 0, pat.band) }, pat.band, pat.spacing, pat.style, pat.teeth);
-        return `<path id="${r.id}" d="${d}" fill="${pat.fill ? inkColor : 'none'}" stroke="${inkColor}" stroke-width="${r.strokeWidth || 0.5}" />`;
+        return `<path id="${r.id}" d="${d}" fill="${pat.fill ? inkColor : 'none'}" fill-rule="${patternFillRule(pat.style)}" stroke="${inkColor}" stroke-width="${r.strokeWidth || 0.5}" />`;
       }
       const dashAttr = dashAttrs(r.strokeType, r.strokeWidth || 0.6);
 
@@ -221,11 +237,11 @@ function renderElementSvg(
           y="${r.y}" 
           width="${r.width}" 
           height="${r.height}" 
-          rx="${r.rx || 0}" 
-          ry="${r.ry || 0}" 
-          fill="none" 
-          stroke="${inkColor}" 
-          stroke-width="${r.strokeWidth || 0.6}" 
+          rx="${r.rx || 0}"
+          ry="${r.ry || 0}"
+          fill="${shapeFill(r, inkColor)}"
+          stroke="${(r as any).fillMode === 'paper' ? 'none' : inkColor}"
+          stroke-width="${r.strokeWidth || 0.6}"
           ${dashAttr} 
         />
       `;
@@ -236,7 +252,7 @@ function renderElementSvg(
       const opat = framePattern(o);
       if (opat) {
         const d = generatePatternFrame({ kind: 'ellipse', cx: o.cx, cy: o.cy, rx: o.rx, ry: o.ry }, opat.band, opat.spacing, opat.style, opat.teeth);
-        return `<path id="${o.id}" d="${d}" fill="${opat.fill ? inkColor : 'none'}" stroke="${inkColor}" stroke-width="${o.strokeWidth || 0.5}" />`;
+        return `<path id="${o.id}" d="${d}" fill="${opat.fill ? inkColor : 'none'}" fill-rule="${patternFillRule(opat.style)}" stroke="${inkColor}" stroke-width="${o.strokeWidth || 0.5}" />`;
       }
       return `
         <ellipse 
@@ -244,10 +260,10 @@ function renderElementSvg(
           cx="${o.cx}" 
           cy="${o.cy}" 
           rx="${o.rx}" 
-          ry="${o.ry}" 
-          fill="none" 
-          stroke="${inkColor}" 
-          stroke-width="${o.strokeWidth || 0.6}" 
+          ry="${o.ry}"
+          fill="${shapeFill(o, inkColor)}"
+          stroke="${(o as any).fillMode === 'paper' ? 'none' : inkColor}"
+          stroke-width="${o.strokeWidth || 0.6}"
           ${dashAttrs((o as any).strokeType, o.strokeWidth || 0.6)}
         />
       `;
@@ -276,9 +292,10 @@ function renderElementSvg(
       const height = c.height || 8;
       const x = c.cx - width / 2;
       const y = c.cy - height / 2;
-      const named = c.svgPath ? null : getNamedClipart(c.name);
-      const vb = (c as any).viewBox || (named ? named.viewBox : '0 0 100 100');
-      const inner = c.svgPath || named!.inner;
+      const art = templateArt(c); // template frames always draw their latest version
+      const named = art.svgPath ? null : getNamedClipart(c.name);
+      const vb = art.viewBox || (named ? named.viewBox : '0 0 100 100');
+      const inner = art.svgPath || named!.inner;
 
       return `
         <svg 

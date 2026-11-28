@@ -19,7 +19,16 @@ import { LoginPromptModal } from '../../components/editor/LoginPromptModal';
 import { requireLogin } from '../../lib/require-login';
 
 function EditorPage() {
-  const { viewMode, viewRestored, loadAiGeneratedStamp } = useEditor();
+  const { viewMode, viewRestored, loadAiGeneratedStamp, isLeftSidebarOpen, setIsLeftSidebarOpen, setIsRightSidebarOpen } = useEditor();
+
+  // Small screens (< 1024px): start with both side panels closed so the stamp is visible;
+  // opened panels float over the canvas instead of squeezing it
+  useEffect(() => {
+    if (window.innerWidth >= 1024) return;
+    setIsLeftSidebarOpen(false);
+    setIsRightSidebarOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { user } = useAuth();
   const [activeView, setActiveView] = useState(viewMode);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -78,9 +87,9 @@ function EditorPage() {
   }, [loadAiGeneratedStamp]);
 
   return (
-    <div className="flex flex-row h-screen w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="relative flex flex-row h-screen w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
       {/* 1. Left: Full-Height Figma Rail & Layers / Pages Panel (Only in Single Stamp mode) */}
-      <div className={`${viewRestored ? 'transition-all duration-300' : ''} ${viewRestored && activeView === 'SINGLE' && !isTransitioning ? 'w-64 opacity-100 translate-x-0' : 'w-0 opacity-0 -translate-x-10 overflow-hidden'}`}>
+      <div className={`max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:shadow-2xl ${viewRestored ? 'transition-all duration-300' : ''} ${viewRestored && activeView === 'SINGLE' && !isTransitioning && isLeftSidebarOpen ? 'w-auto opacity-100 translate-x-0' : 'w-0 opacity-0 -translate-x-10 overflow-hidden'}`}>
         <LayersPanel />
       </div>
 
@@ -166,16 +175,23 @@ function EditorPage() {
 }
 
 /**
- * The Studio is open to everyone: guests get a free trial of a few designs, and logging in is
- * asked for when they export, save to an account, or want more designs.
+ * The Studio is for signed-in users only: guests are sent to the login page first and come
+ * straight back here (same address) once they are signed in.
  */
 export default function EditorGate() {
-  const { isLoading } = useAuth();
-  if (isLoading) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (isLoading || user) return;
+    const here = window.location.pathname + window.location.search;
+    router.replace(`/login?tab=login&next=${encodeURIComponent(here)}`);
+  }, [isLoading, user, router]);
+
+  if (isLoading || !user) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#f5f5f5] dark:bg-[#0b0f19]">
         <span className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />
-        <span className="text-[13px] text-slate-500 dark:text-slate-400">Opening the Studio…</span>
+        <span className="text-[13px] text-slate-500 dark:text-slate-400">{isLoading ? 'Opening the Studio…' : 'Please sign in to start designing…'}</span>
       </div>
     );
   }

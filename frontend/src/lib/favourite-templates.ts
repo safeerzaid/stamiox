@@ -5,9 +5,41 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * Favourite templates — a list of template ids kept in this browser.
  * Every component using the hook stays in sync (same tab via a custom event, other tabs via `storage`).
+ * When the visitor is signed in, the list is also kept on their account (so it follows them across
+ * devices and appears in the admin dashboard's "Saved Stamps"). The browser list always works on its own.
  */
 const KEY = 'stamiox_fav_templates';
 const EVENT = 'stamiox:fav-templates';
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+const authToken = () => {
+  try {
+    return localStorage.getItem('stamiox_auth_token');
+  } catch {
+    return null;
+  }
+};
+
+function remote(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<any> {
+  const token = authToken();
+  if (!token) return Promise.resolve(null);
+  return fetch(`${API}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+}
+
+/** once per page load: merge this browser's favourites into the account and adopt the account's list */
+let synced: Promise<void> | null = null;
+function syncWithAccount() {
+  if (synced || !authToken()) return;
+  synced = remote('POST', '/favourites/sync', { templateIds: read() }).then((res) => {
+    if (res?.success && Array.isArray(res.templateIds)) write(res.templateIds);
+  });
+}
 
 function read(): string[] {
   try {
@@ -33,6 +65,7 @@ export function useFavouriteTemplates() {
 
   useEffect(() => {
     setIds(read());
+    syncWithAccount();
     const onLocal = (e: Event) => setIds((e as CustomEvent<string[]>).detail);
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY) setIds(read());
@@ -50,7 +83,9 @@ export function useFavouriteTemplates() {
   /** Newest favourite goes first. */
   const toggleFavourite = useCallback((id: string) => {
     const cur = read();
-    write(cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur]);
+    const removing = cur.includes(id);
+    write(removing ? cur.filter((x) => x !== id) : [id, ...cur]);
+    remote(removing ? 'DELETE' : 'POST', `/favourites/${encodeURIComponent(id)}`);
   }, []);
 
   return { favouriteIds: ids, isFavourite, toggleFavourite };

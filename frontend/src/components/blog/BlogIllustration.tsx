@@ -26,7 +26,7 @@ export const BlogIllustration: React.FC<BlogIllustrationProps> = ({ slug, classN
             <path id="curveTop" d="M 130 120 A 70 70 0 0 1 270 120" fill="transparent" />
             <text fill="#60a5fa" fontSize="9" fontWeight="700" letterSpacing="3" fontFamily="sans-serif">
               <textPath href="#curveTop" startOffset="50%" textAnchor="middle">
-                STAMIOX VECTOR STUDIO
+                STAMPDRAW STUDIO
               </textPath>
             </text>
 
@@ -189,11 +189,11 @@ export const BlogIllustration: React.FC<BlogIllustrationProps> = ({ slug, classN
             <line x1="135" y1="115" x2="175" y2="115" stroke="#c084fc" strokeWidth="2.5" strokeDasharray="4 3" />
             <polygon points="175,115 168,111 168,119" fill="#c084fc" />
 
-            {/* Stamiox Core Render Engine Node */}
+            {/* StampDraw Core Render Engine Node */}
             <rect x="180" y="55" width="110" height="120" rx="10" fill="#581c87" stroke="#a855f7" strokeWidth="2.5" />
             <circle cx="235" cy="100" r="26" fill="#7e22ce" stroke="#d8b4fe" strokeWidth="2" />
             <polygon points="235,84 249,94 249,112 235,121 221,112 221,94" stroke="#f3e8ff" strokeWidth="1.5" />
-            <text x="235" y="148" fill="#f3e8ff" fontSize="10" fontWeight="800" textAnchor="middle">STAMIOX CORE</text>
+            <text x="235" y="148" fill="#f3e8ff" fontSize="9" fontWeight="800" textAnchor="middle">STAMPDRAW CORE</text>
             <text x="235" y="162" fill="#d8b4fe" fontSize="8" fontWeight="600" textAnchor="middle">&lt;45ms Render</text>
 
             {/* Pipeline Arrow 2 */}

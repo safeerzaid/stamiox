@@ -73,7 +73,7 @@ export default function InteractivePage() {
     return generateInteractiveStamp({
       style: selectedStyle,
       shape: selectedShape,
-      preset: selectedPreset,
+      contentPreset: selectedPreset,
       companyName,
       address,
       personName,
@@ -169,7 +169,7 @@ export default function InteractivePage() {
             {/* Left Controls Column (7 Cols) */}
             <div className="lg:col-span-7 space-y-5">
               {/* 1. Design Style */}
-              <div className="space-y-2">
+              <div data-tour="ia-style" className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Design Style
@@ -213,7 +213,7 @@ export default function InteractivePage() {
               </div>
 
               {/* 2. Shape Selector (Segmented Pills) */}
-              <div className="space-y-2">
+              <div data-tour="ia-shape" className="space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Stamp Shape
                 </h2>
@@ -262,7 +262,7 @@ export default function InteractivePage() {
                         }`}
                       >
                         <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-emerald-600' : 'text-slate-400'}`} />
-                        <span className="truncate">{pr.label}</span>
+                        <span className="leading-snug">{pr.label}</span>
                       </button>
                     );
                   })}
@@ -276,7 +276,7 @@ export default function InteractivePage() {
                     Content Details
                   </span>
                   {/* Inline Ink Swatches */}
-                  <div className="flex items-center gap-1.5">
+                  <div data-tour="ia-ink" className="flex items-center gap-1.5">
                     <span className="text-[11px] font-medium text-slate-400 mr-0.5">Ink:</span>
                     {INK_SWATCHES.map((swatch) => (
                       <button
@@ -299,7 +299,7 @@ export default function InteractivePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div data-tour="ia-details" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {selectedPreset !== 'name_designation' && (
                     <div className="sm:col-span-2">
                       <input
@@ -373,7 +373,7 @@ export default function InteractivePage() {
 
             {/* Right Column: Live Vector Preview & Catchy Action (5 Cols) */}
             <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-              <div className="space-y-3">
+              <div data-tour="ia-preview" className="space-y-3">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -417,7 +417,7 @@ export default function InteractivePage() {
                 </div>
 
                 {/* Primary CTA Button */}
-                <button
+                <button data-tour="ia-open-studio"
                   type="button"
                   onClick={handleExploreDesign}
                   className="w-full py-3.5 px-4 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 active:scale-[0.98] text-white dark:text-slate-900 text-xs sm:text-sm font-bold flex items-center justify-center shadow-lg hover:shadow-xl transition-all cursor-pointer"

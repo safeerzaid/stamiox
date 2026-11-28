@@ -102,7 +102,7 @@ const LogoSlider: React.FC<{
   <div className="space-y-1">
     <div className="flex items-center justify-between">
       <span className="text-[11px] text-slate-500 dark:text-slate-400" title={hint}>{label}</span>
-      <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">{display ?? value}</span>
+      <span className="text-[11px] text-slate-400 dark:text-slate-400 tabular-nums">{display ?? value}</span>
     </div>
     <input
       type="range" min={min} max={max} step={step} value={value} aria-label={label}
@@ -240,7 +240,7 @@ const LogoSettings: React.FC<{
       <div className="flex items-center justify-between">
         <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100">{(el as any).isQr ? 'QR code' : 'Logo'}</h3>
         <span className="flex items-center gap-2">
-          {(busy || vectorizing) && <span className="text-[11px] text-slate-400 dark:text-slate-500">{vectorizing ? 'Converting…' : 'Updating…'}</span>}
+          {(busy || vectorizing) && <span className="text-[11px] text-slate-400 dark:text-slate-400">{vectorizing ? 'Sharpening…' : 'Updating…'}</span>}
           {isEdited && (
             <button
               type="button"
@@ -285,10 +285,10 @@ const LogoSettings: React.FC<{
           onClick={convertToVector}
           disabled={vectorizing || !el.maskSrc}
           className={`${ACTION} ${lowQuality ? '!bg-[#0d99ff] !border-[#0d99ff] !text-white hover:!bg-[#0b87e0]' : ''}`}
-          title="Trace into smooth vector outlines for sharp printing (Ctrl+Z to undo)"
+          title="Turn the logo into smooth, sharp edges for a clear print (Ctrl+Z to undo)"
         >
           <Wand2 className="w-3.5 h-3.5" />
-          Vector
+          Sharpen
         </button>
         <input
           ref={fileRef}
@@ -376,7 +376,7 @@ const LogoSettings: React.FC<{
         <label className="flex items-center gap-2.5 cursor-pointer" title="Removes a solid or coloured background around the logo (parts inside the logo stay)">
           <span className="flex flex-col">
             <span className="text-[12px] text-slate-700 dark:text-slate-200">Remove background</span>
-            <span className="text-[10.5px] text-slate-400 dark:text-slate-500">Clears a coloured box / photo background</span>
+            <span className="text-[10.5px] text-slate-400 dark:text-slate-400">Clears a coloured box / photo background</span>
           </span>
           <input type="checkbox" checked={!!edit.removeBg} onChange={(e) => apply({ removeBg: e.target.checked }, true)} className="sr-only" />
           <span aria-hidden className={`ml-auto relative w-7 h-4 rounded-full shrink-0 transition-colors ${edit.removeBg ? 'bg-[#0d99ff]' : 'bg-slate-200 dark:bg-slate-700'}`}>
@@ -389,7 +389,7 @@ const LogoSettings: React.FC<{
         <label className="flex items-center gap-2.5 cursor-pointer" title="Two-colour logos: the darker colour prints solid, the lighter colour becomes an outline">
           <span className="flex flex-col">
             <span className="text-[12px] text-slate-700 dark:text-slate-200">Separate colours</span>
-            <span className="text-[10.5px] text-slate-400 dark:text-slate-500">Dark parts solid, light parts as outline</span>
+            <span className="text-[10.5px] text-slate-400 dark:text-slate-400">Dark parts solid, light parts as outline</span>
           </span>
           <input
             type="checkbox"
@@ -409,7 +409,7 @@ const LogoSettings: React.FC<{
       )}
 
       <label className="flex items-center gap-2.5 cursor-pointer">
-        <span className="text-[12px] text-slate-700 dark:text-slate-200">Invert</span>
+        <span className="text-[12px] text-slate-700 dark:text-slate-200">Swap dark and light</span>
         <input type="checkbox" checked={edit.invert} onChange={(e) => apply({ invert: e.target.checked }, true)} className="sr-only" />
         <span aria-hidden className={`ml-auto relative w-7 h-4 rounded-full shrink-0 transition-colors ${edit.invert ? 'bg-[#0d99ff]' : 'bg-slate-200 dark:bg-slate-700'}`}>
           <span className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white shadow-sm transition-transform ${edit.invert ? 'translate-x-3' : ''}`} />
@@ -549,7 +549,7 @@ const InlineNumberField: React.FC<{
 
   return (
     <label className="group h-8 flex items-center gap-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus-within:bg-white focus-within:border-[#0d99ff] focus-within:ring-2 focus-within:ring-[#0d99ff]/15 transition-colors cursor-text">
-      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 group-focus-within:text-[#0d99ff] select-none w-3">{label}</span>
+      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-400 group-focus-within:text-[#0d99ff] select-none w-3">{label}</span>
       <input
         ref={inputRef}
         type="text"
@@ -579,7 +579,7 @@ const InlineNumberField: React.FC<{
         className="flex-1 min-w-0 bg-transparent text-[12px] font-medium text-slate-900 dark:text-white tabular-nums outline-none"
         aria-label={label}
       />
-      <span className="text-[11px] text-slate-400 dark:text-slate-500 select-none">{unit}</span>
+      <span className="text-[11px] text-slate-400 dark:text-slate-400 select-none">{unit}</span>
     </label>
   );
 };
@@ -796,15 +796,16 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
 
   return (
     <aside
+      data-tour="settings-panel"
       style={{
         width: isRightSidebarOpen ? `${panelWidth}px` : '0px',
         opacity: isRightSidebarOpen ? 1 : 0,
       }}
-      className={`relative bg-white dark:bg-slate-900 text-[#333] dark:text-slate-200 border-l border-[#e5e5e5] dark:border-slate-800 flex flex-col select-none text-xs shadow-xs z-30 shrink-0 h-full overflow-hidden transition-colors ${
+      className={`relative max-lg:absolute max-lg:right-0 max-lg:inset-y-0 max-lg:z-50 max-lg:shadow-2xl max-w-full bg-white dark:bg-slate-900 text-[#333] dark:text-slate-200 border-l border-[#e5e5e5] dark:border-slate-800 flex flex-col select-none text-xs shadow-xs z-30 shrink-0 h-full overflow-hidden transition-colors ${
         isResizing ? 'transition-none select-none pointer-events-auto' : 'transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]'
       } ${!isRightSidebarOpen ? 'border-l-0 pointer-events-none' : ''}`}
     >
-      <div style={{ width: `${panelWidth}px` }} className="flex flex-col h-full shrink-0">
+      <div style={{ width: `${panelWidth}px` }} className="flex flex-col h-full shrink-0 max-w-[100vw]">
         {/* Left Resizer Drag Handle */}
         {isRightSidebarOpen && (
           <div
@@ -812,7 +813,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             className={`absolute left-0 top-0 bottom-0 w-1.5 cursor-col-resize z-40 group flex items-center justify-center hover:bg-[#0d99ff]/20 transition-all ${
               isResizing ? 'bg-[#0d99ff] w-1' : ''
             }`}
-            title="Drag left/right to resize properties panel"
+            title="Drag left or right to make this panel wider or narrower"
           >
             <div className={`w-[2px] h-10 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-[#0d99ff] transition-all ${isResizing ? 'bg-[#0d99ff] h-20' : ''}`} />
           </div>
@@ -824,10 +825,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
               {activeRightTab === 'AI'
                 ? 'Clixio AI'
                 : selectedIds.length > 1
-                ? `${selectedIds.length} Layers Selected`
+                ? `${selectedIds.length} items selected`
                 : selectedElement
-                ? (selectedElement.type === 'arc-text' ? 'Arc Text' : selectedElement.type === 'ring' ? 'Ring' : selectedElement.type === 'serrated-ring' ? 'Starburst' : selectedElement.type === 'text' ? 'Straight Text' : selectedElement.type === 'rect' ? 'Box Frame' : selectedElement.type === 'image' ? ((selectedElement as any).isQr ? 'QR code' : 'Logo') : 'Element')
-                : 'Stamp Setup'}
+                ? (selectedElement.type === 'arc-text' ? 'Curved Text' : selectedElement.type === 'ring' ? 'Circle Border' : selectedElement.type === 'serrated-ring' ? 'Zigzag Border' : selectedElement.type === 'text' ? 'Text' : selectedElement.type === 'rect' ? 'Square Border' : selectedElement.type === 'image' ? ((selectedElement as any).isQr ? 'QR code' : 'Logo') : 'Item')
+                : 'Stamp Settings'}
             </span>
             <div className="flex items-center gap-0.5 shrink-0">
               {activeRightTab === 'SETUP' && (
@@ -842,10 +843,10 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   disabled={!selectedId}
                   aria-hidden={!selectedId}
                   tabIndex={selectedId ? 0 : -1}
-                  className={`p-1.5 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-opacity ${
+                  className={`p-1.5 rounded-md text-slate-400 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-opacity ${
                     selectedId ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
-                  title="Delete Selected Element (Del)"
+                  title="Delete the selected item (Del)"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -854,8 +855,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
               <button
                 type="button"
                 onClick={toggleRightSidebar}
-                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                title="Collapse Panel"
+                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                title="Hide this panel"
               >
                 <PanelRightClose className="w-4 h-4" />
               </button>
@@ -901,7 +902,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                 }`}
               >
                 <Sliders className="w-3.5 h-3.5" />
-                Setup
+                Settings
               </button>
 
               {/* Clixio AI – glossy liquid pill with flowing rainbow waves */}
@@ -988,7 +989,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                      {isGrouped ? 'Grouped Elements' : `${selectedIds.length} Layers Selected`}
+                      {isGrouped ? 'Grouped Elements' : `${selectedIds.length} items selected`}
                     </h3>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400">
                       {isGrouped ? 'Unified group · Moves together' : 'Combine into a single moveable group'}
@@ -1005,7 +1006,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                     className="flex-1 h-8 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   >
                     <Ungroup className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Ungroup</span>
+                    <span>Separate</span>
                     <kbd className="text-[9px] px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-slate-400">Ctrl+Shift+G</kbd>
                   </button>
                 ) : (
@@ -1015,7 +1016,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                     className="flex-1 h-8 px-3 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
                     <Group className="w-3.5 h-3.5" />
-                    <span>Group Selected</span>
+                    <span>Join Selected</span>
                     <kbd className="text-[9px] px-1 py-0.5 rounded bg-white/25 font-mono text-white/90">Ctrl+G</kbd>
                   </button>
                 )}
@@ -1133,7 +1134,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             <div className="relative space-y-1.5">
               <div className="flex items-baseline justify-between">
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">Font</span>
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">{allFonts.length} fonts</span>
+                <span className="text-[11px] text-slate-400 dark:text-slate-400 tabular-nums">{allFonts.length} fonts</span>
               </div>
               <input
                 ref={fontFileRef}
@@ -1167,7 +1168,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                 <span className="text-[13px] text-slate-800 dark:text-slate-100 truncate" style={{ fontFamily: (selectedElement as any).fontFamily || FONT_OPTIONS[0].value }}>
                   {findFontOption((selectedElement as any).fontFamily)?.name || (selectedElement as any).fontFamily?.split(',')[0].replace(/["']/g, '') || 'Plus Jakarta Sans'}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-transform duration-300 shrink-0 ${isFontDropdownOpen ? 'rotate-180 text-[#0d99ff]' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-slate-400 dark:text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-transform duration-300 shrink-0 ${isFontDropdownOpen ? 'rotate-180 text-[#0d99ff]' : ''}`} />
               </button>
 
               {isFontDropdownOpen && (
@@ -1179,7 +1180,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   <div className="pb-2 border-b border-slate-100 dark:border-slate-800 space-y-1.5 shrink-0">
                     <div className="flex items-center gap-1.5">
                     <div className="flex-1 min-w-0 flex items-center bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus-within:border-[#0d99ff] focus-within:bg-white rounded-xl px-2.5 py-1.5 transition-all">
-                      <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 mr-1.5 shrink-0" />
+                      <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 mr-1.5 shrink-0" />
                       <input
                         type="text"
                         value={fontSearchQuery}
@@ -1189,7 +1190,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                         autoFocus
                       />
                       {fontSearchQuery && (
-                        <button onClick={() => setFontSearchQuery('')} className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 text-xs">
+                        <button onClick={() => setFontSearchQuery('')} className="text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-xs">
                           ✕
                         </button>
                       )}
@@ -1262,7 +1263,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                           >
                             <LazyFontName name={f.name} value={f.value} />
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <span className="text-[9px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-950/60 px-1.5 py-0.5 rounded">
+                              <span className="text-[9px] font-mono text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-950/60 px-1.5 py-0.5 rounded">
                                 {f.tag}
                               </span>
                               {isSelected && <span className="text-[#0d99ff] font-bold text-xs">✓</span>}
@@ -1333,7 +1334,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                       className={`h-7 rounded-md flex items-center justify-center gap-1.5 text-[12px] font-medium transition-colors ${on ? 'bg-white dark:bg-slate-800 text-[#0d99ff] shadow-[0_1px_2px_rgba(15,23,42,0.08)]' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'}`}
                     >
                       {p.label}
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{p.size}</span>
+                      <span className="text-[10px] text-slate-400 dark:text-slate-400 tabular-nums">{p.size}</span>
                     </button>
                   );
                 })}
@@ -1445,11 +1446,11 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   {isOvalShape && (
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Width (rx)</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Width</span>
                         <ModernStepper value={currentRx} step={0.5} min={4} max={45} unit="mm" onChange={(val) => updateElement(selectedElement.id, { rx: val })} />
                       </div>
                       <div className="space-y-1">
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Height (ry)</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Height</span>
                         <ModernStepper value={currentRy} step={0.5} min={3} max={40} unit="mm" onChange={(val) => updateElement(selectedElement.id, { ry: val })} />
                       </div>
                     </div>
@@ -1532,7 +1533,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100">Position</h3>
-            {!selectedId && <span className="text-[11px] text-slate-400 dark:text-slate-500">Select a layer to move it</span>}
+            {!selectedId && <span className="text-[11px] text-slate-400 dark:text-slate-400">Click an item on the stamp to move it</span>}
           </div>
 
           {selectedId && (
@@ -1605,7 +1606,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
         {selectedElement && (selectedElement.type === 'ring' || selectedElement.type === 'oval' || selectedElement.type === 'rect' || selectedElement.type === 'serrated-ring' || selectedElement.type === 'line') && (
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-wider block">
+              <span className="text-[11px] text-slate-400 dark:text-slate-400 uppercase font-bold tracking-wider block">
                 {selectedElement.type === 'ring'
                   ? 'Ring Stroke & Size'
                   : selectedElement.type === 'oval'
@@ -1725,7 +1726,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             {/* Specific Shape Geometry: Ring */}
             {selectedElement.type === 'ring' && (
               <div>
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Ring Radius</label>
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Circle Size</label>
                 <ModernStepper
                   value={(selectedElement as any).radius || 19}
                   step={0.5}
@@ -1741,7 +1742,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             {selectedElement.type === 'oval' && (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Width Radius RX</label>
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Width</label>
                   <ModernStepper
                     value={(selectedElement as any).rx || 20}
                     step={0.5}
@@ -1752,7 +1753,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Height Radius RY</label>
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Height</label>
                   <ModernStepper
                     value={(selectedElement as any).ry || 12}
                     step={0.5}
@@ -1793,7 +1794,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Corner Rounding (Radius)</label>
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Round Corners</label>
                   <ModernStepper
                     value={(selectedElement as any).rx || 0}
                     step={0.5}
@@ -1811,7 +1812,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Outer Radius</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Outer Size</label>
                     <ModernStepper
                       value={(selectedElement as any).outerRadius || 18}
                       step={0.5}
@@ -1822,7 +1823,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Inner Radius</label>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Inner Size</label>
                     <ModernStepper
                       value={(selectedElement as any).innerRadius || 16}
                       step={0.5}
@@ -1834,7 +1835,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Starburst Points (Teeth)</label>
+                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Number of Points</label>
                   <ModernStepper
                     value={(selectedElement as any).teeth || 36}
                     step={2}
@@ -1866,7 +1867,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             return (
               <div className="flex items-center justify-between">
                 <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100">Ink color</h3>
-                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                <span className="text-[11px] text-slate-400 dark:text-slate-400">
                   {current ? current.label : 'Custom'} <span className="font-mono">{(inkColor || '').toUpperCase()}</span>
                 </span>
               </div>
@@ -1896,14 +1897,14 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
 
         {/* --- 5. LASER OUTPUT --- */}
         <section className="space-y-0.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Laser output</h3>
+          <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Printing options</h3>
           {([
-            { label: 'Invert', hint: 'White letters on black relief', Icon: Contrast, on: laserInvert, set: setLaserInvert },
-            { label: 'Mirror', hint: 'Flip the plate for vulcanization', Icon: FlipHorizontal, on: laserMirror, set: setLaserMirror },
-            { label: 'Rubber texture', hint: 'Realistic ink-print preview', Icon: Sparkles, on: distressEffect, set: setDistressEffect },
+            { label: 'White letters on black', hint: 'Swaps ink and background', Icon: Contrast, on: laserInvert, set: setLaserInvert },
+            { label: 'Flip for Printing', hint: 'Mirror image (left to right), for making the rubber plate', Icon: FlipHorizontal, on: laserMirror, set: setLaserMirror },
+            { label: 'Worn-ink look', hint: 'Preview only: looks like a real ink print', Icon: Sparkles, on: distressEffect, set: setDistressEffect },
           ]).map(({ label, hint, Icon, on, set }) => (
             <label key={label} title={hint} className="flex items-center gap-2.5 h-9 -mx-1.5 px-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-              <Icon className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <Icon className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
               <span className="text-[12px] text-slate-700 dark:text-slate-200">{label}</span>
               <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="sr-only" />
               <span aria-hidden className={`ml-auto relative w-7 h-4 rounded-full shrink-0 transition-colors ${on ? 'bg-[#0d99ff]' : 'bg-slate-200 dark:bg-slate-700'}`}>
@@ -1915,12 +1916,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
 
         {/* --- 6. CANVAS --- */}
         <section className="space-y-0.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Canvas</h3>
-          <label title="Adding a Ring makes the stamp round, a Box makes it square, a Rectangle makes it rectangular" className="flex items-center gap-2.5 h-9 -mx-1.5 px-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-            <Orbit className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+          <h3 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 mb-1.5">Stamp shape</h3>
+          <label title="Adding a circle border makes the stamp round, a square border makes it square, a rectangle border makes it rectangular" className="flex items-center gap-2.5 h-9 -mx-1.5 px-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+            <Orbit className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
             <span className="flex flex-col min-w-0 leading-tight">
-              <span className="text-[12px] text-slate-700 dark:text-slate-200">Auto canvas shape</span>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">Shape follows the border you add</span>
+              <span className="text-[12px] text-slate-700 dark:text-slate-200">Shape follows the border</span>
+              <span className="text-[11px] text-slate-400 dark:text-slate-400 truncate">Changes when you add a border</span>
             </span>
             <input type="checkbox" checked={autoCanvasShape} onChange={(e) => setAutoCanvasShape(e.target.checked)} className="sr-only" />
             <span aria-hidden className={`ml-auto relative w-7 h-4 rounded-full shrink-0 transition-colors ${autoCanvasShape ? 'bg-[#0d99ff]' : 'bg-slate-200 dark:bg-slate-700'}`}>
@@ -1937,7 +1938,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
           <button
             type="button"
             onClick={onOpenSupportModal}
-            title="Support, Requirements & Suggestions"
+            title="Help: ask a question or tell us what you need"
             className="w-full h-8 px-2 rounded-lg flex items-center gap-2 text-[12px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#0d99ff] hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <HelpCircle className="w-4 h-4 shrink-0" />

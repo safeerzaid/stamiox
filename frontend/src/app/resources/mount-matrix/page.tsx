@@ -206,9 +206,9 @@ export default function MountMatrixPage() {
           </div>
 
           {/* Shape Filters & View Mode */}
-          <div className="flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
             {/* Shape Select */}
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex flex-wrap items-center gap-1.5">
               {shapes.map((s) => (
                 <button
                   key={s.id}

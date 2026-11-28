@@ -5,6 +5,7 @@ import { useEditor } from '../../context/EditorContext';
 import { STAMP_TEMPLATES } from '../../../../backend/src/data/templates';
 import { generateStampSvg } from '../../lib/svg-generator';
 import { designInShape } from '../../lib/shape-morph';
+import { hasFixedFrame } from '../../lib/template-art-registry';
 import { STAMP_MOUNT_PRESETS } from '../../lib/units';
 import { rankTemplates } from '../../lib/template-ranking';
 import { importTemplateFile, loadMyTemplates, saveMyTemplates, type UserTemplate } from '../../lib/template-io';
@@ -88,14 +89,21 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
     setIsResizing(true);
   }, []);
 
+  // keep a dragged-wide panel within that limit when the window gets smaller
+  useEffect(() => {
+    const fit = () => setPanelWidth((w) => Math.min(w, Math.max(200, Math.min(440, window.innerWidth - 764))));
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
   useEffect(() => {
     if (!isResizing) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const newWidth = e.clientX;
-      if (newWidth >= 200 && newWidth <= 440) {
-        setPanelWidth(newWidth);
-      }
+      // 200–440px, but never so wide that the top bar next to it runs out of room (it needs ~764px)
+      const max = Math.max(200, Math.min(440, window.innerWidth - 764));
+      setPanelWidth(Math.min(max, Math.max(200, e.clientX)));
     };
 
     const handleMouseUp = () => {
@@ -300,7 +308,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
               deleteElement(el.id);
             }}
             className={actionBtn(isSelected, true)}
-            title="Delete Layer"
+            title="Delete this item"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -405,7 +413,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
             className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize z-40 group flex items-center justify-center hover:bg-[#0d99ff]/20 transition-all ${
               isResizing ? 'bg-[#0d99ff] w-1' : ''
             }`}
-            title="Drag left/right to resize layers panel"
+            title="Drag left or right to make this panel wider or narrower"
           >
             <div className={`w-[2px] h-10 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-[#0d99ff] transition-all ${isResizing ? 'bg-[#0d99ff] h-20' : ''}`} />
           </div>
@@ -450,7 +458,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
               }`}
             >
               <LayoutGrid className={`w-3.5 h-3.5 ${activeTab === 'templates' ? 'text-white' : ''}`} />
-              <span>Templates</span>
+              <span>Designs</span>
             </button>
           </div>
 
@@ -459,7 +467,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
             type="button"
             onClick={toggleLeftSidebar}
             className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            title="Collapse Layers Panel"
+            title="Hide this panel"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -477,7 +485,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
           <div className="w-1/2 h-full flex flex-col overflow-hidden min-h-0">
             {/* Pages — each page has its own design and layers */}
             <PagesSection />
-            <div className="h-8 px-3 pt-1 flex items-center text-[12px] font-semibold text-slate-800 dark:text-slate-100 shrink-0">Layers</div>
+            <div className="h-8 px-3 pt-1 flex items-center text-[12px] font-semibold text-slate-800 dark:text-slate-100 shrink-0">Items</div>
             {/* Minimal Search Bar */}
           <div className="p-2 border-b border-slate-100 dark:border-slate-800">
             <div className="relative flex items-center">
@@ -486,7 +494,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search layers..."
+                placeholder="Search items..."
                 className="w-full pl-8 pr-7 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 outline-none focus:bg-white dark:focus:bg-slate-750 focus:border-[#0d99ff] font-medium transition-all"
               />
               {searchQuery && (
@@ -505,7 +513,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
             {filteredElements.length === 0 ? (
               <div className="py-12 text-center text-slate-400 space-y-1">
                 <Layers className="w-6 h-6 mx-auto text-slate-300" />
-                <p className="text-xs font-medium text-slate-500">No layers</p>
+                <p className="text-xs font-medium text-slate-500">Nothing added yet</p>
               </div>
             ) : (
               layerItems.map((item) => (item.kind === 'group' ? renderGroup(item.gid, item.members) : renderLayerRow(item.el, false)))
@@ -614,7 +622,7 @@ const TemplatePicker: React.FC<{
     if (ok) {
       setNaming(false);
       await loadAccountTemplates();
-      setIoMsg({ tone: 'ok', text: `Saved “${name}” to My templates` });
+      setIoMsg({ tone: 'ok', text: `Saved “${name}” to My reusable designs` });
     } else {
       setIoMsg({ tone: 'err', text: 'Could not save — please log in again.' });
     }
@@ -653,7 +661,7 @@ const TemplatePicker: React.FC<{
     if (added.length) {
       storeMine([...added, ...myTemplates]);
       onPick(added[0]); // open the first one right away
-      setIoMsg({ tone: error ? 'err' : 'ok', text: error || `Imported ${added.length} template${added.length > 1 ? 's' : ''} — opened ${added[0].title}` });
+      setIoMsg({ tone: error ? 'err' : 'ok', text: error || `Added ${added.length} design${added.length > 1 ? 's' : ''} — opened ${added[0].title}` });
     } else if (error) {
       setIoMsg({ tone: 'err', text: error });
     }
@@ -676,7 +684,7 @@ const TemplatePicker: React.FC<{
         await ApiService.deleteProject(t.id);
         setAccountTemplates((prev) => prev.filter((x) => x.id !== t.id));
       } catch {
-        setIoMsg({ tone: 'err', text: 'Could not remove this template.' });
+        setIoMsg({ tone: 'err', text: 'Could not remove this design. Please try again.' });
       }
     } else {
       storeMine(myTemplates.filter((x) => x.id !== t.id));
@@ -724,6 +732,8 @@ const TemplatePicker: React.FC<{
     const byId = new Map<string, any>();
     const html: Record<string, { __html: string }> = {};
     for (const t of ranked as any[]) {
+      // a template drawn as one fixed frame only exists in its own shape
+      if (t.shape !== shapeFilter && hasFixedFrame(t.defaultData?.elements)) continue;
       const s = t.shape === shapeFilter ? t : designInShape(t, shapeFilter, STAMP_MOUNT_PRESETS);
       byId.set(t.id, s);
       html[t.id] =
@@ -744,6 +754,7 @@ const TemplatePicker: React.FC<{
   const matches = (t: any) => !q || t.title.toLowerCase().includes(q) || t.tags?.some((tag: string) => tag.toLowerCase().includes(q));
   const list = (ranked as any[])
     .filter(matches)
+    .filter((t) => shapeFilter === 'ALL' || t.shape === shapeFilter || !!shaped?.byId.has(t.id))
     .sort((a, b) => (shapeFilter === 'ALL' ? 0 : Number(b.shape === shapeFilter) - Number(a.shape === shapeFilter)))
     .map(inShape);
 
@@ -810,7 +821,7 @@ const TemplatePicker: React.FC<{
             type="button"
             onClick={() => importRef.current?.click()}
             disabled={importing}
-            title="Import a template file (.json) or a stamp image (PNG, JPG, SVG)"
+            title="Open a saved design file or a stamp picture from your computer"
             className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[12px] font-semibold hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-60 transition-colors cursor-pointer"
           >
             <UploadIcon className="w-3.5 h-3.5 shrink-0" />
@@ -822,7 +833,7 @@ const TemplatePicker: React.FC<{
             multiple
             accept=".json,application/json,image/png,image/jpeg,image/webp,image/svg+xml"
             className="hidden"
-            aria-label="Import templates"
+            aria-label="Open designs from your computer"
             onChange={(e) => {
               handleImport(e.target.files);
               e.target.value = '';
@@ -839,7 +850,7 @@ const TemplatePicker: React.FC<{
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${STAMP_TEMPLATES.length} templates...`}
+            placeholder={`Search ${STAMP_TEMPLATES.length} designs...`}
             className="w-full h-8 pl-8 pr-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[12px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:bg-white dark:focus:bg-slate-750 focus:border-[#0d99ff] transition-all"
           />
         </div>
@@ -851,7 +862,7 @@ const TemplatePicker: React.FC<{
               className={`h-6 rounded-md text-[11px] font-medium transition-all duration-200 cursor-pointer ${
                 shapeFilter === s.id
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               {s.label}
@@ -868,7 +879,7 @@ const TemplatePicker: React.FC<{
                 <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
                 Favourites
               </span>
-              <span className="text-[10.5px] text-slate-400 dark:text-slate-500 tabular-nums">{favourites.length}</span>
+              <span className="text-[10.5px] text-slate-400 dark:text-slate-400 tabular-nums">{favourites.length}</span>
             </div>
             <div className="grid grid-cols-2 gap-2">{favourites.map(renderCard)}</div>
             <div className="h-px bg-slate-100 dark:bg-slate-800 mt-3" />
@@ -877,8 +888,8 @@ const TemplatePicker: React.FC<{
         {allMine.length > 0 && (
           <div className="mb-3">
             <div className="flex items-center justify-between px-0.5 mb-1.5">
-              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">My templates</span>
-              <span className="text-[10.5px] text-slate-400 dark:text-slate-500 tabular-nums">{allMine.length}</span>
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">My reusable designs</span>
+              <span className="text-[10.5px] text-slate-400 dark:text-slate-400 tabular-nums">{allMine.length}</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {allMine.map((t) => (
@@ -896,14 +907,14 @@ const TemplatePicker: React.FC<{
                     </div>
                     <div className="px-2 py-1.5 border-t border-slate-100 dark:border-slate-800">
                       <p className="text-[11px] font-medium text-slate-800 dark:text-slate-100 truncate">{t.title}</p>
-                      <p className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{t.widthMm}×{t.heightMm} mm</p>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-400 tabular-nums">{t.widthMm}×{t.heightMm} mm</p>
                     </div>
                   </button>
                   <FavStar active={isFavourite(t.id)} title={t.title} onToggle={() => toggleFavourite(t.id)} className="top-1 right-8" />
                   <button
                     type="button"
                     onClick={() => removeMine(t)}
-                    title="Remove from My templates"
+                    title="Remove from My reusable designs"
                     aria-label={`Remove ${t.title}`}
                     className="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 dark:bg-slate-900/90 shadow text-slate-500 hover:text-rose-600 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
                   >

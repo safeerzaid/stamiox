@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* =========================================================================
-   STAMIOX PROFESSIONAL STAMP TYPOGRAPHY SUITE (100+ CURATED GOOGLE FONTS)
+   STAMPDRAW PROFESSIONAL STAMP TYPOGRAPHY SUITE (100+ CURATED GOOGLE FONTS)
    ========================================================================= */
 /* 1. Modern & Clean Sans-Serif */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700;800&family=Work+Sans:wght@400;500;600;700;800&family=Raleway:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Urbanist:wght@400;500;600;700;800&family=Figtree:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Josefin+Sans:wght@400;600;700&family=Quicksand:wght@400;500;600;700&family=Exo+2:wght@400;600;700;800&family=Cabin:wght@400;600;700&family=Barlow:wght@400;500;600;700&family=Overpass:wght@400;600;700&family=Kanit:wght@400;500;600;700&family=Archivo:wght@400;600;700&display=swap');
@@ -282,7 +282,6 @@ button, input, select, textarea {
 
 .animate-card-gradient-1 {
   background-size: 200% 200%;
-  animation: bgGradientShift 8s ease infinite;
 }
 
 /* --- CONTINUOUS SMOOTH MOVING GRADIENT FOR CTA BANNER --- */
@@ -325,24 +324,16 @@ button, input, select, textarea {
   }
 }
 
-.animate-ambient-glow-1 {
-  animation: ambientGlowFloat1 10s ease-in-out infinite;
-}
-
+/* The large blurred glows stay still: moving a blurred layer forever costs a lot of drawing
+   time and makes scrolling feel slow on ordinary computers. */
+.animate-ambient-glow-1,
 .animate-ambient-glow-2 {
-  animation: ambientGlowFloat2 12s ease-in-out infinite;
+  opacity: 0.65;
 }
 
-.animate-pulse-glow {
-  animation: pulseGlow 6s ease-in-out infinite;
-}
-
+/* the sheen only made sense while moving */
 .animate-laser-sheen {
-  animation: laserSheen 7s linear infinite;
-}
-
-.animate-vortex-rotate {
-  animation: vortexRotate 12s linear infinite;
+  display: none;
 }
 
 /* --- CONTINUOUS INFINITE AUTO-MOVING MARQUEE FOR POPULAR TEMPLATES --- */
@@ -367,14 +358,14 @@ button, input, select, textarea {
 .animate-marquee-scroll {
   display: flex;
   width: max-content;
-  animation: marqueeScroll 120s linear infinite;
+  animation: marqueeScroll 60s linear infinite;
   will-change: transform;
 }
 
 .animate-marquee-scroll-reverse {
   display: flex;
   width: max-content;
-  animation: marqueeScrollReverse 120s linear infinite;
+  animation: marqueeScrollReverse 60s linear infinite;
   will-change: transform;
 }
 
@@ -385,6 +376,15 @@ button, input, select, textarea {
 
 .animate-marquee-scroll-reverse:hover {
   animation-play-state: paused !important;
+}
+
+/* no endless movement for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-scroll, .animate-marquee-scroll-reverse,
+  .animate-card-gradient-1, .animate-pulse-glow, .animate-laser-sheen, .animate-vortex-rotate,
+  .animate-ambient-glow-1, .animate-ambient-glow-2 { animation: none; }
+  /* a still row must stay reachable by scrolling */
+  div:has(> .animate-marquee-scroll), div:has(> .animate-marquee-scroll-reverse) { overflow-x: auto; }
 }
 
 /* --- LIQUID AI METABALL SVG MASK LOADER --- */
@@ -960,9 +960,10 @@ html.dark[data-area='site'] .hover\:text-slate-900:hover,
 html.dark[data-area='site'] .hover\:text-\[\#111827\]:hover,
 html.dark[data-area='site'] .hover\:text-black:hover { color: #ffffff; }
 /* text sitting on something that stays white (buttons, white badges) keeps its dark colour */
-html.dark[data-area='site'] button.bg-white, html.dark[data-area='site'] button.bg-white *,
-html.dark[data-area='site'] a.bg-white, html.dark[data-area='site'] a.bg-white *,
-html.dark[data-area='site'] .rounded-full.bg-white, html.dark[data-area='site'] .rounded-full.bg-white * { color: #0b0f19; }
+/* (only when the element really stays white: not when it has its own dark background, e.g. "bg-white dark:bg-slate-900") */
+html.dark[data-area='site'] button.bg-white:not([class*='dark:bg-']), html.dark[data-area='site'] button.bg-white:not([class*='dark:bg-']) *,
+html.dark[data-area='site'] a.bg-white:not([class*='dark:bg-']), html.dark[data-area='site'] a.bg-white:not([class*='dark:bg-']) *,
+html.dark[data-area='site'] .rounded-full.bg-white:not([class*='dark:bg-']), html.dark[data-area='site'] .rounded-full.bg-white:not([class*='dark:bg-']) * { color: #0b0f19; }
 
 /* borders & dividers */
 html.dark[data-area='site'] .border-slate-200,
@@ -1003,3 +1004,94 @@ html.dark[data-area='site'] .bg-amber-50 { background-color: rgba(245, 158, 11, 
 /* paragraphs on dark / coloured cards keep their white text in dark mode (the global p colour would grey them) */
 html.dark[data-area='site'] p.text-white\/80 { color: rgba(255, 255, 255, 0.8); }
 html.dark[data-area='site'] p.text-white\/70 { color: rgba(255, 255, 255, 0.7); }
+
+/* ===== Accessibility basics (site + editor) ===== */
+/* A clear, thick focus outline for keyboard users on every clickable thing */
+:where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='radio'], [tabindex]):focus-visible {
+  outline: 3px solid #1a47b0;
+  outline-offset: 2px;
+}
+html.dark :where(a, button, input, select, textarea, summary, [role='button'], [role='tab'], [role='radio'], [tabindex]):focus-visible {
+  outline-color: #93b4ff;
+}
+/* Text boxes that draw their own focus style (Tailwind "outline-none", e.g. a search box whose rounded
+   border turns blue) skip the extra rectangle — browsers show it on every click into a text box,
+   and the blinking cursor + blue border already show where you are typing. */
+:is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea).outline-none:focus-visible {
+  outline: none;
+}
+/* "Reduce motion": no animation or smooth movement anywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== Page guides (components/tour) — gentle, and none at all with "reduce motion" ===== */
+.pagetour-card { animation: pagetour-in 0.22s ease-out both; }
+.pagetour-ring { transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease; }
+@keyframes pagetour-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pagetour-card { animation: none; }
+  .pagetour-ring { transition: none; }
+}
+
+/* ===== Shared page container: one max width and one side padding for header, sections and footer ===== */
+.site-container { width: 100%; max-width: 1720px; margin-inline: auto; padding-inline: 16px; }
+@media (min-width: 640px) { .site-container { padding-inline: 24px; } }
+@media (min-width: 1024px) { .site-container { padding-inline: 32px; } }
+
+/* ===== Headings break into balanced lines (no single word left alone); paragraphs avoid short last lines ===== */
+h1, h2, h3 { text-wrap: balance; }
+h4, h5, p, li { text-wrap: pretty; }
+
+/* While the page scrolls (class set by SmoothScroll.tsx): no hover effects on cards passing
+   under the pointer, and decorative animations pause. Everything resumes ~150 ms after scrolling stops. */
+html.is-scrolling body { pointer-events: none; }
+html.is-scrolling *, html.is-scrolling *::before, html.is-scrolling *::after { animation-play-state: paused !important; }
+
+/* Editor top bar: parts show or hide by the bar's OWN width, not the screen width, so it stays
+   aligned when the side panels are dragged wider. (Widths = the old screen breakpoints minus the
+   256px layers panel: xl 1280 → 1024, 2xl 1536 → 1280.) Popups in the bar use absolute position
+   and tooltips are portals, so the containment of the bar does not affect them. */
+.tb-bar { container-type: inline-size; container-name: tb; }
+.tb-show-wide, .tb-label-wide, .tb-label-mid { display: none; }
+.tb-title { max-width: 86px; }
+@container tb (min-width: 1024px) {
+  .tb-label-mid { display: inline; }
+  .tb-title { max-width: 150px; }
+}
+@container tb (min-width: 1280px) {
+  .tb-show-wide { display: block; }
+  .tb-label-wide { display: inline; }
+  .tb-title { max-width: 240px; }
+}
+
+/* ===== Dark theme fixes (site) ===== */
+/* Brand / accent blues are too dark to read on the dark page: use a light blue instead */
+html.dark[data-area='site'] .text-blue-600,
+html.dark[data-area='site'] .text-blue-700,
+html.dark[data-area='site'] .text-\[\#1a47b0\]:not(.bg-white),
+html.dark[data-area='site'] .hover\:text-blue-600:hover { color: #8fb0ff; }
+html.dark[data-area='site'] .text-indigo-600,
+html.dark[data-area='site'] .text-indigo-700 { color: #a5b4fc; }
+html.dark[data-area='site'] .group:hover .group-hover\:text-blue-600,
+html.dark[data-area='site'] .group\/card:hover .group-hover\/card\:text-blue-600 { color: #8fb0ff; }
+/* light grey boxes and badges without their own dark colour */
+html.dark[data-area='site'] .bg-slate-50\/60,
+html.dark[data-area='site'] .bg-slate-50\/80,
+html.dark[data-area='site'] .bg-slate-200,
+html.dark[data-area='site'] .bg-slate-200\/70 { background-color: var(--site-raised); }
+html.dark[data-area='site'] .group:hover .group-hover\:bg-blue-50\/40 { background-color: rgba(37, 99, 235, 0.14); }
+/* pale blue / green info boxes and their text */
+html.dark[data-area='site'] .bg-blue-50\/80 { background-color: rgba(37, 99, 235, 0.14); }
+html.dark[data-area='site'] .border-blue-100 { border-color: rgba(96, 140, 255, 0.25); }
+html.dark[data-area='site'] .text-blue-800,
+html.dark[data-area='site'] .text-blue-900,
+html.dark[data-area='site'] .text-blue-950 { color: #c7d7ff; }
+html.dark[data-area='site'] .text-blue-800 *, html.dark[data-area='site'] .text-blue-900 *, html.dark[data-area='site'] .text-blue-950 * { color: inherit; }
+html.dark[data-area='site'] .text-\[\#0d99ff\] { color: #8fb0ff; }
+html.dark[data-area='site'] .text-emerald-600 { color: #34d399; }

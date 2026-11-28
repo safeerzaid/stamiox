@@ -1,21 +1,24 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
+import '../styles/site-theme.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
-import { SubscriptionProvider } from '../context/SubscriptionContext';
 import { EditorProvider } from '../context/EditorContext';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { TrialBanner } from '../components/layout/TrialBanner';
 import { SiteAreaMarker } from '../components/common/SiteAreaMarker';
-import { SubscriptionModal } from '../components/layout/SubscriptionModal';
+import { ExportLimitModal } from '../components/editor/ExportLimitModal';
 import { HoverFx } from '../components/common/HoverFx';
+import { SmoothScroll } from '../components/common/SmoothScroll';
+import { NavProgress } from '../components/common/NavProgress';
+import { TourProvider } from '../components/tour/TourProvider';
 
 export const metadata: Metadata = {
-  title: 'Stamiox | Web-Based Rubber Stamp Designing Software & Vector Studio',
+  title: 'StampDraw | Design Your Own Rubber Stamp Online',
   description:
-    'Design custom rubber stamps, company seals, notary public stamps, and medical seals with ease. Easier and faster than CorelDRAW with 3 months free trial, pre-built templates, and vector SVG/PDF export.',
+    'Design your own rubber stamp online: company seals, address stamps, notary and doctor stamps. Start from a ready-made design or create your own, then download it ready for printing or stamp making.',
   keywords: [
     'rubber stamp maker',
     'stamp design software',
@@ -47,7 +50,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  document.documentElement.dataset.area = location.pathname === '/editor' ? 'studio' : 'site';
+                  document.documentElement.dataset.area = location.pathname === '/editor' ? 'studio' : location.pathname.indexOf('/admin') === 0 ? 'admin' : 'site';
                   var saved = localStorage.getItem('stamiox_theme');
                   var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
                   if (isDark) {
@@ -74,16 +77,21 @@ export default function RootLayout({
       <body className="antialiased font-sans min-h-screen flex flex-col bg-white dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 selection:bg-blue-100 selection:text-blue-900 transition-colors duration-200">
         <ThemeProvider>
           <AuthProvider>
-            <SubscriptionProvider>
-              <EditorProvider>
-                <SiteAreaMarker />
-                <Header />
-                <main className="flex-1 flex flex-col">{children}</main>
-                <Footer />
-                <SubscriptionModal />
-                <HoverFx />
-              </EditorProvider>
-            </SubscriptionProvider>
+            <EditorProvider>
+              <TourProvider>
+              <SiteAreaMarker />
+              <Header />
+              <main className="flex-1 flex flex-col">{children}</main>
+              <Footer />
+              {/* shown when an export is refused (allowance used up) */}
+              <ExportLimitModal />
+              <HoverFx />
+              {/* pauses hover effects and animations while the page scrolls */}
+              <SmoothScroll />
+              {/* instant feedback when a link is clicked */}
+              <NavProgress />
+              </TourProvider>
+            </EditorProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

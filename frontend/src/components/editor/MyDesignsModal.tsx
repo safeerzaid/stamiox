@@ -131,7 +131,7 @@ export const MyDesignsModal: React.FC<{ isOpen: boolean; onClose: () => void; in
         {/* header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <h2 className="text-[16px] font-semibold text-slate-900 dark:text-white">
-            {tab === 'templates' ? 'My templates' : 'My designs'}
+            {tab === 'templates' ? 'My reusable designs' : 'My designs'}
             {counts[tab] > 0 && <span className="ml-2 text-[13px] font-medium text-slate-400 tabular-nums">{counts[tab]}</span>}
           </h2>
           <button type="button" onClick={close} aria-label="Close" className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -165,7 +165,7 @@ export const MyDesignsModal: React.FC<{ isOpen: boolean; onClose: () => void; in
           ) : list.length === 0 ? (
             <div className="h-40 flex flex-col items-center justify-center text-center gap-1.5">
               <p className="text-[14px] text-slate-500 dark:text-slate-400">
-                {query ? 'Nothing found' : tab === 'templates' ? 'No templates yet' : 'No saved designs yet'}
+                {query ? 'Nothing found' : tab === 'templates' ? 'No reusable designs yet' : 'No saved designs yet'}
               </p>
               {!query && tab === 'designs' && (
                 <p className="text-[12px] text-slate-400 dark:text-slate-500">Click Save in the toolbar to keep a design here.</p>
@@ -175,7 +175,7 @@ export const MyDesignsModal: React.FC<{ isOpen: boolean; onClose: () => void; in
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {list.map((p) => (
                 <div key={p.id} className="group relative rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 hover:border-[#0d99ff] hover:shadow-md transition-all">
-                  <button type="button" onClick={() => open(p)} className="block w-full text-left cursor-pointer" title={p.isTemplate ? 'Use this template' : 'Open this design'}>
+                  <button type="button" onClick={() => open(p)} className="block w-full text-left cursor-pointer" title={p.isTemplate ? 'Use this design' : 'Open this design'}>
                     <div className="aspect-square bg-slate-50 dark:bg-slate-950/50 p-3 flex items-center justify-center">
                       <div className="ink-preview w-full h-full flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full" dangerouslySetInnerHTML={previews[p.id]} />
                     </div>
@@ -185,12 +185,12 @@ export const MyDesignsModal: React.FC<{ isOpen: boolean; onClose: () => void; in
                         {p.id === projectId && <span className="ml-1 text-[10px] font-semibold text-[#0d99ff]">· open</span>}
                       </p>
                       <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                        {p.isTemplate ? 'Template' : 'Saved'} {timeAgo(p.updatedAt)}
+                        {p.isTemplate ? 'Reusable' : 'Saved'} {timeAgo(p.updatedAt)}
                       </p>
                     </div>
                   </button>
                   <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <button type="button" onClick={() => open(p)} title={p.isTemplate ? 'Use template' : 'Open'} className="w-7 h-7 rounded-md bg-white/95 dark:bg-slate-800/95 shadow flex items-center justify-center text-slate-600 dark:text-slate-200 hover:text-[#0d99ff] cursor-pointer">
+                    <button type="button" onClick={() => open(p)} title={p.isTemplate ? 'Use this design' : 'Open'} className="w-7 h-7 rounded-md bg-white/95 dark:bg-slate-800/95 shadow flex items-center justify-center text-slate-600 dark:text-slate-200 hover:text-[#0d99ff] cursor-pointer">
                       <FolderOpen className="w-3.5 h-3.5" />
                     </button>
                     <button

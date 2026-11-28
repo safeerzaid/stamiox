@@ -7,6 +7,8 @@ import { MM_TO_PX } from '../../lib/units';
 import { jsPDF } from 'jspdf';
 import { embedFontsInSvg } from '../../lib/font-embed';
 import { exportStamp, type ExportFormat } from '../../lib/stamp-export';
+import { useAuth } from '../../context/AuthContext';
+import { claimExport, releaseExport, useExportQuota, periodText } from '../../lib/export-quota';
 import {
   X,
   Download,
@@ -36,6 +38,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
     laserInvert,
     laserMirror,
   } = useEditor();
+  // StampDraw is free; each export (download, print, copy) uses one from the account's allowance
+  const { user } = useAuth();
+  const { quota } = useExportQuota(isOpen ? user : null);
 
   const [exportInvert, setExportInvert] = useState<boolean>(laserInvert);
   const [exportMirror, setExportMirror] = useState<boolean>(laserMirror);
@@ -94,6 +99,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
 
   // 1. Direct 1:1 Physical Scale Print Sheet
   const handlePrint = async () => {
+    const claim = await claimExport(user, 'print', projectTitle);
+    if (!claim.ok) return;
     setExportingKey('print');
     const svgWithFonts = await embedFontsInSvg(svgContent, elements as any);
     const printHtml = `
@@ -205,7 +212,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
           </div>
 
           <div class="ruler-calibration">
-            <strong>Printer 1:1 Scale Verification Bar (Exactly 50mm):</strong>
+            <strong>Size check: this line should measure exactly 50 mm.</strong>
             <div class="ruler-bar"></div>
             <div style="display: flex; justify-content: space-between; width: 50mm; font-size: 9px; font-family: monospace; margin-top: 2px;">
               <span>0mm</span>
@@ -215,7 +222,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
           </div>
 
           <div class="notice">
-            * <strong>Print Scale Tip:</strong> In the browser print dialog, set <em>Scale</em> to <strong>100% / Actual Size</strong> for 100% millimeter physical fidelity.
+            * <strong>Printing tip:</strong> In the print window, set <em>Scale</em> to <strong>100% / Actual Size</strong> so the stamp prints at its real size.
           </div>
 
           <script>
@@ -266,11 +273,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
   // 2–4. Downloads (shared with the AI's "export it as PDF")
   const exportDesign = { widthMm, heightMm, inkColor, elements, projectTitle, invert: exportInvert, mirror: exportMirror };
   const runExport = async (format: ExportFormat) => {
+    const claim = await claimExport(user, format, projectTitle);
+    if (!claim.ok) return;
     setExportingKey(format);
     try {
-      await exportStamp(format, exportDesign);
+      const ok = await exportStamp(format, exportDesign);
+      if (ok === false) releaseExport(claim.exportId); // nothing was downloaded → give it back
     } catch (e) {
       console.error(e);
+      releaseExport(claim.exportId);
     }
     setTimeout(() => setExportingKey(null), 1000);
   };
@@ -280,6 +291,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
 
   // 5. Copy 300 DPI PNG Image to Clipboard (Paste into WhatsApp Web, Word, Slack, etc.)
   const handleCopyImage = async () => {
+    const claim = await claimExport(user, 'copy', projectTitle);
+    if (!claim.ok) return;
     try {
       const blob = await generatePngBlob();
       if (!blob) throw new Error('Could not generate PNG blob');
@@ -291,11 +304,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
         setCopiedImage(true);
         setTimeout(() => setCopiedImage(false), 2000);
       } else {
-        handleExportPng();
+        await exportStamp('png', exportDesign); // clipboard unavailable → download instead (same export)
       }
     } catch (err) {
       console.error('Failed to copy image:', err);
-      handleExportPng();
+      await exportStamp('png', exportDesign).catch(() => releaseExport(claim.exportId));
     }
   };
 
@@ -306,15 +319,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
       `Physical Size: ${widthMm} mm × ${heightMm} mm\n` +
       `Ink Color: ${inkColor}\n` +
       `Laser Mode: ${exportInvert ? 'Negative (Invert)' : 'Positive'}${exportMirror ? ' + Mirrored' : ''}\n\n` +
-      `Designed with Stamiox Rubber Stamp Studio`
+      `Designed with StampDraw Rubber Stamp Studio`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
 
   const formats = [
-    { key: 'svg', title: 'Vector SVG', hint: 'Laser engraving — Trotec, Epilog, Ruida, LightBurn', Icon: FileCode, run: handleExportSvg, cta: 'Download SVG', best: true },
-    { key: 'pdf', title: 'Vector PDF', hint: 'Exact 1:1 mm scale document for high-res printing', Icon: FileText, run: handleExportPdf, cta: 'Download PDF' },
-    { key: 'png', title: 'PNG Image', hint: '300 DPI high-res proof for digital use & preview', Icon: ImageIcon, run: handleExportPng, cta: 'Download PNG' },
+    { key: 'svg', title: 'SVG file', hint: 'For laser machines (Trotec, Epilog, Ruida, LightBurn)', Icon: FileCode, run: handleExportSvg, cta: 'Download SVG', best: true },
+    { key: 'pdf', title: 'PDF file', hint: 'Exact real size, for printing', Icon: FileText, run: handleExportPdf, cta: 'Download PDF' },
+    { key: 'png', title: 'Picture (PNG)', hint: 'Sharp picture for sharing or viewing on screen', Icon: ImageIcon, run: handleExportPng, cta: 'Download PNG' },
   ];
   const chosen = formats.find((f) => f.key === selectedFormat) || formats[0];
   const busy = exportingKey === chosen.key;
@@ -327,16 +340,27 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Export stamp"
-        className="fx-menu relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-slate-200/90 dark:ring-slate-800 p-5 text-slate-800 dark:text-slate-100 flex flex-col"
+        aria-label="Download stamp"
+        className="fx-menu relative w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-slate-200/90 dark:ring-slate-800 p-5 text-slate-800 dark:text-slate-100 flex flex-col"
       >
-        {/* Header */}
-        <div className="flex items-start justify-between mb-3.5">
+        {/* Header (stays at the top while the popup scrolls on short screens) */}
+        <div className="sticky -top-5 z-10 -mx-5 -mt-5 px-5 pt-5 pb-2 bg-white dark:bg-slate-900 flex items-start justify-between mb-1.5">
           <div className="min-w-0">
-            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Export & Share</h3>
+            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">Download & Share</h3>
             <p className="text-xs text-slate-400 truncate mt-0.5">
               {projectTitle} · <strong className="font-semibold text-slate-700 dark:text-slate-200">{widthMm} × {heightMm} mm</strong>
             </p>
+            {quota && (
+              <p
+                className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                  quota.remaining > 0 ? 'bg-[#eaf0ff] text-[#1a47b0] dark:bg-blue-950/60 dark:text-blue-300' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300'
+                }`}
+              >
+                {quota.remaining > 0
+                  ? `${quota.remaining} of ${quota.limit} free downloads left ${periodText(quota)}`
+                  : 'No downloads left'}
+              </p>
+            )}
           </div>
           <button
             onClick={onClose}
@@ -348,7 +372,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
         </div>
 
         {/* Format Selection List */}
-        <div className="space-y-1.5" role="radiogroup" aria-label="Export format">
+        <div className="space-y-1.5" role="radiogroup" aria-label="File type">
           {formats.map((f) => {
             const active = f.key === chosen.key;
             return (
@@ -371,7 +395,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
                 <span className="flex-1 min-w-0 leading-tight">
                   <span className="flex items-center gap-1.5">
                     <span className={`text-[12px] font-medium ${active ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-200'}`}>{f.title}</span>
-                    {f.best && <span className="px-1.5 py-px rounded text-[9px] font-semibold bg-[#0d99ff] text-white">Laser</span>}
+                    {f.best && <span className="px-1.5 py-px rounded text-[9px] font-semibold bg-[#0d99ff] text-white">Best for laser</span>}
                   </span>
                   <span className="block text-[11px] text-slate-400 truncate mt-0.5">{f.hint}</span>
                 </span>
@@ -381,9 +405,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
         </div>
 
         {/* Laser Invert / Mirror Options */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-          <span className="text-[11px] font-medium text-slate-400">Laser:</span>
-          <div className="flex items-center gap-3">
+        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+          <span className="text-[11px] font-medium text-slate-400">Options:</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <label className="flex items-center gap-1.5 cursor-pointer select-none text-[11px] text-slate-600 dark:text-slate-300 font-medium">
               <input
                 type="checkbox"
@@ -391,7 +415,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
                 onChange={(e) => setExportInvert(e.target.checked)}
                 className="rounded text-[#0d99ff] cursor-pointer"
               />
-              <span>Negative</span>
+              <span>White on black</span>
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer select-none text-[11px] text-slate-600 dark:text-slate-300 font-medium">
               <input
@@ -400,7 +424,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
                 onChange={(e) => setExportMirror(e.target.checked)}
                 className="rounded text-[#0d99ff] cursor-pointer"
               />
-              <span>Mirror</span>
+              <span>Flip for Printing</span>
             </label>
           </div>
         </div>
@@ -426,7 +450,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
             className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0d99ff] hover:bg-[#f0f8ff] dark:hover:bg-blue-950/30 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5 text-[#0d99ff]" />
-            <span>{exportingKey === 'print' ? 'Opening Print…' : 'Direct Print (1:1 Scale)'}</span>
+            <span>{exportingKey === 'print' ? 'Opening print…' : 'Print at Real Size'}</span>
           </button>
 
           {/* Quick Share Row: Copy Image & WhatsApp */}
@@ -439,17 +463,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
                   ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
                   : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
               }`}
-              title="Copy 300 DPI stamp image to clipboard (Paste in WhatsApp Web, Word, Slack)"
+              title="Copy a sharp picture of the stamp, then paste it into WhatsApp, Word or an email"
             >
               {copiedImage ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
-              <span>{copiedImage ? 'Copied Image!' : 'Copy Image'}</span>
+              <span>{copiedImage ? 'Picture copied!' : 'Copy Picture'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleShareWhatsApp}
               className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500/60 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              title="Share stamp proof with client via WhatsApp"
+              title="Send a picture of the stamp on WhatsApp"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
               <span>WhatsApp</span>
@@ -467,7 +491,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
               className="w-full h-9 rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/40 hover:bg-blue-100/70 text-[#0d99ff] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
-              <span>Real-World AR Camera Preview</span>
+              <span>Preview with Your Camera</span>
             </button>
           )}
         </div>

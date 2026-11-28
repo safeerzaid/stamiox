@@ -76,7 +76,7 @@ export default function LaserSpecsPage() {
             </div>
             <h3 className="text-lg font-bold text-slate-900">1. Horizontal Mirror (X-Flip)</h3>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-              Rubber stamps must be engraved in reverse (Mirror X) so that when stamped onto paper, the imprint reads correctly from left to right. Stamiox exports apply instantaneous vector mirroring with one click.
+              Rubber stamps must be engraved in reverse (Mirror X) so that when stamped onto paper, the imprint reads correctly from left to right. StampDraw exports apply instantaneous vector mirroring with one click.
             </p>
           </div>
 
@@ -86,7 +86,7 @@ export default function LaserSpecsPage() {
             </div>
             <h3 className="text-lg font-bold text-slate-900">2. Invert Negative Engraving</h3>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-              Laser beams vaporize black/fill pixels and leave white pixels raised. For raised text stamps, Stamiox inverts black text into raised relief and vaporizes the surrounding background to a depth of <strong>1.1mm - 1.4mm</strong>.
+              Laser beams vaporize black/fill pixels and leave white pixels raised. For raised text stamps, StampDraw inverts black text into raised relief and vaporizes the surrounding background to a depth of <strong>1.1mm - 1.4mm</strong>.
             </p>
           </div>
 
@@ -110,7 +110,22 @@ export default function LaserSpecsPage() {
             </p>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* phones: one card per laser type (same data as the table) */}
+          <ul className="md:hidden divide-y divide-slate-100">
+            {laserMachines.map((m, idx) => (
+              <li key={idx} className="p-5 space-y-2">
+                <h3 className="text-lg font-bold text-slate-900">{m.type}</h3>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
+                  <dt className="text-slate-500">Engraving speed</dt><dd className="font-mono font-semibold text-blue-600">{m.speed}</dd>
+                  <dt className="text-slate-500">Power output</dt><dd className="font-mono font-bold text-indigo-600">{m.power}</dd>
+                  <dt className="text-slate-500">Pulse frequency</dt><dd className="font-mono text-slate-700">{m.frequency}</dd>
+                  <dt className="text-slate-500">Passes</dt><dd className="font-semibold text-slate-800">{m.passes}</dd>
+                  <dt className="text-slate-500">Best rubber</dt><dd className="text-slate-600">{m.recommendedRubber}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider bg-slate-50/80">

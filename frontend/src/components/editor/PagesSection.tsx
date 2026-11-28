@@ -1,38 +1,29 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Copy, Trash2, FileText, Crown, X } from 'lucide-react';
-import { useEditor, FREE_PAGE_LIMIT } from '../../context/EditorContext';
-import { useSubscription } from '../../context/SubscriptionContext';
+import { Plus, Copy, Trash2, FileText, X } from 'lucide-react';
+import { useEditor } from '../../context/EditorContext';
 import { useAuth } from '../../context/AuthContext';
 import { GUEST_DESIGN_LIMIT, requireLogin } from '../../lib/require-login';
 
 /**
  * Figma-style pages: each page has its own design and layers. Switching pages keeps the
- * page you leave saved. Free accounts get FREE_PAGE_LIMIT pages; more need an upgrade.
+ * page you leave saved. StampDraw is free: signed-in accounts have no page limit
+ * (guests get a short trial before they're asked to sign in).
  */
 export const PagesSection: React.FC = () => {
   const { pages, activePageId, addPage, switchPage, renamePage, deletePage, duplicatePage } = useEditor();
-  const { isPro, openUpgradeModal } = useSubscription();
   const { user } = useAuth();
   const isGuest = !user;
-  // guests: a short free trial · free accounts: FREE_PAGE_LIMIT · Pro: no limit
-  const limit = isGuest ? GUEST_DESIGN_LIMIT : isPro ? Infinity : FREE_PAGE_LIMIT;
+  // guests: a short free trial · signed-in accounts: no limit
+  const limit = isGuest ? GUEST_DESIGN_LIMIT : Infinity;
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [showLimit, setShowLimit] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   const atLimit = pages.length >= limit;
-
-  // the limit note goes away by itself
-  useEffect(() => {
-    if (!showLimit) return;
-    const t = window.setTimeout(() => setShowLimit(false), 6000);
-    return () => window.clearTimeout(t);
-  }, [showLimit]);
 
   // keep the open page in view
   useEffect(() => {
@@ -41,11 +32,9 @@ export const PagesSection: React.FC = () => {
 
   const tryAdd = (fn: () => void) => {
     if (atLimit) {
-      if (isGuest) requireLogin(user, 'limit'); // trial used up → log in / register
-      else setShowLimit(true); // free account → upgrade
+      requireLogin(user, 'limit'); // guest trial used up → log in / register
       return;
     }
-    setShowLimit(false);
     fn();
   };
 
@@ -76,57 +65,18 @@ export const PagesSection: React.FC = () => {
             >
               Trial {pages.length}/{GUEST_DESIGN_LIMIT}
             </span>
-          ) : (
-            !isPro && (
-              <span
-                className={`text-[10px] font-semibold tabular-nums ${atLimit ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}
-                title={`Free plan: ${FREE_PAGE_LIMIT} pages`}
-              >
-                {pages.length}/{FREE_PAGE_LIMIT}
-              </span>
-            )
-          )}
+          ) : null}
         </div>
         <button
           type="button"
           onClick={() => tryAdd(() => addPage())}
           className="w-6 h-6 rounded-md flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          title={atLimit ? (isGuest ? 'Log in to create more designs' : `Free plan includes ${FREE_PAGE_LIMIT} pages`) : 'Add page'}
+          title={atLimit ? 'Log in to create more designs' : 'Add page'}
           aria-label="Add page"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
-
-      {/* Upgrade note when the free limit is reached */}
-      {showLimit && (
-        <div className="mx-2 mb-2 p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 fx-lang-menu">
-          <div className="flex items-start gap-2">
-            <Crown className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-            <p className="flex-1 text-[11.5px] leading-snug text-amber-900 dark:text-amber-200">
-              Your free plan includes {FREE_PAGE_LIMIT} pages. Upgrade to add more.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowLimit(false)}
-              className="text-amber-500 hover:text-amber-700 cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setShowLimit(false);
-              openUpgradeModal();
-            }}
-            className="mt-2 w-full h-7 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] text-white text-[11.5px] font-semibold transition-colors cursor-pointer"
-          >
-            Upgrade
-          </button>
-        </div>
-      )}
 
       {/* Page list */}
       <div ref={listRef} className="max-h-[176px] overflow-y-auto px-1.5 pb-1.5 space-y-0.5">

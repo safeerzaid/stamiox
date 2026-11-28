@@ -29,7 +29,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
   categoryColor = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800',
   readTime = '5 min read',
   publishedAt = 'September 2026',
-  authorName = 'Stamiox Team',
+  authorName = 'StampDraw Team',
   badge,
 }) => {
   // Extract slug if not explicitly passed

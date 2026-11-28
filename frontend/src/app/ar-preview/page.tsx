@@ -353,7 +353,7 @@ export default function MobileARPreviewPage() {
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
       `Real-World Stamp Proof: *${stampData?.title || 'Stamp'}*\n` +
-      `Tested live on paper using Stamiox Mobile AR Camera.`
+      `Tested live on paper using StampDraw Mobile AR Camera.`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };

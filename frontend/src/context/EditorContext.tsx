@@ -32,6 +32,7 @@ const hasAuthToken = () => {
 };
 import { ensureFontsFor } from '../lib/font-loader';
 import { STAMP_TEMPLATES } from '../../../backend/src/data/templates';
+import { hasFixedFrame, FIXED_FRAME_SHAPE_NOTE } from '../lib/template-art-registry';
 
 interface EditorContextType {
   // Canvas State
@@ -58,6 +59,9 @@ interface EditorContextType {
   laserMirror: boolean;
   distressEffect: boolean;
   showRulers: boolean;
+  /** A short message about the last shape change (e.g. why it could not be done). */
+  shapeNotice: string | null;
+  clearShapeNotice: () => void;
   showGrid: boolean;
   snapToCenter: boolean;
   isLeftSidebarOpen: boolean;
@@ -265,6 +269,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode; isolated?: Is
     }
   };
   const [showRulers, setShowRulers] = useState<boolean>(true);
+  const [shapeNotice, setShapeNotice] = useState<string | null>(null);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [designLoadKey, setDesignLoadKey] = useState<number>(0);
   const designLoadKeyRef = useRef(0); // read by the restore step (a newly opened design wins)
@@ -1128,6 +1133,12 @@ export const EditorProvider: React.FC<{ children: React.ReactNode; isolated?: Is
   // Switch the canvas to a shape using the preset closest in area (borders are morphed by setMountPreset)
   const switchCanvasShape = (target: StampShapeType, opts?: { ensureBorder?: boolean }) => {
     if (!target) return;
+    // a traced template frame is one fixed drawing: it can't be re-drawn in another shape, and the
+    // automatic re-align would only pull the text out of it
+    if (hasFixedFrame(elements as any[])) {
+      if (target !== shape) setShapeNotice(FIXED_FRAME_SHAPE_NOTE);
+      return;
+    }
     if (target === shape) {
       // already this shape — but borders inside may not be (e.g. square frames left in a round
       // stamp): choosing the shape again turns them into it too
@@ -1309,7 +1320,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode; isolated?: Is
     } catch {}
     // also claim the system clipboard, so a picture copied earlier elsewhere isn't pasted instead
     try {
-      navigator.clipboard?.writeText?.('[Stamiox layer]').catch(() => {});
+      navigator.clipboard?.writeText?.('[StampDraw layer]').catch(() => {});
     } catch {}
   }, []);
 
@@ -1977,6 +1988,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode; isolated?: Is
         laserMirror,
         distressEffect,
         showRulers,
+        shapeNotice,
+        clearShapeNotice: () => setShapeNotice(null),
         showGrid,
         snapToCenter,
         isLeftSidebarOpen,

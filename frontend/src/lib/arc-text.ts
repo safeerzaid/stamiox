@@ -8,6 +8,25 @@ export interface ArcGlyph {
   angleRad: number;
 }
 
+// Real advance widths (per 1000 em) of Arial / Helvetica — the standard published font metrics,
+// so curved text in these fonts is spaced exactly as the letters are, the same on the server and
+// in the browser.
+// one width per character code 32 (space) … 122 (z)
+const HELV_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500];
+const HELV_REG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500];
+const isHelvetica = (family?: string) => /^\s*['"]?(arial|helvetica)\b/i.test(String(family || ''));
+const isBold = (weight?: string | number) => /bold|[6-9]00/.test(String(weight ?? 'bold'));
+
+/** Width of a letter as a fraction of the font size, in the element's font where it is known. */
+function charWidthFor(char: string, family?: string, weight?: string | number): number {
+  if (isHelvetica(family)) {
+    const i = char.charCodeAt(0) - 32;
+    if (char.length === 1 && i >= 0 && i < HELV_BOLD.length) return (isBold(weight) ? HELV_BOLD : HELV_REG)[i] / 1000;
+    if (char === '•') return 0.35;
+  }
+  return getCharWidthRatio(char);
+}
+
 function getCharWidthRatio(char: string): number {
   if (char === ' ' || char === '\t') return 0.38;
   if ('ijl1!|.,;:\'"`'.includes(char)) return 0.32;
@@ -54,7 +73,9 @@ export function calculateArcGlyphs(
   const glyphs: ArcGlyph[] = [];
 
   // Calculate individual physical millimeter widths for each character
-  const charWidthsMm = chars.map((char) => getCharWidthRatio(char) * fontSize + letterSpacing);
+  const fam = isObject ? (elementOrText as any).fontFamily : undefined;
+  const wt = isObject ? (elementOrText as any).fontWeight : undefined;
+  const charWidthsMm = chars.map((char) => charWidthFor(char, fam, wt) * fontSize + letterSpacing);
   const totalLengthMm = charWidthsMm.reduce((sum, w) => sum + w, 0);
 
   // Exact linear velocity along ellipse at parameter angle t (mm per radian)
@@ -513,6 +534,22 @@ function buildSerratedPath(
       return generateDaisyBandPath(cx, cy, (innerRadius + outerRadius) / 2, teeth || 36);
     case 'diamond':
       return generateDiamondChainPath(cx, cy, innerRadius, outerRadius, teeth || 48);
+    case 'solid-teeth': {
+      // solid triangular teeth standing on a circle (fill with fill-rule="evenodd")
+      const n = teeth * 2;
+      const zig: string[] = [];
+      const base: string[] = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? outerRadius : innerRadius;
+        zig.push(`${(cx + r * Math.cos(a)).toFixed(3)},${(cy + r * Math.sin(a)).toFixed(3)}`);
+      }
+      for (let i = n * 2; i > 0; i--) {
+        const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+        base.push(`${(cx + innerRadius * Math.cos(a)).toFixed(3)},${(cy + innerRadius * Math.sin(a)).toFixed(3)}`);
+      }
+      return `M ${zig.join(' L ')} Z M ${base.join(' L ')} Z`;
+    }
     default: {
       const points: string[] = [];
       const totalPoints = teeth * 2;
@@ -642,6 +679,15 @@ export function generatePatternFrame(g: PatternFrameGeom, band: number, motifSpa
 }
 
 /** The pattern of a frame that was converted from a pattern ring (or null). */
+/** Pattern styles drawn as solid ink (the rest are outlines). */
+export function isFilledPatternStyle(style: unknown): boolean {
+  return style === true || style === 'wreath' || style === 'checkered' || style === 'diamond' || style === 'solid-teeth';
+}
+/** Solid teeth are a ring with holes: they need the even-odd fill rule. */
+export function patternFillRule(style: unknown): 'evenodd' | 'nonzero' {
+  return style === 'solid-teeth' ? 'evenodd' : 'nonzero';
+}
+
 export function framePattern(el: any): { style: string | boolean; band: number; spacing: number; teeth: number; fill: boolean } | null {
   const p = el?.pattern;
   if (!p || p.type !== 'serrated-ring') return null;
@@ -649,7 +695,7 @@ export function framePattern(el: any): { style: string | boolean; band: number; 
   const band = Math.max(0.6, (Number(p.outerRadius) || 0) - (Number(p.innerRadius) || 0));
   const teeth = Number(p.teeth) || 48;
   const Rmean = ((Number(p.outerRadius) || 10) + (Number(p.innerRadius) || 9)) / 2;
-  const fill = !!style && (style === true || style === 'wreath' || style === 'checkered' || style === 'diamond');
+  const fill = isFilledPatternStyle(style);
   return { style, band, spacing: (2 * Math.PI * Rmean) / teeth, teeth, fill };
 }
 

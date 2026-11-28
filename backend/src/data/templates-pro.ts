@@ -211,7 +211,7 @@ export const PRO_TEMPLATES: StampTemplateSeed[] = [
     title: 'Company Common Seal (Double Rule)',
     description: '40 mm classic company common seal with double outer rule, side stars and two-line center.',
     category: 'company', diameter: 40, border: 'double',
-    top: 'ACME INDUSTRIES PRIVATE LIMITED', bottom: 'MUMBAI • INDIA', arcSize: 2.5, bottomSize: 2.4, sideStars: true,
+    top: 'ACME INDUSTRIES PVT. LTD.', bottom: 'MUMBAI • INDIA', arcSize: 2.5, bottomSize: 2.4, sideStars: true,
     center: [
       { text: 'COMMON', size: 3.0, dy: -1.9, spacing: 0.3 },
       { text: 'SEAL', size: 3.0, dy: 2.0, spacing: 0.3 },

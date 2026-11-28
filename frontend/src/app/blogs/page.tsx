@@ -1,9 +1,26 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, Sparkles, BookOpen, Layers, ArrowRight, Filter, Compass } from 'lucide-react';
 import { BLOG_POSTS } from '@/data/blogs';
+import { BLOG_API, blogAsset } from '@/components/blog/ManagedBlogPost';
+import { StampSeal } from '@/components/common/StampSeal';
+
+/** one card on the list — a built-in article or a post published from the admin dashboard */
+interface ListPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  categoryColor?: string;
+  readTime: string;
+  publishedAt: string;
+  authorName: string;
+  badge?: string;
+  tags: string[];
+  imageUrl?: string;
+}
 import { BlogCard } from '@/components/blog/BlogCard';
 import { BlogIllustration } from '@/components/blog/BlogIllustration';
 
@@ -13,10 +30,53 @@ export default function BlogsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const featuredPost = BLOG_POSTS[0];
+  // posts published in the admin dashboard + built-in articles the admin hasn't hidden or replaced
+  const [remote, setRemote] = useState<{ posts: any[]; suppressed: string[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${BLOG_API}/blogs`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && setRemote(d?.success ? { posts: d.posts, suppressed: d.suppressedSlugs } : { posts: [], suppressed: [] }))
+      .catch(() => alive && setRemote({ posts: [], suppressed: [] }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const builtins = useMemo(() => BLOG_POSTS.filter((p) => !remote?.suppressed.includes(p.slug)), [remote]);
+  const allPosts: ListPost[] = useMemo(
+    () => [
+      ...(remote?.posts || []).map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        excerpt: p.excerpt,
+        category: p.category,
+        readTime: p.readTime,
+        publishedAt: new Date(p.publishedAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' }),
+        authorName: p.authorName,
+        tags: p.tags || [],
+        imageUrl: blogAsset(p.featuredImage) || undefined,
+      })),
+      ...builtins.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        excerpt: p.excerpt,
+        category: p.category,
+        categoryColor: p.categoryColor,
+        readTime: p.readTime,
+        publishedAt: p.publishedAt,
+        authorName: p.author.name,
+        badge: p.badge,
+        tags: p.tags,
+      })),
+    ],
+    [remote, builtins]
+  );
+  const categories = useMemo(() => Array.from(new Set([...CATEGORIES, ...allPosts.map((p) => p.category)])), [allPosts]);
+  const featuredPost = builtins[0];
 
   const filteredPosts = useMemo(() => {
-    return BLOG_POSTS.filter((post) => {
+    return allPosts.filter((post) => {
       const matchesCategory = selectedCategory === 'All' || post.category === selectedCategory;
       const matchesQuery =
         post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -24,28 +84,32 @@ export default function BlogsPage() {
         post.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
       return matchesCategory && matchesQuery;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, allPosts]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* --- HERO HEADER SECTION --- */}
-      <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pt-16 pb-12 sm:pt-20 sm:pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
+      <section className="relative overflow-hidden bg-[linear-gradient(160deg,#2f6bff_0%,#1a47b0_48%,#0d2468_100%)] pt-16 pb-12 sm:pt-20 sm:pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="absolute inset-0 bg-[radial-gradient(#fff_1.2px,transparent_1.2px)] [background-size:26px_26px] opacity-[0.07] pointer-events-none" />
+        <StampSeal top="★ STAMPDRAW ★" bottom="JOURNAL" className="absolute -top-28 -left-24 w-[400px] h-[400px] text-white/[0.08] rotate-12 pointer-events-none" />
+        <div className="hidden lg:block absolute bottom-8 right-[8%] w-[150px] h-[150px] rounded-full bg-[radial-gradient(circle_at_30%_30%,#5d8dff,#163c9a)] p-3 shadow-[0_20px_40px_-12px_rgba(5,14,45,.6)] -rotate-12 pointer-events-none">
+          <StampSeal top="GUIDES · TIPS · IDEAS ·" className="w-full h-full text-white/80" />
+        </div>
         
         <div className="max-w-7xl mx-auto relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/80 mb-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/20 mb-5">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Stamiox Engineering &amp; Design Journal</span>
+            <span>StampDraw Engineering &amp; Design Journal</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight !text-white mb-6">
             Guides, Techniques &amp; <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#bcd0ff] via-white to-[#9fbcff] bg-clip-text text-transparent">
               Stamp Making Insights
             </span>
           </h1>
 
-          <p className="max-w-2xl mx-auto text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed mb-10">
+          <p className="max-w-2xl mx-auto text-base sm:text-lg !text-[#d5e0ff] leading-relaxed mb-10">
             Deep-dives into vector typography, high-resolution CO2 laser engraving parameters, multi-surface inks, and automated print workflows.
           </p>
 
@@ -73,7 +137,7 @@ export default function BlogsPage() {
 
           {/* Category Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
-            {CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
                 <button
@@ -81,8 +145,8 @@ export default function BlogsPage() {
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     active
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500'
+                      ? 'bg-white text-[#1a47b0] shadow-md'
+                      : 'bg-white/10 text-white border border-white/25 hover:bg-white/20'
                   }`}
                 >
                   {cat}
@@ -94,9 +158,9 @@ export default function BlogsPage() {
       </section>
 
       {/* --- MAIN BLOG CONTENT --- */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="site-container py-12">
         {/* Featured Hero Banner (Shown when no search/filter active) */}
-        {selectedCategory === 'All' && !searchQuery && (
+        {selectedCategory === 'All' && !searchQuery && featuredPost && (
           <div className="mb-14">
             <div className="flex items-center justify-between mb-4">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Featured Masterclass</span>
@@ -174,8 +238,9 @@ export default function BlogsPage() {
                 categoryColor={post.categoryColor}
                 readTime={post.readTime}
                 publishedAt={post.publishedAt}
-                authorName={post.author.name}
+                authorName={post.authorName}
                 badge={post.badge}
+                imageUrl={post.imageUrl}
               />
             ))}
           </div>
@@ -203,7 +268,7 @@ export default function BlogsPage() {
           <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-10 bg-[radial-gradient(#60a5fa_2px,transparent_2px)] [background-size:20px_20px]" />
           <div className="relative z-10 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30 mb-4">
-              <Compass className="w-3.5 h-3.5" /> Stamiox Vector Studio
+              <Compass className="w-3.5 h-3.5" /> StampDraw Vector Studio
             </span>
             <h3 className="text-2xl sm:text-3xl font-black mb-3 text-white">
               Ready to create your own stamp?

@@ -16,8 +16,9 @@ import {
   QRCodeElement,
   ImageElement,
 } from '../../types/stamp';
-import { calculateArcGlyphs, generateSerratedPath, getArcApexPoint, generatePatternFrame, framePattern } from '../../lib/arc-text';
-import { getNamedClipart, getQrPath, getStrokeDash } from '../../lib/svg-generator';
+import { calculateArcGlyphs, generateSerratedPath, getArcApexPoint, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from '../../lib/arc-text';
+import { getNamedClipart, getQrPath, getStrokeDash, shapeFill } from '../../lib/svg-generator';
+import { templateArt } from '../../lib/template-art-registry';
 import { readLogoFile, processLogo, processLogoAdvanced, stampReadyEdit, fitLogo, DEFAULT_LOGO_THRESHOLD } from '../../lib/logo';
 import { mmToPx, pxToMm, MM_TO_PX } from '../../lib/units';
 import { convertBorder, matchBordersToShape, borderKindFor, type BorderKind } from '../../lib/shape-morph';
@@ -85,6 +86,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     heightMm,
     shape,
     switchCanvasShape,
+    shapeNotice,
+    clearShapeNotice,
     autoCanvasShape,
     inkColor,
     elements: ctxElements,
@@ -125,6 +128,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     isRightSidebarOpen,
     toggleLeftSidebar,
     toggleRightSidebar,
+    viewRestored,
   } = useEditor();
 
   // ── Live drag/resize layer ──
@@ -1253,6 +1257,57 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   // ── More tools (secondary bar under the dock) ──
   const [isMoreToolsOpen, setIsMoreToolsOpen] = useState(false);
 
+  // ── Dock fit: drop the text labels (icons + tooltips only) when the full dock is wider than the canvas area ──
+  const dockWrapRef = useRef<HTMLDivElement>(null);
+
+  // ── Small screens (< 1024px): keep the tool bar off the stamp and fit the stamp on screen ──
+  // (view zoom only — the stamp's real size and exports are unchanged)
+  const canvasMainRef = useRef<HTMLElement>(null);
+  const [dockSpace, setDockSpace] = useState(0);
+  useEffect(() => {
+    if (!viewRestored) return;
+    const fit = () => {
+      const main = canvasMainRef.current;
+      if (!main || window.innerWidth >= 1024) {
+        setDockSpace(0);
+        return;
+      }
+      const dockH = (dockWrapRef.current?.offsetHeight || 0) + 28;
+      setDockSpace(dockH);
+      const availW = main.clientWidth - 48;
+      const availH = main.clientHeight - 28 /* top strip */ - dockH - 48;
+      const z = Math.min(availW / mmToPx(widthMm, 1), availH / mmToPx(heightMm, 1));
+      if (z > 0) setZoom(Math.max(0.4, Math.min(2.2, +z.toFixed(2))));
+    };
+    const t = window.setTimeout(fit, 300);
+    window.addEventListener('resize', fit);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('resize', fit);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewRestored, widthMm, heightMm]);
+  const dockRowRef = useRef<HTMLDivElement>(null);
+  const dockFullWidthRef = useRef(0);
+  const [dockCompact, setDockCompact] = useState(false);
+  useEffect(() => {
+    const area = dockWrapRef.current?.parentElement;
+    if (!area) return;
+    const check = () => {
+      const row = dockRowRef.current;
+      if (!row) return;
+      // remember the labelled width while labels are showing; compact mode reuses the cached value
+      if (!dockCompact) dockFullWidthRef.current = row.scrollWidth + 12; // dock padding + border
+      const available = area.clientWidth - 32; // matches max-w-[calc(100%-2rem)] on the wrapper
+      // short screens (e.g. a phone held sideways) also get the icon-only dock, so the stamp keeps its height
+      setDockCompact(dockFullWidthRef.current > available || window.innerHeight < 500);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(area);
+    return () => ro.disconnect();
+  }, [dockCompact]);
+
   // Rectangle frame: on a non-rectangular stamp (with Auto canvas shape on) the canvas becomes a rectangle
   const handleAddRectangle = () => {
     if (autoCanvasShape && shape !== 'RECTANGULAR') {
@@ -1318,6 +1373,39 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     setEditingTextId(id);
   };
 
+  // ── "?tool=…" from the homepage tool cards: once the saved work is back, use that tool ──
+  //    text / curved: adds the text (ready to type) · border: a border in the stamp's shape ·
+  //    picture: a browser can't open the file picker by itself, so a short note points to "Logo"
+  const [toolHint, setToolHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toolHint) return;
+    const t = window.setTimeout(() => setToolHint(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [toolHint]);
+  const toolHandledRef = useRef(false);
+  useEffect(() => {
+    if (!viewRestored || toolHandledRef.current) return;
+    const url = new URL(window.location.href);
+    const tool = url.searchParams.get('tool');
+    if (!tool) return;
+    const timer = window.setTimeout(() => {
+      toolHandledRef.current = true;
+      if (tool === 'text') handleAddStraightText();
+      else if (tool === 'curved') handleAddTopArc();
+      else if (tool === 'border') {
+        if (shape === 'OVAL') handleAddOval();
+        else if (shape === 'SQUARE') handleAddRect();
+        else if (shape === 'RECTANGULAR') handleAddRectangle();
+        else handleAddRing();
+      } else if (tool === 'picture') setToolHint('To add your picture or logo, click “Logo” at the bottom, then choose the picture from your computer.');
+      // done: take it out of the address so a refresh doesn't add it again
+      url.searchParams.delete('tool');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }, 300);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewRestored]);
+
   // Logo upload → 1-bit ink silhouette, centered in the stamp
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -1332,11 +1420,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     if (!file) return;
     setLogoError(null);
     if (!/^image\/(png|jpe?g|webp|svg\+xml|gif|bmp)$/.test(file.type)) {
-      setLogoError('Please choose a PNG, JPG, SVG or WEBP image.');
+      setLogoError('Please choose a picture file (PNG, JPG, SVG or WEBP).');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setLogoError('That image is larger than 10 MB.');
+      setLogoError('That picture is too big. Please choose one smaller than 10 MB.');
       return;
     }
     try {
@@ -1356,7 +1444,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       const id = addElement({ type: 'image', ...added } as any);
       setSelectedId(id);
     } catch (err: any) {
-      setLogoError(err?.message || 'Could not load that image.');
+      setLogoError(err?.message || 'Could not open that picture. Please try another one.');
     }
   };
 
@@ -1472,8 +1560,16 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     return false;
   };
 
+  useEffect(() => {
+    if (!shapeNotice) return;
+    const t = window.setTimeout(clearShapeNotice, 6000);
+    return () => window.clearTimeout(t);
+  }, [shapeNotice, clearShapeNotice]);
+
   return (
     <main
+      ref={canvasMainRef}
+      style={dockSpace ? { paddingBottom: dockSpace } : undefined}
       className={`relative flex-1 flex flex-col items-center justify-center p-8 overflow-hidden select-none bg-[#f8fafc] dark:bg-[#080b11] transition-colors ${
         isPanning ? 'cursor-grabbing' : isSpacePressed ? 'cursor-grab' : handCursorClass
       }`}
@@ -1485,12 +1581,32 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault(); }}
       onDrop={(e) => { const file = e.dataTransfer.files?.[0]; if (file) { e.preventDefault(); handleLogoFile(file); } }}
     >
+      {shapeNotice && (
+        <div
+          role="status"
+          className="absolute top-14 left-1/2 -translate-x-1/2 z-40 max-w-md px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[12.5px] leading-snug shadow-lg flex items-start gap-3"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span>{shapeNotice}</span>
+          <button type="button" aria-label="Close" className="text-white/60 hover:text-white" onClick={clearShapeNotice}>✕</button>
+        </div>
+      )}
+      {toolHint && !shapeNotice && (
+        <div
+          role="status"
+          className="absolute top-14 left-1/2 -translate-x-1/2 z-40 max-w-md px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[12.5px] leading-snug shadow-lg flex items-start gap-3"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span>{toolHint}</span>
+          <button type="button" aria-label="Close" className="text-white/60 hover:text-white" onClick={() => setToolHint(null)}>✕</button>
+        </div>
+      )}
       {/* Top Precision Status Bar */}
-      <div className="absolute top-0 left-0 right-0 h-7 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between px-4 z-10 shadow-2xs font-medium">
+      <div className="absolute top-0 left-0 right-0 h-7 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-3 px-4 z-10 shadow-2xs font-medium whitespace-nowrap">
         <div className="flex items-center gap-4">
-          <span>X: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.x.toFixed(1)} mm</strong></span>
-          <span>Y: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.y.toFixed(1)} mm</strong></span>
-          <span className="flex items-center gap-1">Mount: <strong className="text-[#0d99ff] font-semibold"><ShapeSizeBadge shape={shape} widthMm={widthMm} heightMm={heightMm} /></strong></span>
+          <span className="hidden xl:inline">X: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.x.toFixed(1)} mm</strong></span>
+          <span className="hidden xl:inline">Y: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.y.toFixed(1)} mm</strong></span>
+          <span className="flex items-center gap-1">Size: <strong className="text-[#0d99ff] font-semibold"><ShapeSizeBadge shape={shape} widthMm={widthMm} heightMm={heightMm} /></strong></span>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
           {/* Quick Snap while moving Toggle */}
@@ -1501,7 +1617,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               setSnapOn(next);
               savePref('stamiox_snap_on', next);
             }}
-            title={snapOn ? 'Snap while moving: ON (Click to turn off)' : 'Snap while moving: OFF (Click to turn on)'}
+            title={snapOn ? 'Line up items while moving: ON (click to turn off)' : 'Line up items while moving: OFF (click to turn on)'}
             className={`h-5 px-2 rounded flex items-center gap-1.5 tabular-nums transition-colors ${
               snapOn
                 ? 'bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff] font-semibold'
@@ -1509,7 +1625,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
             }`}
           >
             <Magnet className="w-3.5 h-3.5" />
-            <span>Snap {snapOn ? 'ON' : 'OFF'}</span>
+            <span>Line up {snapOn ? 'ON' : 'OFF'}</span>
           </button>
 
           {/* Grid & snap settings */}
@@ -1518,7 +1634,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               type="button"
               onClick={() => setIsGridSettingsOpen((v) => !v)}
               aria-expanded={isGridSettingsOpen}
-              title="Grid & snapping settings"
+              title="Grid and line-up settings"
               className={`h-5 px-2 rounded flex items-center gap-1.5 tabular-nums transition-colors ${
                 gridOn ? 'bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff]' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
@@ -1536,7 +1652,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 {/* switches */}
                 {([
                   { label: 'Show grid', on: gridOn, set: (v: boolean) => { setGridOn(v); savePref('stamiox_grid_on', v); }, Icon: Grid3x3 },
-                  { label: 'Snap while moving', on: snapOn, set: (v: boolean) => { setSnapOn(v); savePref('stamiox_snap_on', v); }, Icon: Magnet },
+                  { label: 'Line up while moving', on: snapOn, set: (v: boolean) => { setSnapOn(v); savePref('stamiox_snap_on', v); }, Icon: Magnet },
                 ]).map(({ label, on, set, Icon }) => (
                   <label key={label} className="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
                     <Icon className="w-3.5 h-3.5 text-slate-400" />
@@ -1640,8 +1756,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
             )}
           </div>
           <span className="h-3 w-px bg-slate-200 dark:bg-slate-700" />
-          <span>
-            Drafting Scale: <span className="font-semibold text-slate-700 dark:text-slate-200">{Math.round(viewZoom * 100)}%</span>
+          <span className="hidden sm:inline">
+            Zoom: <span className="font-semibold text-slate-700 dark:text-slate-200">{Math.round(viewZoom * 100)}%</span>
           </span>
         </div>
       </div>
@@ -1652,10 +1768,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           type="button"
           onClick={toggleLeftSidebar}
           className="absolute left-3 top-10 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-md border border-slate-200 shadow-md hover:shadow-lg rounded-xl text-xs font-bold text-slate-700 hover:text-[#0d99ff] transition-all group cursor-pointer"
-          title="Open Layers & Templates Panel"
+          title="Show the list of items and ready-made designs"
         >
           <PanelLeft className="w-4 h-4 text-[#0d99ff] group-hover:scale-110 transition-transform" />
-          <span>Layers</span>
+          <span>Items</span>
         </button>
       )}
 
@@ -1664,9 +1780,9 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           type="button"
           onClick={toggleRightSidebar}
           className="absolute right-3 top-10 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-md border border-slate-200 shadow-md hover:shadow-lg rounded-xl text-xs font-bold text-slate-700 hover:text-[#0d99ff] transition-all group cursor-pointer"
-          title="Open Design Properties Inspector"
+          title="Show stamp settings"
         >
-          <span>Inspector</span>
+          <span>Settings</span>
           <PanelRight className="w-4 h-4 text-[#0d99ff] group-hover:scale-110 transition-transform" />
         </button>
       )}
@@ -1684,7 +1800,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
         {laserInvert && (
           <div className="absolute -top-12 left-0 right-0 z-30 flex justify-center pointer-events-none"><div className="pointer-events-auto whitespace-nowrap fx-panel flex items-center gap-2 h-8 pl-3 pr-1 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[12px] shadow-lg">
             <Contrast className="w-3.5 h-3.5 opacity-80" />
-            <span className="font-medium">Invert preview on</span>
+            <span className="font-medium">White-on-black preview is on</span>
             <button
               type="button"
               onClick={() => setLaserInvert(false)}
@@ -2306,7 +2422,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       </div>
 
       {/* --- FLOATING DOCK & QUICK ACTIONS WRAPPER --- */}
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2.5 pointer-events-none select-none max-w-[calc(100%-2rem)]">
+      <div ref={dockWrapRef} className="absolute bottom-5 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2.5 pointer-events-none select-none max-w-[calc(100%-2rem)]">
           {/* 0b. Border tools — a selected ring / oval / box can be turned into another shape */}
           {selectedElement && (selectedElement.type === 'ring' || selectedElement.type === 'oval' || selectedElement.type === 'rect') && (
             <div
@@ -2319,7 +2435,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 {([
                   { to: 'ring', label: 'Circle', icon: <circle cx="8" cy="8" r="6" /> },
                   { to: 'oval', label: 'Oval', icon: <ellipse cx="8" cy="8" rx="7" ry="4.6" /> },
-                  { to: 'rect', label: 'Box', icon: <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.2" /> },
+                  { to: 'rect', label: 'Square', icon: <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.2" /> },
                 ] as const).map(({ to, label, icon }) => {
                   const active = selectedElement.type === to;
                   return (
@@ -2544,11 +2660,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
 
           {(() => {
             const ICON_BTN = 'relative w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-110 active:scale-90 shrink-0 cursor-pointer select-none overflow-hidden';
-            const IDLE = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+            const IDLE = 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white';
             const ON = 'bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff]';
             return (
               <>
-                <Tooltip content="Center on canvas" side="top">
+                <Tooltip content="Move to the middle of the stamp" side="top">
                   <button
                     onClick={() => triggerToolClick('align-center', handleAlignSelectedToCenter)}
                     className={`${ICON_BTN} ${activeClickedTool === 'align-center' ? ON + ' animate-btn-slow-dip' : IDLE}`}
@@ -2610,7 +2726,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
 
                 <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
 
-                <Tooltip content={laserInvert ? 'Laser invert: on' : 'Laser invert'} side="top">
+                <Tooltip content={laserInvert ? 'White letters on black: on' : 'White letters on black'} side="top">
                   <button
                     onClick={() => triggerToolClick('laser-invert', () => setLaserInvert(!laserInvert))}
                     className={`${ICON_BTN} ${laserInvert || activeClickedTool === 'laser-invert' ? ON : IDLE} ${activeClickedTool === 'laser-invert' ? 'animate-btn-slow-dip' : ''}`}
@@ -2621,7 +2737,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     <Contrast className={`w-4 h-4 transition-transform duration-500 ${activeClickedTool === 'laser-invert' ? 'animate-icon-flex rotate-180' : ''}`} />
                   </button>
                 </Tooltip>
-                <Tooltip content={laserMirror ? 'Mirror: on' : 'Mirror for plate'} side="top">
+                <Tooltip content={laserMirror ? 'Flip for Printing: on' : 'Flip for Printing (mirror left to right, for making the rubber plate)'} side="top">
                   <button
                     onClick={() => triggerToolClick('laser-mirror', () => setLaserMirror(!laserMirror))}
                     className={`${ICON_BTN} ${laserMirror || activeClickedTool === 'laser-mirror' ? ON : IDLE} ${activeClickedTool === 'laser-mirror' ? 'animate-btn-slow-dip' : ''}`}
@@ -2678,10 +2794,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
         <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="relative flex items-center gap-0.5 whitespace-nowrap"
+          ref={dockRowRef}
+          className="relative flex flex-wrap sm:flex-nowrap justify-center items-center gap-0.5 whitespace-nowrap"
         >
           {(() => {
-            const TOOL = 'fx-tool relative h-9 px-3 rounded-lg text-[12px] font-medium flex items-center gap-2 shrink-0 cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04] active:scale-[0.92] overflow-hidden';
+            const TOOL = `fx-tool relative h-9 ${dockCompact ? 'w-9 justify-center' : 'px-3'} rounded-lg text-[12px] font-medium flex items-center gap-2 shrink-0 cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04] active:scale-[0.92] overflow-hidden`;
             const IDLE = 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white';
             const CLICKED = 'bg-[#e5f2ff] dark:bg-blue-950/80 text-[#0d99ff] animate-btn-slow-dip';
             const ArcIcon = ({ down }: { down?: boolean }) => (
@@ -2691,18 +2808,18 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               </svg>
             );
             const tools = [
-              { key: 'top', label: 'Top arc', tip: 'Add top arc text', onClick: handleAddTopArc, icon: <ArcIcon /> },
-              { key: 'bottom', label: 'Bottom arc', tip: 'Add bottom arc text', onClick: handleAddBottomArc, icon: <ArcIcon down /> },
-              { key: 'text', label: 'Text', tip: 'Add straight text', shortcut: 'T', onClick: handleAddStraightText, icon: <Type className="w-4 h-4" /> },
+              { key: 'top', label: 'Curved top', tip: 'Add text that curves along the top', onClick: handleAddTopArc, icon: <ArcIcon /> },
+              { key: 'bottom', label: 'Curved bottom', tip: 'Add text that curves along the bottom', onClick: handleAddBottomArc, icon: <ArcIcon down /> },
+              { key: 'text', label: 'Text', tip: 'Add a line of text', shortcut: 'T', onClick: handleAddStraightText, icon: <Type className="w-4 h-4" /> },
               { key: 'sep1' },
-              { key: 'ring', label: 'Ring', tip: 'Add ring', onClick: handleAddRing, icon: <Circle className="w-4 h-4" /> },
-              { key: 'box', label: 'Box', tip: 'Add box frame', shortcut: 'R', onClick: handleAddRect, icon: <Square className="w-4 h-4" /> },
-              { key: 'oval', label: 'Oval', tip: 'Add oval ring', onClick: handleAddOval, icon: <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="8" cy="8" rx="6.5" ry="4.2" /></svg> },
-              { key: 'logo', label: 'Logo', tip: 'Upload your logo (PNG, JPG, SVG)', onClick: () => logoInputRef.current?.click(), icon: <ImagePlus className="w-4 h-4" /> },
+              { key: 'ring', label: 'Circle', tip: 'Add a circle border', onClick: handleAddRing, icon: <Circle className="w-4 h-4" /> },
+              { key: 'box', label: 'Square', tip: 'Add a square border', shortcut: 'R', onClick: handleAddRect, icon: <Square className="w-4 h-4" /> },
+              { key: 'oval', label: 'Oval', tip: 'Add an oval border', onClick: handleAddOval, icon: <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="8" cy="8" rx="6.5" ry="4.2" /></svg> },
+              { key: 'logo', label: 'Logo', tip: 'Add your logo or a picture from your computer', onClick: () => logoInputRef.current?.click(), icon: <ImagePlus className="w-4 h-4" /> },
             ] as any[];
             return (
               <>
-                <Tooltip content="Select & move" shortcut="V" side="top">
+                <Tooltip content="Click and move items" shortcut="V" side="top">
                   <button
                     onClick={() => triggerToolClick('select', () => setActiveDockTool('select'))}
                     className={`${TOOL} ${
@@ -2717,14 +2834,15 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     <span className={`inline-flex items-center justify-center transition-transform duration-500 ${activeClickedTool === 'select' ? 'animate-icon-flex' : ''}`}>
                       <MousePointer className="w-4 h-4" />
                     </span>
-                    <span>Select</span>
+                    {!dockCompact && <span>Select</span>}
                   </button>
                 </Tooltip>
-                <div className="h-5 w-px bg-slate-200 mx-1 shrink-0" />
+                <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
                 {tools.map((t) =>
                   t.label ? (
                     <Tooltip key={t.key} content={t.tip} shortcut={t.shortcut} side="top">
                       <button
+                        data-tour={`tool-${t.key}`}
                         onClick={() => triggerToolClick(t.key, t.onClick)}
                         className={`${TOOL} ${activeClickedTool === t.key ? CLICKED : IDLE}`}
                       >
@@ -2734,9 +2852,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                         <span className={`inline-flex items-center justify-center transition-transform duration-500 ${activeClickedTool === t.key ? 'animate-icon-flex text-[#0d99ff]' : ''}`}>
                           {t.icon}
                         </span>
-                        <span className={`transition-colors duration-500 ${activeClickedTool === t.key ? 'text-[#0d99ff] font-semibold' : ''}`}>
-                          {t.label}
-                        </span>
+                        {!dockCompact && (
+                          <span className={`transition-colors duration-500 ${activeClickedTool === t.key ? 'text-[#0d99ff] font-semibold' : ''}`}>
+                            {t.label}
+                          </span>
+                        )}
                       </button>
                     </Tooltip>
                   ) : (
@@ -2775,7 +2895,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                       <li className="flex items-center gap-2 flex-wrap"><span className="h-5 w-5 rounded-full bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff] text-[11px] font-bold flex items-center justify-center shrink-0">1</span>Select the logo in Figma, press <kbd className="px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold">Ctrl+Shift+C</kbd></li>
                       <li className="flex items-center gap-2 flex-wrap"><span className="h-5 w-5 rounded-full bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff] text-[11px] font-bold flex items-center justify-center shrink-0">2</span>Come back here and press <kbd className="px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold">Ctrl+V</kbd></li>
                     </ol>
-                    <p className="mt-2 text-[11px] text-slate-400">For a sharp vector logo: right-click → Copy/Paste as → Copy as SVG.</p>
+                    <p className="mt-2 text-[11px] text-slate-400">For the sharpest logo, in Figma right-click → Copy/Paste as → Copy as SVG.</p>
                   </div>
                 ) : logoError && (
                   <div
@@ -2822,10 +2942,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           <div className="overflow-hidden">
             <div className="grid grid-cols-5 gap-1">
               {([
-                { key: 'rectangle', label: 'Rectangle', tip: 'Add rectangle frame', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
-                { key: 'clipart', label: 'Clipart', tip: 'Open clipart library', onClick: onOpenClipartModal, icon: <Star className="w-4 h-4" /> },
-                { key: 'line', label: 'Line', tip: 'Add divider line', onClick: handleAddLine, icon: <Minus className="w-4 h-4" /> },
-                { key: 'qr', label: 'QR code', tip: 'Upload your QR code image (PNG, JPG, SVG)', onClick: () => qrInputRef.current?.click(), icon: <QrCode className="w-4 h-4" /> },
+                { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle border', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
+                { key: 'clipart', label: 'Symbols', tip: 'Add a symbol: stars, ticks and small pictures', onClick: onOpenClipartModal, icon: <Star className="w-4 h-4" /> },
+                { key: 'line', label: 'Line', tip: 'Add a straight line', onClick: handleAddLine, icon: <Minus className="w-4 h-4" /> },
+                { key: 'qr', label: 'QR code', tip: 'Add a QR code picture from your computer', onClick: () => qrInputRef.current?.click(), icon: <QrCode className="w-4 h-4" /> },
                 { key: 'date', label: 'Date', tip: "Add today's date", onClick: handleAddDate, icon: <CalendarDays className="w-4 h-4" /> },
               ]).map((t, idx) => (
                 // plain title tip: this row is clipped, so a floating tooltip would only leak its shadow
@@ -2836,10 +2956,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     style={{
                       transitionDelay: isMoreToolsOpen ? `${idx * 60}ms` : '0ms',
                     }}
-                    className={`fx-tool relative w-full h-9 px-3 rounded-lg text-[12px] font-medium flex items-center justify-center gap-2 cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03] active:scale-[0.92] overflow-hidden ${
+                    className={`fx-tool relative w-full h-9 px-3 rounded-lg text-[12px] font-medium flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.03] active:scale-[0.92] overflow-hidden ${
                       activeClickedTool === t.key
                         ? 'bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff] animate-btn-slow-dip'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                     } transform ${
                       isMoreToolsOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'
                     }`}
@@ -2850,9 +2970,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     <span className={`inline-flex items-center justify-center transition-transform duration-500 ${activeClickedTool === t.key ? 'animate-icon-flex' : ''}`}>
                       {t.icon}
                     </span>
-                    <span className={`transition-colors duration-500 ${activeClickedTool === t.key ? 'text-[#0d99ff] font-semibold' : ''}`}>
-                      {t.label}
-                    </span>
+                    {!dockCompact && (
+                      <span className={`transition-colors duration-500 ${activeClickedTool === t.key ? 'text-[#0d99ff] font-semibold' : ''}`}>
+                        {t.label}
+                      </span>
+                    )}
                   </button>
                 </div>
               ))}
@@ -2890,7 +3012,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               setContextMenu(null);
               if (await pasteFromSystemClipboard()) return;
               if (canPaste) pasteElement(pos);
-              else setLogoError('Clipboard has no logo — copy the logo as a PNG image or SVG first.');
+              else setLogoError('Nothing to paste. Copy your logo as a picture first, then paste it here.');
             }}
             className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
           >
@@ -3058,7 +3180,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
               y={g.y}
               transform={`rotate(${g.rotation}, ${g.x}, ${g.y})`}
               fontSize={arc.fontSize}
-              fontFamily={arc.fontFamily || 'Arial, sans-serif'}
+              fontFamily={arc.fontFamily || 'Montserrat, Arial, sans-serif'}
               fontWeight={arc.fontWeight || 'bold'}
               fontStyle={arc.fontStyle || 'normal'}
               fill={inkColor}
@@ -3089,9 +3211,14 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
 
     case 'text': {
       const txt = element as StraightTextElement;
-      const textLen = (txt.text || '').length || 1;
+      // several lines (text with line breaks) are drawn one under the other, centred on y —
+      // exactly as the export / preview draws them (svg-generator.ts)
+      const textLines = (txt.text || '').split('\n');
+      const lineH = ((txt as any).lineHeight || 1.25) * (txt.fontSize || 3);
+      const firstY = txt.y - ((textLines.length - 1) * lineH) / 2;
+      const textLen = Math.max(1, ...textLines.map((l) => l.length));
       const w = textLen * (txt.fontSize || 3) * 0.6;
-      const h = (txt.fontSize || 3) * 1.5;
+      const h = (txt.fontSize || 3) * 1.5 + (textLines.length - 1) * lineH;
       // Respect text alignment the same way the export SVG does (svg-generator.ts)
       const anchor = txt.align === 'left' ? 'start' : txt.align === 'right' ? 'end' : 'middle';
       const boxLeft = anchor === 'start' ? txt.x : anchor === 'end' ? txt.x - w : txt.x - w / 2;
@@ -3117,10 +3244,12 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
           />
 
           <text
-            x={txt.x}
-            y={txt.y}
+            // letter spacing also adds a gap after the last letter: shift it back so centred /
+            // right-aligned text is really centred / flush
+            x={txt.x + (anchor === 'middle' ? (txt.letterSpacing || 0) / 2 : anchor === 'end' ? txt.letterSpacing || 0 : 0)}
+            y={textLines.length === 1 ? txt.y : undefined}
             fontSize={txt.fontSize}
-            fontFamily={txt.fontFamily || 'Arial, sans-serif'}
+            fontFamily={txt.fontFamily || 'Montserrat, Arial, sans-serif'}
             fontWeight={txt.fontWeight || 'bold'}
             fontStyle={txt.fontStyle || 'normal'}
             letterSpacing={txt.letterSpacing || 0}
@@ -3129,7 +3258,13 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
             textAnchor={anchor}
             dominantBaseline="central"
           >
-            {txt.text}
+            {textLines.length === 1
+              ? txt.text
+              : textLines.map((line, i) => (
+                  <tspan key={i} x={txt.x + (anchor === 'middle' ? (txt.letterSpacing || 0) / 2 : anchor === 'end' ? txt.letterSpacing || 0 : 0)} y={firstY + i * lineH}>
+                    {line}
+                  </tspan>
+                ))}
           </text>
           {/* Live Blinking Caret for Straight Text */}
           {isEditing && (
@@ -3196,7 +3331,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
     case 'serrated-ring': {
       const sr = element as SerratedRingElement;
       const isWreath = (sr as any).wreathStyle || (sr as any).wreath || false;
-      const fillVal = isWreath && (isWreath === true || isWreath === 'wreath' || isWreath === 'checkered' || isWreath === 'diamond') ? inkColor : 'none';
+      const fillVal = isFilledPatternStyle(isWreath) ? inkColor : 'none';
       const pathData = generateSerratedPath(sr.cx, sr.cy, sr.outerRadius, sr.innerRadius, sr.teeth || 54, isWreath);
 
       if (shape === 'OVAL') {
@@ -3210,6 +3345,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
               id={sr.id}
               d={pathData}
               fill={fillVal}
+              fillRule={patternFillRule(isWreath)}
               stroke={inkColor}
               strokeWidth={sr.strokeWidth / Math.min(scaleX, scaleY)}
               className="cursor-move"
@@ -3224,6 +3360,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
           id={sr.id}
           d={pathData}
           fill={fillVal}
+              fillRule={patternFillRule(isWreath)}
           stroke={inkColor}
           strokeWidth={sr.strokeWidth}
           className="cursor-move"
@@ -3238,7 +3375,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
       const pat = framePattern(rc);
       if (pat) {
         const d = generatePatternFrame({ kind: 'rect', x: rc.x, y: rc.y, w: rc.width, h: rc.height, r: Math.max(rc.rx || 0, pat.band) }, pat.band, pat.spacing, pat.style, pat.teeth);
-        return <path id={rc.id} d={d} fill={pat.fill ? inkColor : 'none'} stroke={inkColor} strokeWidth={rc.strokeWidth} className="cursor-move" onPointerDown={onPointerDown} />;
+        return <path id={rc.id} d={d} fill={pat.fill ? inkColor : 'none'} fillRule={patternFillRule(pat.style)} stroke={inkColor} strokeWidth={rc.strokeWidth} className="cursor-move" onPointerDown={onPointerDown} />;
       }
       return (
         <rect
@@ -3249,8 +3386,8 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
           height={rc.height}
           rx={rc.rx || 0}
           ry={rc.ry || 0}
-          fill="none"
-          stroke={inkColor}
+          fill={shapeFill(rc, inkColor)}
+          stroke={(rc as any).fillMode === 'paper' ? 'none' : inkColor}
           strokeWidth={rc.strokeWidth}
           strokeDasharray={getStrokeDash((rc as any).strokeType, rc.strokeWidth).dasharray}
           strokeLinecap={getStrokeDash((rc as any).strokeType, rc.strokeWidth).linecap}
@@ -3265,7 +3402,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
       const pat = framePattern(ov);
       if (pat) {
         const d = generatePatternFrame({ kind: 'ellipse', cx: ov.cx, cy: ov.cy, rx: ov.rx, ry: ov.ry }, pat.band, pat.spacing, pat.style, pat.teeth);
-        return <path id={ov.id} d={d} fill={pat.fill ? inkColor : 'none'} stroke={inkColor} strokeWidth={ov.strokeWidth} className="cursor-move" onPointerDown={onPointerDown} />;
+        return <path id={ov.id} d={d} fill={pat.fill ? inkColor : 'none'} fillRule={patternFillRule(pat.style)} stroke={inkColor} strokeWidth={ov.strokeWidth} className="cursor-move" onPointerDown={onPointerDown} />;
       }
       return (
         <ellipse
@@ -3274,8 +3411,8 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
           cy={ov.cy}
           rx={ov.rx}
           ry={ov.ry}
-          fill="none"
-          stroke={inkColor}
+          fill={shapeFill(ov, inkColor)}
+          stroke={(ov as any).fillMode === 'paper' ? 'none' : inkColor}
           strokeWidth={ov.strokeWidth}
           strokeDasharray={getStrokeDash((ov as any).strokeType, ov.strokeWidth).dasharray}
           strokeLinecap={getStrokeDash((ov as any).strokeType, ov.strokeWidth).linecap}
@@ -3308,8 +3445,9 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
       const cl = element as ClipartElement;
       const w = cl.width || 8;
       const h = cl.height || 8;
-      const named = cl.svgPath ? null : getNamedClipart(cl.name);
-      const vb = (cl as any).viewBox || (named ? named.viewBox : '0 0 100 100');
+      const art = templateArt(cl); // template frames always draw their latest version
+      const named = art.svgPath ? null : getNamedClipart(cl.name);
+      const vb = art.viewBox || (named ? named.viewBox : '0 0 100 100');
 
       return (
         <g id={cl.id} className="cursor-move" onPointerDown={onPointerDown}>
@@ -3322,7 +3460,7 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
             viewBox={vb}
             color={inkColor}
             overflow="visible"
-            dangerouslySetInnerHTML={{ __html: cl.svgPath || named!.inner }}
+            dangerouslySetInnerHTML={{ __html: art.svgPath || named!.inner }}
           />
         </g>
       );

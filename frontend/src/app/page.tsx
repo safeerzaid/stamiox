@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEditor } from '../context/EditorContext';
-import { useSubscription } from '../context/SubscriptionContext';
 import { STAMP_TEMPLATES } from '../../../backend/src/data/templates';
 import { generateStampSvg } from '../lib/svg-generator';
 import { STAMP_INK_COLORS } from '../lib/units';
@@ -24,14 +25,66 @@ import { InteractiveStampCursor } from '../components/landing/InteractiveStampCu
 import { ExpandingCtaBanner } from '../components/landing/ExpandingCtaBanner';
 import { HeroParallaxSection } from '../components/landing/HeroParallaxSection';
 
+// Shown text only: the designs' stored descriptions say "template"; on screen we always say "design"
+const plainWords = (s: string) =>
+  (s || '').replace(/\bclipart\b/gi, 'picture').replace(/\btemplates\b/g, 'designs').replace(/\btemplate\b/g, 'design').replace(/\bTemplates\b/g, 'Designs').replace(/\bTemplate\b/g, 'Design');
+
+// The homepage shows only a few designs (the full list is on /templates). Each stamp drawing is
+// large, so every extra one makes the page slower.
+const POPULAR_COUNT = 8;
+const toCard = (template: (typeof STAMP_TEMPLATES)[number]) => ({
+  template,
+  svg: generateStampSvg({
+    widthMm: template.widthMm,
+    heightMm: template.heightMm,
+    inkColor: template.defaultData.inkColor || '#1e3a8a',
+    elements: template.defaultData.elements || [],
+    distressEffect: false,
+  }),
+});
+
 export default function LandingPage() {
   const router = useRouter();
   const { loadTemplate } = useEditor();
-  const { openUpgradeModal } = useSubscription();
 
   const [activeCategory, setActiveCategory] = useState<string>('all');
-  
+
+  // drawn once, not again on every re-render
+  const popular = useMemo(() => STAMP_TEMPLATES.slice(0, POPULAR_COUNT).map(toCard), []);
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // "Two ways" section: heading and cards drop in from above with a bounce when scrolled into view
+  const modesRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = modesRef.current;
+    if (!section) return;
+    gsap.registerPlugin(ScrollTrigger);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = gsap.context(() => {
+      const items = section.querySelectorAll<HTMLElement>('[data-drop]');
+      gsap.set(items, { y: -140, opacity: 0, rotate: (i) => (i === 0 ? 0 : i === 1 ? -3 : 3) });
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 75%',
+        onEnter: () =>
+          gsap.to(items, {
+            y: 0,
+            opacity: 1,
+            rotate: 0,
+            duration: 1.05,
+            ease: 'bounce.out',
+            stagger: 0.16,
+            overwrite: true,
+            // hand the transform back to CSS so the cards' hover lift keeps working
+            onComplete: () => gsap.set(items, { clearProps: 'transform' }),
+          }),
+        // scrolled back above the section: reset so it plays again next time
+        onLeaveBack: () => gsap.set(items, { y: -140, opacity: 0, rotate: (i) => (i === 0 ? 0 : i === 1 ? -3 : 3), overwrite: true }),
+      });
+    }, section);
+    return () => ctx.revert();
+  }, []);
 
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
@@ -46,7 +99,7 @@ export default function LandingPage() {
   };
 
   // Interactive Live Stamp Simulator State
-  const [heroText, setHeroText] = useState('STAMIOX GLOBAL ENTERPRISES');
+  const [heroText, setHeroText] = useState('SAMPLE GLOBAL ENTERPRISES');
   const [heroInk, setHeroInk] = useState('#1e3a8a');
   const [heroDistress, setHeroDistress] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
@@ -155,9 +208,9 @@ export default function LandingPage() {
       <HeroParallaxSection />
 
       {/* --- SECTION 1: TWO POWERFUL DESIGN MODES --- */}
-      <section className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center max-w-3xl mx-auto">
+      <section ref={modesRef} className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
+        <div className="site-container space-y-12">
+          <div data-drop className="text-center max-w-3xl mx-auto">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-slate-900">
               Two Ways to Create Your Perfect Stamp
             </h2>
@@ -165,7 +218,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10 max-w-6xl mx-auto">
             {/* Card 1 (Dark Matte Card - Variant 01 - 1:1 Aspect Ratio) */}
-            <div className="bg-gradient-to-b from-[#22242b] via-[#17181d] to-[#101115] text-white p-8 sm:p-10 rounded-[32px] sm:rounded-[38px] border border-white/10 shadow-2xl flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all duration-300 md:aspect-square card-lift card-glow-dark">
+            <div data-drop className="bg-gradient-to-b from-[#22242b] via-[#17181d] to-[#101115] text-white p-8 sm:p-10 rounded-[32px] sm:rounded-[38px] border border-white/10 shadow-2xl flex flex-col justify-between relative overflow-hidden group hover:border-white/20 transition-all duration-300 h-full card-lift card-glow-dark">
               <div className="space-y-6 relative z-10">
                 {/* Header Row */}
                 <div className="flex items-center justify-between">
@@ -183,43 +236,41 @@ export default function LandingPage() {
                 {/* Sub-label */}
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs font-mono text-white/60 tracking-wider">
-                    <span>Variant-01</span>
-                    <span>•</span>
-                    <span>Instant Form Mode</span>
+                    <span>Easy Way</span>
                   </div>
                   <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                    Pre-built Stamp Templates
+                    Ready-Made Designs
                   </h3>
                 </div>
 
                 {/* Badges / Tags */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <span className="text-xs font-semibold text-white/90 border border-white/15 bg-white/10 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    35+ Ready Templates
+                    35+ Ready Designs
                   </span>
                   <span className="text-xs font-semibold text-white/90 border border-white/15 bg-white/10 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    Auto-Fit Math
+                    Text Fits Automatically
                   </span>
                   <span className="text-xs font-semibold text-white/90 border border-white/15 bg-white/10 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    Commercial Seals
+                    Business Stamps
                   </span>
                 </div>
 
                 <p className="text-white/70 text-sm leading-relaxed">
-                  Select from ready-made commercial seals, fill in company details, and get production vector stamps in seconds.
+                  Choose a design, type your details, and your stamp is ready.
                 </p>
               </div>
 
               {/* Bottom Footer Section */}
               <div className="pt-6 relative z-10">
                 <div className="w-full h-[1px] bg-white/15 mb-6" />
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight block">
                       35+ Designs
                     </span>
                     <span className="text-xs text-white/50 font-normal">
-                      Commercial ready
+                      Ready to use
                     </span>
                   </div>
 
@@ -227,7 +278,7 @@ export default function LandingPage() {
                     href="/templates"
                     className="bg-white text-slate-950 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl hover:bg-slate-100 transition-all cursor-pointer shadow-lg hover:scale-105 active:scale-95 inline-flex items-center gap-1.5"
                   >
-                    Explore Templates
+                    See Ready Designs
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                   </Link>
                 </div>
@@ -235,7 +286,7 @@ export default function LandingPage() {
             </div>
 
             {/* Card 2 (Vibrant Royal Blue Card - Variant 02 - 1:1 Aspect Ratio) */}
-            <div className="bg-gradient-to-br from-[#2563eb] via-[#1d4ed8] to-[#1e40af] text-white p-8 sm:p-10 rounded-[32px] sm:rounded-[38px] border border-blue-400/30 shadow-2xl shadow-blue-600/30 flex flex-col justify-between relative overflow-hidden group hover:border-blue-300 transition-all duration-300 md:aspect-square card-lift card-glow-blue">
+            <div data-drop className="bg-gradient-to-br from-[#2563eb] via-[#1d4ed8] to-[#1e40af] text-white p-8 sm:p-10 rounded-[32px] sm:rounded-[38px] border border-blue-400/30 shadow-2xl shadow-blue-600/30 flex flex-col justify-between relative overflow-hidden group hover:border-blue-300 transition-all duration-300 h-full card-lift card-glow-blue">
               <div className="space-y-6 relative z-10">
                 {/* Header Row */}
                 <div className="flex items-center justify-between">
@@ -253,43 +304,41 @@ export default function LandingPage() {
                 {/* Sub-label */}
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs font-mono text-white/70 tracking-wider">
-                    <span>Variant-02</span>
-                    <span>•</span>
-                    <span>Pro Studio Engine</span>
+                    <span>Design It Yourself</span>
                   </div>
                   <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                    Professional Vector Studio
+                    Create Your Own Design
                   </h3>
                 </div>
 
                 {/* Badges / Tags */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <span className="text-xs font-semibold text-white border border-white/25 bg-white/15 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    Arc Text Math
+                    Curved Text
                   </span>
                   <span className="text-xs font-semibold text-white border border-white/25 bg-white/15 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    Mirror X Invert
+                    Flip for Printing
                   </span>
                   <span className="text-xs font-semibold text-white border border-white/25 bg-white/15 px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                    600 DPI Vector
+                    Sharp Print Quality
                   </span>
                 </div>
 
                 <p className="text-white/80 text-sm leading-relaxed">
-                  Complete manual freedom to move, rotate, resize, align, and curve text along circular paths with sub-millimeter precision.
+                  Add text, shapes and pictures, and place them where you like.
                 </p>
               </div>
 
               {/* Bottom Footer Section */}
               <div className="pt-6 relative z-10">
                 <div className="w-full h-[1px] bg-white/20 mb-6" />
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight block">
-                      100% Vector
+                      Clear Print
                     </span>
                     <span className="text-xs text-white/70 font-normal">
-                      Laser machine ready
+                      Ready for stamp making
                     </span>
                   </div>
 
@@ -297,7 +346,7 @@ export default function LandingPage() {
                     href="/editor"
                     className="bg-white text-blue-900 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl hover:bg-slate-100 transition-all cursor-pointer shadow-lg hover:scale-105 active:scale-95 inline-flex items-center gap-1.5"
                   >
-                    Launch Studio Canvas
+                    Start Designing
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                   </Link>
                 </div>
@@ -309,7 +358,7 @@ export default function LandingPage() {
 
       {/* --- SECTION 2: PRE-BUILT TEMPLATES CATALOG PREVIEW (INFINITE AUTO-SCROLL WITH PAUSE ON HOVER) --- */}
       <section className="py-20 sm:py-24 bg-slate-50 border-b border-slate-200/80 overflow-hidden relative">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="site-container space-y-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
               Popular Stamp Designs
@@ -318,141 +367,65 @@ export default function LandingPage() {
               href="/templates"
               className="px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer"
             >
-              <span>View all templates</span>
+              <span>See all designs</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
-        {/* Marquee Track with Smooth Left/Right Edge Gradients - 2 Independent Rows */}
-        <div className="relative w-full mt-8 overflow-hidden flex flex-col gap-6">
-          {/* Left & Right Edge Fade Gradients */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-r from-slate-50 via-slate-50/80 to-transparent z-10" />
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-l from-slate-50 via-slate-50/80 to-transparent z-10" />
-
-          {/* Row 1: Leftward Continuous Moving Marquee (Pauses only when Row 1 is hovered) */}
-          <div className="w-full overflow-hidden">
-            <div className="animate-marquee-scroll flex gap-6 px-4 py-1">
-              {[...STAMP_TEMPLATES.filter((_, i) => i % 2 === 0), ...STAMP_TEMPLATES.filter((_, i) => i % 2 === 0)].map((template, idx) => {
-                const svg = generateStampSvg({
-                  widthMm: template.widthMm,
-                  heightMm: template.heightMm,
-                  inkColor: template.defaultData.inkColor || '#1e3a8a',
-                  elements: template.defaultData.elements || [],
-                  distressEffect: false,
-                });
-
-                return (
-                  <div
-                    key={`row1-${template.id}-${idx}`}
-                    className="w-[280px] sm:w-[310px] flex-shrink-0 bg-white rounded-3xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-blue-400 hover:shadow-xl transition-all duration-300 shadow-xs group/card select-none"
-                  >
-                    <div>
-                      {/* Stamp Preview Area */}
-                      <div className="bg-[#f8f9fa] border border-slate-100 rounded-2xl p-4 flex items-center justify-center min-h-[160px] mb-3.5 relative overflow-hidden">
-                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1 z-10">
-                          <span className="px-2 py-0.5 rounded-md bg-white text-[10px] font-bold text-slate-700 border border-slate-200 shadow-2xs font-mono">
-                            {template.widthMm}×{template.heightMm}mm
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-200/70 text-[9px] font-bold text-slate-600 uppercase">
-                            {template.shape}
-                          </span>
-                        </div>
-                        <div
-                          className="w-28 h-28 flex items-center justify-center group-hover/card:scale-105 transition-transform duration-300 drop-shadow-2xs [&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:mx-auto [&>svg]:my-auto"
-                          dangerouslySetInnerHTML={{ __html: svg }}
-                        />
-                      </div>
-
-                      <h4 className="font-bold text-slate-900 text-sm group-hover/card:text-blue-600 transition-colors tracking-tight line-clamp-1">
-                        {template.title}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed h-7">
-                        {template.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3.5 border-t border-slate-100">
-                      <button
-                        onClick={() => {
-                          loadTemplate(template as any);
-                          router.push('/editor');
-                        }}
-                        className="w-full py-2 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white rounded-full text-xs font-bold transition-all duration-200 text-center border border-blue-200/80 hover:border-transparent cursor-pointer shadow-2xs active:scale-95"
-                      >
-                        Use Template
-                      </button>
-                    </div>
+        {/* A still grid: moving rows of detailed stamp drawings made the page slow */}
+        <div className="site-container mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {popular.map(({ template, svg }) => {
+          return (
+            <div
+              key={template.id}
+              className="min-w-0 bg-white rounded-3xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-blue-400 hover:shadow-xl transition-all duration-300 shadow-xs group/card select-none"
+            >
+              <div>
+                {/* Stamp Preview Area */}
+                <div className="bg-[#f8f9fa] border border-slate-100 rounded-2xl p-4 flex items-center justify-center min-h-[160px] mb-3.5 relative overflow-hidden">
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1 z-10">
+                    <span className="px-2 py-0.5 rounded-md bg-white text-[10px] font-bold text-slate-700 border border-slate-200 shadow-2xs font-mono">
+                      {template.widthMm}×{template.heightMm}mm
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-slate-200/70 text-[9px] font-bold text-slate-600 uppercase">
+                      {template.shape}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Row 2: Rightward Continuous Moving Marquee (Pauses only when Row 2 is hovered) */}
-          <div className="w-full overflow-hidden">
-            <div className="animate-marquee-scroll-reverse flex gap-6 px-4 py-1">
-              {[...STAMP_TEMPLATES.filter((_, i) => i % 2 !== 0), ...STAMP_TEMPLATES.filter((_, i) => i % 2 !== 0)].map((template, idx) => {
-                const svg = generateStampSvg({
-                  widthMm: template.widthMm,
-                  heightMm: template.heightMm,
-                  inkColor: template.defaultData.inkColor || '#1e3a8a',
-                  elements: template.defaultData.elements || [],
-                  distressEffect: false,
-                });
-
-                return (
                   <div
-                    key={`row2-${template.id}-${idx}`}
-                    className="w-[280px] sm:w-[310px] flex-shrink-0 bg-white rounded-3xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-blue-400 hover:shadow-xl transition-all duration-300 shadow-xs group/card select-none"
-                  >
-                    <div>
-                      {/* Stamp Preview Area */}
-                      <div className="bg-[#f8f9fa] border border-slate-100 rounded-2xl p-4 flex items-center justify-center min-h-[160px] mb-3.5 relative overflow-hidden">
-                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1 z-10">
-                          <span className="px-2 py-0.5 rounded-md bg-white text-[10px] font-bold text-slate-700 border border-slate-200 shadow-2xs font-mono">
-                            {template.widthMm}×{template.heightMm}mm
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-200/70 text-[9px] font-bold text-slate-600 uppercase">
-                            {template.shape}
-                          </span>
-                        </div>
-                        <div
-                          className="w-28 h-28 flex items-center justify-center group-hover/card:scale-105 transition-transform duration-300 drop-shadow-2xs [&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:mx-auto [&>svg]:my-auto"
-                          dangerouslySetInnerHTML={{ __html: svg }}
-                        />
-                      </div>
+                    className="w-28 h-28 flex items-center justify-center group-hover/card:scale-105 transition-transform duration-300 drop-shadow-2xs [&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:mx-auto [&>svg]:my-auto"
+                    dangerouslySetInnerHTML={{ __html: svg }}
+                  />
+                </div>
 
-                      <h4 className="font-bold text-slate-900 text-sm group-hover/card:text-blue-600 transition-colors tracking-tight line-clamp-1">
-                        {template.title}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed h-7">
-                        {template.description}
-                      </p>
-                    </div>
+                <h4 className="font-bold text-slate-900 text-sm group-hover/card:text-blue-600 transition-colors tracking-tight line-clamp-2 min-h-[3em]">
+                  {plainWords(template.title)}
+                </h4>
+                <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed min-h-[3em]">
+                  {plainWords(template.description)}
+                </p>
+              </div>
 
-                    <div className="mt-4 pt-3.5 border-t border-slate-100">
-                      <button
-                        onClick={() => {
-                          loadTemplate(template as any);
-                          router.push('/editor');
-                        }}
-                        className="w-full py-2 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white rounded-full text-xs font-bold transition-all duration-200 text-center border border-blue-200/80 hover:border-transparent cursor-pointer shadow-2xs active:scale-95"
-                      >
-                        Use Template
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="mt-4 pt-3.5 border-t border-slate-100">
+                <button
+                  onClick={() => {
+                    loadTemplate(template as any);
+                    router.push('/editor');
+                  }}
+                  className="w-full py-2 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white rounded-full text-xs font-bold transition-all duration-200 text-center border border-blue-200/80 hover:border-transparent cursor-pointer shadow-2xs active:scale-95"
+                >
+                  Use This Design
+                </button>
+              </div>
             </div>
-          </div>
+          );
+          })}
         </div>
       </section>
 
       {/* --- SECTION 3: LATEST BLOGS --- */}
       <section className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="site-container space-y-10">
           <div className="flex items-center justify-between">
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
               Latest Blogs
@@ -476,7 +449,7 @@ export default function LandingPage() {
                   <div className="absolute -top-10 -left-10 w-44 h-44 bg-blue-500/35 rounded-full blur-2xl animate-pulse-glow" />
                   {/* Vector Grid Overlay */}
                   <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0c_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0c_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none" />
-                  
+
                   <h3 className="text-white text-lg font-bold tracking-tight relative z-10 drop-shadow-md">
                     Feature Deep Dive
                   </h3>
@@ -514,7 +487,7 @@ export default function LandingPage() {
                   </svg>
 
                   <h3 className="text-white text-lg font-bold tracking-tight relative z-10 drop-shadow-md">
-                    Generative UI Vector Studio
+                    Curved Text Made Easy
                   </h3>
                 </div>
                 <div className="space-y-2">
@@ -547,7 +520,7 @@ export default function LandingPage() {
                   <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:12px_12px] pointer-events-none" />
 
                   <h3 className="text-white text-lg font-bold tracking-tight relative z-10 drop-shadow-md">
-                    Laser Machine Specs
+                    Laser Machine Settings
                   </h3>
                 </div>
                 <div className="space-y-2">
@@ -584,7 +557,7 @@ export default function LandingPage() {
                   </svg>
 
                   <h3 className="text-white text-lg font-bold tracking-tight relative z-10 drop-shadow-md">
-                    Mount Sizing Guide
+                    Stamp Size Guide
                   </h3>
                 </div>
                 <div className="space-y-2">

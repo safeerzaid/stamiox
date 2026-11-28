@@ -190,7 +190,7 @@ export default function ResourcesPage() {
       </div>
 
       {/* --- QUICK-FILTER CATEGORY PILLS BAR --- */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20">
+      <div className="site-container -mt-7 relative z-20">
         <div className="bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-lg flex items-center gap-2 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab('all')}
@@ -256,7 +256,7 @@ export default function ResourcesPage() {
       </div>
 
       {/* --- INTERACTIVE PREVIEW WIDGETS STAGE --- */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-12">
+      <div className="site-container pt-10 space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Widget 1: Interactive Laser Pre-Press Engrave Simulator */}
           <div className="lg:col-span-7 bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-2xs flex flex-col justify-between space-y-6">
@@ -269,12 +269,12 @@ export default function ResourcesPage() {
                 Live Laser Invert & Vector Mirror X Simulation
               </h3>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-                Toggle laser rendering modes to see how Stamiox automatically flips coordinates and vaporizes relief channels for high-contrast rubber engraving.
+                Toggle laser rendering modes to see how StampDraw automatically flips coordinates and vaporizes relief channels for high-contrast rubber engraving.
               </p>
             </div>
 
             {/* Mode Switcher Buttons */}
-            <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-2xl w-fit">
+            <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 rounded-2xl w-fit max-w-full">
               <button
                 onClick={() => setSimulatorMode('normal')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -336,7 +336,7 @@ export default function ResourcesPage() {
                     simulatorMode === 'invert' ? 'text-white' : 'text-slate-900'
                   }`}
                 >
-                  STAMIOX SEAL
+                  STAMPDRAW SEAL
                 </p>
                 <p
                   className={`text-[9px] font-semibold ${

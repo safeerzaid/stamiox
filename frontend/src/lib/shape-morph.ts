@@ -8,6 +8,9 @@
  *   square frame, a square layout becomes a layout inside a ring. Nothing is stretched.
  */
 
+import { fitTextToDesign, fitTextReport } from './fit-text';
+import { hasFixedFrame } from './template-art-registry';
+
 type El = Record<string, any>;
 
 const charRatio = (c: string) =>
@@ -221,6 +224,7 @@ function scaleAbout(e: El, k: number, ocx: number, ocy: number, ncx: number, ncy
 
 /** Is this element a border sitting at the stamp edge? Returns its inset from the edge (mm). */
 function edgeInset(e: El, w: number, h: number): number | null {
+  if (e.fillMode) return null; // a filled shape (logo disc, white band) is decoration, not a border
   const half = Math.min(w, h) / 2;
   const tol = Math.max(0.6, Math.min(w, h) * 0.06); // a slightly nudged border still counts
   const centered = (x: number, y: number) => Math.abs(x - w / 2) < tol && Math.abs(y - h / 2) < tol;
@@ -267,7 +271,7 @@ export function morphBetweenShapeFamilies(
       }
       const ctr = Math.max(0.6, Math.min(oldW, oldH) * 0.06);
       for (const e of elements) {
-        if (frames.some((f) => f.e.id === e.id)) continue;
+        if (frames.some((f) => f.e.id === e.id) || e.fillMode) continue;
         let hx = 0, hy = 0, cx = NaN, cy = NaN, inset = 0;
         if (e.type === 'ring') { hx = hy = e.radius; cx = e.cx; cy = e.cy; inset = Math.min(oldW, oldH) / 2 - e.radius; }
         else if (e.type === 'oval') { hx = e.rx; hy = e.ry; cx = e.cx; cy = e.cy; inset = Math.min(oldW / 2 - e.rx, oldH / 2 - e.ry); }
@@ -285,7 +289,13 @@ export function morphBetweenShapeFamilies(
               return r.dy <= hy - sw + 0.2 && Math.abs(midX - ocx) < hx - sw;
             })
           : texts.every((t) => reach(t, ocx, ocy).dist <= Math.min(hx, hy) - sw + 0.1);
-        if (encloses) frames.push({ e, inset });
+        // …and no decoration (side star, icon) sits outside it — else it is an inner frame with a band
+        const decoOutside = elements.some((d) => {
+          if (!(d.type === 'clipart' || d.type === 'qrcode') || (d.width || d.size || 0) >= Math.min(oldW, oldH) * 0.9) return false;
+          const dx = Math.abs(d.cx - cx), dy = Math.abs(d.cy - cy);
+          return e.type === 'rect' ? dx > hx - sw || dy > hy - sw : Math.hypot(dx / hx, dy / hy) > 1;
+        });
+        if (encloses && !decoOutside) frames.push({ e, inset });
       }
     }
   }
@@ -352,7 +362,7 @@ export function morphBetweenShapeFamilies(
   const ctol = Math.max(0.6, Math.min(oldW, oldH) * 0.08);
   const isCentred = (x: number, y: number) => Math.abs(x - ocx) < ctol && Math.abs(y - ocy) < ctol;
   const innerRel = (e: El): number | null => {
-    if (frameIds.has(e.id)) return null;
+    if (frameIds.has(e.id) || e.fillMode) return null; // filled shapes travel with the content
     if (e.type === 'ring' && e.radius > 0 && isCentred(e.cx, e.cy)) return e.radius / (Math.min(oldW, oldH) / 2);
     if (e.type === 'oval' && e.rx > 0 && e.ry > 0 && isCentred(e.cx, e.cy)) return (e.rx / (oldW / 2) + e.ry / (oldH / 2)) / 2;
     if (e.type === 'rect' && e.width > 0 && e.height > 0 && (e.strokeWidth ?? 0.5) > 0 && isCentred(e.x + e.width / 2, e.y + e.height / 2))
@@ -552,8 +562,38 @@ export function morphBetweenShapeFamilies(
     });
   }
 
+  // distance from the old centre to an old outline along a direction (its real shape, not a circle)
+  const alongOld = (f: El, ux: number, uy: number): number => {
+    const ax = Math.abs(ux) < 1e-6 ? 1e-6 : Math.abs(ux), ay = Math.abs(uy) < 1e-6 ? 1e-6 : Math.abs(uy);
+    if (f.type === 'ring') return f.radius;
+    if (f.type === 'serrated-ring') return f.innerRadius;
+    if (f.type === 'oval') {
+      const b = f.pattern ? Math.max(0.6, (f.pattern.outerRadius || 0) - (f.pattern.innerRadius || 0)) / 2 : 0;
+      return 1 / Math.hypot(ux / Math.max(0.1, f.rx - b), uy / Math.max(0.1, f.ry - b));
+    }
+    if (f.type === 'rect') return Math.min(f.width / 2 / ax, f.height / 2 / ay);
+    return Math.min(oldW, oldH) / 2;
+  };
+  const topInner = innerFrames.slice().sort((a, b) => b.rel - a.rel)[0];
+  // a decoration between the outer border(s) and the outermost inner frame (e.g. the side stars)
+  const inBand = (e: El): boolean => {
+    if (!(e.type === 'clipart' || e.type === 'qrcode') || !frames.length || !topInner) return false;
+    const dx = e.cx - ocx, dy = e.cy - ocy, d = Math.hypot(dx, dy);
+    if (d < 0.5) return false;
+    return d > alongOld(topInner.e, dx / d, dy / d) + (topInner.e.strokeWidth || 0.5) / 2;
+  };
+
+  // the band keeps room for its decorations: side stars need their size + a clear gap each side
+  let bandRoomX = 0, bandRoomY = 0;
+  for (const e of elements) {
+    if (!inBand(e)) continue;
+    const sz = Math.min(3, e.width || e.size || 2.5) + 1.6;
+    if (Math.abs(e.cx - ocx) >= Math.abs(e.cy - ocy)) bandRoomX = Math.max(bandRoomX, sz);
+    else bandRoomY = Math.max(bandRoomY, sz);
+  }
+
   // 2. Content → uniform scale, as large as fits inside the new frame (never larger than the size change)
-  const content = elements.filter((e) => !frameIds.has(e.id) && !innerIds.has(e.id));
+  const content = elements.filter((e) => !frameIds.has(e.id) && !innerIds.has(e.id) && !inBand(e));
   const gap = toBox ? 0.7 : 1.3; // square corners need more room inside a ring
   let k = unit;
   if (content.length) {
@@ -561,7 +601,7 @@ export function morphBetweenShapeFamilies(
     if (toBox) {
       const maxDx = Math.max(0.01, ...r.map((v) => v.dx));
       const maxDy = Math.max(0.01, ...r.map((v) => v.dy));
-      k = Math.min(unit, (newW / 2 - innermostEdge - gap) / maxDx, (newH / 2 - innermostEdge - gap) / maxDy);
+      k = Math.min(Math.max(unit, toBox && !wasBox ? 1 : unit), (newW / 2 - innermostEdge - gap) / maxDx, (newH / 2 - innermostEdge - gap) / maxDy);
     } else if (toOval) {
       // fit every element's reach inside the inner ellipse
       const A = Math.max(0.5, newW / 2 - innermostEdge - gap);
@@ -584,18 +624,38 @@ export function morphBetweenShapeFamilies(
 
   // A plain text layout that would shrink below 2 mm: re-stack its lines at a readable size instead
   const straight = content.filter((e) => e.type === 'text');
-  const onlyText = content.every((e) => e.type === 'text' || e.type === 'line');
+  // (a design with decorations in the band keeps its frames — the band needs them)
+  const onlyText = content.every((e) => e.type === 'text' || e.type === 'line') && !elements.some(inBand);
   if (onlyText && straight.length && straight.some((e) => (e.fontSize || 3) * k < 1.95)) {
     const e0 = innermostEdge + 0.8;
     const boxW = toBox ? newW - 2 * e0 : (newW - 2 * e0) * 0.74;
     const boxH = toBox ? newH - 2 * e0 : (newH - 2 * e0) * 0.7;
     const ellipse = toBox ? undefined : { rx: newW / 2 - e0, ry: newH / 2 - e0 };
     const stacked = new Map(restack(straight, ncx, ncy, boxW, boxH, ellipse).map((t) => [t.id, t]));
+    // a divider line between two text lines stays between them (half-way in the new stack),
+    // as wide as the text area there
+    const half = (t: El) => ((Number(t.fontSize) || 3) * (String(t.text || '').split('\n').length || 1)) / 2;
+    const divider = (e: El): El | null => {
+      if (e.type !== 'line' || Math.abs(e.y1 - e.y2) > 0.3) return null;
+      const y = (e.y1 + e.y2) / 2;
+      const above = straight.filter((t) => t.y < y).sort((a, b) => b.y - a.y)[0];
+      const below = straight.filter((t) => t.y > y).sort((a, b) => a.y - b.y)[0];
+      if (!above || !below) return null;
+      const A = stacked.get(above.id), B = stacked.get(below.id);
+      if (!A || !B) return null;
+      const ny = +(((A.y + half(A)) + (B.y - half(B))) / 2).toFixed(2);
+      let hw = (Math.abs(e.x2 - e.x1) / 2) * k;
+      if (ellipse) {
+        const dy = (ny - ncy) / ellipse.ry;
+        hw = Math.min(hw, Math.max(1, ellipse.rx * Math.sqrt(Math.max(0, 1 - dy * dy)) - 0.8));
+      } else hw = Math.min(hw, boxW / 2);
+      return { ...e, x1: +(ncx - hw).toFixed(2), x2: +(ncx + hw).toFixed(2), y1: ny, y2: ny, strokeWidth: Math.max(0.25, +((e.strokeWidth || 0.5) * Math.sqrt(k)).toFixed(2)) };
+    };
     return elements.map((e) => {
       if (frameIds.has(e.id)) return newFrames[frames.findIndex((f) => f.e.id === e.id)];
       if (stacked.has(e.id)) return stacked.get(e.id);
       if (innerIds.has(e.id)) return null; // an inner frame would cut through the re-stacked lines
-      return scaleAbout(e, k, ocx, ocy, ncx, ncy);
+      return divider(e) || scaleAbout(e, k, ocx, ocy, ncx, ncy);
     }).filter(Boolean);
   }
 
@@ -616,12 +676,12 @@ export function morphBetweenShapeFamilies(
     const M = Math.max(newW, newH), m = Math.min(newW, newH);
     const r0 = top.rel * half * k;
     const sw = (top.e.strokeWidth || 0.5) / 2;
-    const ax = Math.min(newW / 2 - innermostEdge - 0.6, r0 * (toOval ? newW / M : toBox ? newW / m : 1)) + sw;
-    const ay = Math.min(newH / 2 - innermostEdge - 0.6, r0 * (toOval ? newH / M : toBox ? newH / m : 1)) + sw;
+    const ax = Math.min(newW / 2 - innermostEdge - 0.6 - bandRoomX, r0 * (toOval ? newW / M : toBox ? newW / m : 1)) + sw;
+    const ay = Math.min(newH / 2 - innermostEdge - 0.6 - bandRoomY, r0 * (toOval ? newH / M : toBox ? newH / m : 1)) + sw;
     return { oldInner, oldOuter, newInnerX: ax, newInnerY: ay, newOuterX: newW / 2 - innermostEdge, newOuterY: newH / 2 - innermostEdge };
   })();
 
-  return elements.map((e) => {
+  const mapped = elements.map((e) => {
     if (frameIds.has(e.id)) return newFrames[frames.findIndex((f) => f.e.id === e.id)];
     if (innerIds.has(e.id)) {
       // scaled exactly like the content around / inside it (so curved text never runs into it),
@@ -630,18 +690,21 @@ export function morphBetweenShapeFamilies(
       const r0 = rel * (Math.min(oldW, oldH) / 2) * k;
       const M = Math.max(newW, newH), m = Math.min(newW, newH);
       const edge = innermostEdge + 0.6;
-      const ax = Math.min(newW / 2 - edge, r0 * (toOval ? newW / M : toBox ? newW / m : 1));
-      const ay = Math.min(newH / 2 - edge, r0 * (toOval ? newH / M : toBox ? newH / m : 1));
+      const ax = Math.min(newW / 2 - edge - bandRoomX, r0 * (toOval ? newW / M : toBox ? newW / m : 1));
+      const ay = Math.min(newH / 2 - edge - bandRoomY, r0 * (toOval ? newH / M : toBox ? newH / m : 1));
       return innerFrameAs(e, Math.max(1, ax), Math.max(1, ay));
     }
     // a decoration in the band between the outer border(s) and the inner ring (e.g. the two side
     // stars) stays in that band in the new shape — same direction, same place across the band —
     // instead of being pulled into the middle
-    if ((e.type === 'clipart' || e.type === 'qrcode') && band) {
+    if ((e.type === 'clipart' || e.type === 'qrcode') && band && inBand(e)) {
       const dx = e.cx - ocx, dy = e.cy - ocy, d = Math.hypot(dx, dy);
-      if (d > band.oldInner) {
-        const frac = Math.min(1, Math.max(0, (d - band.oldInner) / Math.max(0.1, band.oldOuter - band.oldInner)));
+      {
         const ux = dx / (d || 1), uy = dy / (d || 1);
+        // where it sat across the old band, measured along its own direction (an oval is not a circle)
+        const oIn = alongOld(topInner!.e, ux, uy) + (topInner!.e.strokeWidth || 0.5) / 2;
+        const oOut = Math.min(...frames.map((f) => alongOld(f.e, ux, uy) - (f.e.strokeWidth || 0.5) / 2));
+        const frac = oOut > oIn ? Math.min(1, Math.max(0, (d - oIn) / (oOut - oIn))) : 0.5;
         // distance from the centre to an outline along this direction
         const along = (ax: number, ay: number) =>
           toBox ? Math.min(ax / Math.max(1e-6, Math.abs(ux)), ay / Math.max(1e-6, Math.abs(uy))) : 1 / Math.hypot(ux / ax, uy / ay);
@@ -660,6 +723,40 @@ export function morphBetweenShapeFamilies(
     }
     return s;
   });
+
+  // 3. Straight text / centre icons that sat INSIDE an inner frame stay inside it in the new shape,
+  //    1 mm clear of its line (an oval's frame turned into a circle is narrower than the text was)
+  if (innerFrames.length) {
+    const insideOld = (f: El, e: El) => {
+      const r = reach(e, ocx, ocy);
+      if (f.type === 'ring') return r.dist <= f.radius;
+      if (f.type === 'oval') return Math.hypot(r.dx / f.rx, r.dy / f.ry) <= 1.02;
+      if (f.type === 'rect') return r.dx <= f.width / 2 && r.dy <= f.height / 2;
+      return false;
+    };
+    const room = (f: El, r: { dx: number; dy: number; dist: number }) => {
+      const g = (f.strokeWidth || 0.5) / 2 + 1;
+      if (f.type === 'ring') return (f.radius - g) / Math.max(0.01, r.dist);
+      if (f.type === 'oval') return 1 / Math.max(0.01, Math.hypot(r.dx / Math.max(0.1, f.rx - g), r.dy / Math.max(0.1, f.ry - g)));
+      if (f.type === 'rect') return Math.min((f.width / 2 - g) / Math.max(0.01, r.dx), (f.height / 2 - g) / Math.max(0.01, r.dy));
+      return 1;
+    };
+    // innermost frame first, so each element is checked against the frame right around it
+    for (const { e: oldF } of innerFrames.slice().sort((a, b) => a.rel - b.rel)) {
+      const nf = mapped[elements.indexOf(oldF)];
+      if (!nf) continue;
+      const idx = elements
+        .map((e, i) => i)
+        .filter((i) => {
+          const e = elements[i];
+          return (e.type === 'text' || isCentreIcon(e, ocx)) && !frameIds.has(e.id) && !innerIds.has(e.id) && insideOld(oldF, e);
+        });
+      if (!idx.length) continue;
+      const kin = Math.min(1, ...idx.map((i) => room(nf, reach(mapped[i], ncx, ncy))));
+      if (kin < 0.999) for (const i of idx) mapped[i] = scaleAbout(mapped[i], kin, ncx, ncy, ncx, ncy);
+    }
+  }
+  return mapped;
 }
 
 /** How far a border at the stamp edge sits inside the edge (mm), or null if `e` is not one. */
@@ -756,6 +853,7 @@ export function designInShape<T extends { shape: string; widthMm: number; height
   presets: Array<{ shape: string; widthMm: number; heightMm: number }>
 ): T {
   if (t.shape === target) return t;
+  if (hasFixedFrame(t.defaultData.elements)) return t; // a fixed frame drawing can't change shape
   const pick = convertToBestSize(t.defaultData.elements || [], { shape: t.shape, widthMm: t.widthMm, heightMm: t.heightMm }, target, presets);
   if (!pick) return t;
   return { ...t, shape: target, widthMm: pick.widthMm, heightMm: pick.heightMm, defaultData: { ...t.defaultData, elements: pick.elements } };
@@ -800,13 +898,18 @@ export function convertToBestSize(
   const minText = (els: any[]) => Math.min(99, ...els.filter((e) => e.type === 'text' || e.type === 'arc-text').map((e) => Number(e.fontSize) || 99));
   const score = (els: any[]) => Math.min(minText(els) / 2, (closestTextToFrame(els) + 0.001) / 1); // ≥ 1 = fine
   let pick = { size: best, elements: [] as any[], s: -Infinity };
+  let tries = 0;
   for (const size of sizes) {
     const morphed = morphBetweenShapeFamilies(elements, from.widthMm, from.heightMm, size.widthMm, size.heightMm, target, from.shape);
-    const els = matchBordersToShape(morphed, target, size.widthMm, size.heightMm).elements;
+    const raw = matchBordersToShape(morphed, target, size.widthMm, size.heightMm).elements;
+    // final pass with the real fonts: curved text centred in its band, nothing touching
+    const fit = fitTextReport(raw, target, size.widthMm, size.heightMm);
+    const els = fit.elements;
     const fits = arcsFit(els, size.widthMm, size.heightMm, target);
-    const s = score(els) - (fits ? 0 : 0.5);
+    const s = score(els) - (fits ? 0 : 0.5) - (fit.measured ? fit.issues * 0.3 : 0);
     if (s > pick.s + 0.02) pick = { size, elements: els, s };
-    if (minText(els) >= 1.95 && closestTextToFrame(els) >= 1.0 && fits) break;
+    const ok = fit.measured ? fit.issues === 0 : minText(els) >= 1.95 && closestTextToFrame(els) >= 1.0 && fits;
+    if (ok || ++tries >= 4) break; // a few sizes up at most
   }
   return { widthMm: pick.size.widthMm, heightMm: pick.size.heightMm, elements: pick.elements };
 }
@@ -840,7 +943,7 @@ export function reshapeDesign(
   if (to.shape === 'ROUND' || to.shape === 'SQUARE') w = h = Math.max(w, h);
   const morphed = morphBetweenShapeFamilies(elements, from.widthMm, from.heightMm, w, h, to.shape, from.shape);
   const fixed = matchBordersToShape(morphed, to.shape, w, h);
-  return { elements: fixed.elements, widthMm: w, heightMm: h };
+  return { elements: fitTextToDesign(fixed.elements, to.shape, w, h), widthMm: w, heightMm: h };
 }
 
 /**
@@ -1027,3 +1130,4 @@ export function makeEdgeBorder(shape: string, w: number, h: number): El {
   }
   return { id, type: 'ring', cx: w / 2, cy: h / 2, radius: +(Math.min(w, h) / 2 - 1).toFixed(2), strokeWidth: 0.8, strokeType: 'solid' };
 }
+

@@ -152,12 +152,12 @@ export const ClipartModal: React.FC<ClipartModalProps> = ({ isOpen, onClose }) =
         className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-slate-200 dark:ring-slate-800 overflow-hidden text-slate-800 dark:text-slate-100 flex flex-col h-[min(640px,85vh)] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Add clipart"
+        aria-label="Add a symbol"
       >
         {/* Header */}
         <div className="px-5 pt-4 pb-3 flex items-center justify-between shrink-0 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-baseline gap-2">
-            <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Add clipart</h3>
+            <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Add a symbol</h3>
             <span className="text-[12px] text-slate-400 tabular-nums">{STAMP_CLIPART_CATALOG.length} icons</span>
           </div>
           <button onClick={onClose} className="p-1.5 -mr-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Close">
@@ -186,10 +186,10 @@ export const ClipartModal: React.FC<ClipartModalProps> = ({ isOpen, onClose }) =
           <button
             onClick={() => fileInputRef.current?.click()}
             className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-colors shrink-0"
-            title="Upload your own SVG"
+            title="Add your own symbol from your computer (SVG file)"
           >
             <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-            Upload SVG
+            Add your own
           </button>
           <input ref={fileInputRef} type="file" accept=".svg,image/svg+xml" onChange={handleCustomSvgUpload} className="hidden" />
         </div>
@@ -245,7 +245,7 @@ export const ClipartModal: React.FC<ClipartModalProps> = ({ isOpen, onClose }) =
             {filtered.length} {filtered.length === 1 ? 'icon' : 'icons'}
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-[12px] text-slate-500 dark:text-slate-400">Insert size</span>
+            <span className="text-[12px] text-slate-500 dark:text-slate-400">Size on the stamp</span>
             <div className="flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">
               {SIZES.map((s) => (
                 <button
@@ -345,7 +345,7 @@ const CategoryTabs: React.FC<{
           drag.current.moved ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         role="tablist"
-        aria-label="Clipart categories"
+        aria-label="Symbol groups"
       >
         {categories.map((cat) => {
           const active = selected === cat.id;

@@ -407,7 +407,7 @@ export function generateA4SheetSvg(
       <!-- A4 Sheet Header Info -->
       <g id="a4-sheet-meta" transform="translate(10, 8)">
         <text x="0" y="0" font-family="Arial, sans-serif" font-size="2.4" font-weight="bold" fill="${strokeColor}">
-          STAMIOX A4 GANG-SHEET PRODUCTION LAYOUT
+          STAMPDRAW A4 GANG-SHEET PRODUCTION LAYOUT
         </text>
         <text x="0" y="3.2" font-family="Arial, sans-serif" font-size="1.6" fill="${config.laserInvert ? '#888' : '#666'}">
           Total Stamps: ${instances.length} | Format: A4 (210×297mm) | Mode: ${config.laserInvert ? 'Laser Invert (Negative)' : 'Positive'} ${config.laserMirror ? '+ Mirrored' : ''}
@@ -430,9 +430,11 @@ export function generateA4SheetSvg(
 export function printA4Sheet(
   instances: A4StampInstance[],
   config: A4SheetConfig,
-  title: string = 'A4 Stamp Production Sheet'
+  title: string = 'A4 Stamp Production Sheet',
+  /** a window opened at click time (so popup blockers allow it) */
+  openedWindow?: Window | null
 ): void {
-  const printWindow = window.open('', '_blank');
+  const printWindow = openedWindow || window.open('', '_blank');
   if (!printWindow) {
     alert('Please allow popups to open the A4 print sheet');
     return;
@@ -515,7 +517,7 @@ export function printA4Sheet(
 export function downloadA4Svg(
   instances: A4StampInstance[],
   config: A4SheetConfig,
-  fileName: string = 'stamiox_a4_gang_sheet.svg'
+  fileName: string = 'stampdraw_a4_gang_sheet.svg'
 ): void {
   const svgData = generateA4SheetSvg(instances, config);
   const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
@@ -535,7 +537,7 @@ export function downloadA4Svg(
 export async function downloadA4Pdf(
   instances: A4StampInstance[],
   config: A4SheetConfig,
-  fileName: string = 'stamiox_a4_gang_sheet.pdf'
+  fileName: string = 'stampdraw_a4_gang_sheet.pdf'
 ): Promise<void> {
   const { widthMm: pageW, heightMm: pageH } = getA4PageDimensions(config.orientation);
   const pdf = new jsPDF({

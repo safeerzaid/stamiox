@@ -2,7 +2,7 @@
   "name": "stamiox-root",
   "version": "1.0.0",
   "private": true,
-  "description": "Stamiox - Web-Based Rubber Stamp Designing Software",
+  "description": "StampDraw - Web-Based Rubber Stamp Designing Software",
   "scripts": {
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "dev:backend": "npm --prefix backend run dev",

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { db } from '../services/db.service';
+import { touchUserActivity } from '../services/activity.service';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -23,9 +24,10 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     const decoded = jwt.verify(token, config.jwtSecret) as { id: string; email: string; role: string };
     const user = await db.findUserById(decoded.id);
 
-    if (!user) {
+    if (!user || (user.status && user.status !== 'ACTIVE')) {
       return res.status(401).json({ success: false, message: 'User not found or deactivated' });
     }
+    touchUserActivity(user.id);
 
     req.user = {
       id: user.id,
@@ -47,8 +49,9 @@ export const optionalAuth = async (req: AuthRequest, res: Response, next: NextFu
     try {
       const decoded = jwt.verify(token, config.jwtSecret) as { id: string; email: string; role: string };
       const user = await db.findUserById(decoded.id);
-      if (user) {
+      if (user && (!user.status || user.status === 'ACTIVE')) {
         req.user = { id: user.id, email: user.email, role: user.role };
+        touchUserActivity(user.id);
       }
     } catch {
       // ignore invalid token for optional auth

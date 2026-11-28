@@ -9,7 +9,7 @@ import { GUEST_DESIGN_LIMIT, LOGIN_PROMPT_EVENT, type LoginReason } from '../../
 const COPY: Record<LoginReason, { icon: React.ElementType; title: string; text: string }> = {
   export: {
     icon: Download,
-    title: 'Log in to export your stamp',
+    title: 'Log in to download your stamp',
     text: 'Your design is kept on this device. Log in or create a free account to download it — you’ll come straight back here.',
   },
   save: {

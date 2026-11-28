@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import { logActivity, notifyAdmins } from '../services/activity.service';
 
 interface SupportTicket {
   id: string;
@@ -63,6 +64,8 @@ export const submitSupportTicket = async (req: Request, res: Response) => {
     const tickets = readTickets();
     tickets.unshift(newTicket);
     saveTickets(tickets);
+    logActivity('support.ticket', `Support ${ticketType.toLowerCase()} submitted: “${newTicket.subject}”`, undefined, { ticketId });
+    notifyAdmins('support.ticket', `New ${ticketType.toLowerCase()}`, newTicket.subject.slice(0, 140), { link: '/admin/support' });
 
     console.log(`[Support] New ${ticketType} Ticket [${ticketId}]: "${newTicket.subject}"`);
 

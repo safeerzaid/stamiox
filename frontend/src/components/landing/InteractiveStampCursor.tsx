@@ -257,7 +257,7 @@ export const InteractiveStampCursor: React.FC = () => {
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.font = `bold ${Math.round(radius * 0.2)}px "Product Sans", Arial, sans-serif`;
-        c.fillText('STAMIOX', 0, -radius * 0.12);
+        c.fillText('STAMPDRAW', 0, -radius * 0.12);
 
         c.font = `600 ${Math.round(radius * 0.12)}px "Product Sans", Arial, sans-serif`;
         c.fillText('OFFICIAL SEAL', 0, radius * 0.14);
@@ -280,7 +280,7 @@ export const InteractiveStampCursor: React.FC = () => {
               c.restore();
             }
           };
-          drawArc('★ STAMIOX VECTOR STUDIO ★', radius * 0.86, -Math.PI * 0.72, Math.PI * 0.72, false);
+          drawArc('★ STAMPDRAW STUDIO ★', radius * 0.86, -Math.PI * 0.72, Math.PI * 0.72, false);
           drawArc('AUTHENTIC CERTIFIED STAMP', radius * 0.86, -Math.PI * 0.65, Math.PI * 0.65, true);
         }
       } else if (type === 'notary-oval') {
@@ -327,7 +327,7 @@ export const InteractiveStampCursor: React.FC = () => {
 
         c.font = `bold ${Math.round(radius * 0.14)}px "JetBrains Mono", monospace`;
         c.fillText('DATE: 2026-08-31', 0, radius * 0.28);
-        c.fillText('STAMIOX VERIFIED', 0, -radius * 0.38);
+        c.fillText('STAMPDRAW VERIFIED', 0, -radius * 0.38);
       }
     };
 
@@ -472,13 +472,13 @@ export const InteractiveStampCursor: React.FC = () => {
       c.fill();
       c.restore();
 
-      // --- 7. Laser-Engraved "STAMIOX" Golden Nameplate on Handle ---
+      // --- 7. Laser-Engraved "STAMPDRAW" Golden Nameplate on Handle ---
       c.save();
       c.fillStyle = 'rgba(212, 175, 55, 0.95)';
       c.font = 'bold 7px "Product Sans", Arial, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('STAMIOX', 0, -36);
+      c.fillText('STAMPDRAW', 0, -36);
       c.restore();
 
       c.restore();

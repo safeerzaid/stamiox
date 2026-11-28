@@ -10,7 +10,9 @@ import { useCallback, useRef } from 'react';
  *   const swipe = useSwipeScroll<HTMLDivElement>();
  *   <div ref={swipe.ref} {...swipe.handlers} className="overflow-x-auto no-scrollbar">…</div>
  */
-export function useSwipeScroll<T extends HTMLElement>() {
+export function useSwipeScroll<T extends HTMLElement>(opts: { wheel?: boolean } = {}) {
+  /** turn the vertical mouse wheel into sideways scrolling (off for tables, so the page still scrolls) */
+  const useWheel = opts.wheel !== false;
   const ref = useRef<T | null>(null);
   const drag = useRef({ down: false, startX: 0, startScroll: 0, moved: false });
   const detachRef = useRef<(() => void) | null>(null);
@@ -26,9 +28,10 @@ export function useSwipeScroll<T extends HTMLElement>() {
       e.preventDefault();
       el.scrollLeft += e.deltaY;
     };
+    if (!useWheel) return;
     el.addEventListener('wheel', onWheel, { passive: false });
     detachRef.current = () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [useWheel]);
 
   const handlers = {
     onPointerDown: (e: React.PointerEvent) => {

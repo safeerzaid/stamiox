@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useSubscription } from '../../context/SubscriptionContext';
+import { useExportQuota, periodText } from '../../lib/export-quota';
 import { useEditor } from '../../context/EditorContext';
 import { ApiService } from '../../lib/api';
 import { generateStampSvg } from '../../lib/svg-generator';
@@ -18,13 +18,15 @@ import {
   Sparkles,
   Calendar,
   Compass,
+  Download,
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { trialDaysRemaining, isTrialActive, isPro, openUpgradeModal } = useSubscription();
+  // StampDraw is free — the one limit is exports
+  const { quota } = useExportQuota(user);
   const { loadProject, resetToBlank } = useEditor();
 
   const [projects, setProjects] = useState<any[]>([]);
@@ -90,15 +92,14 @@ export default function DashboardPage() {
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                 User Dashboard
               </span>
-              {isPro ? (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  PRO Active
-                </span>
-              ) : (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  {trialDaysRemaining} Days Free Trial Left
+              {quota && (
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1 ${
+                    quota.remaining > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {quota.remaining} of {quota.limit} free exports left {periodText(quota)}
                 </span>
               )}
             </div>
@@ -106,19 +107,11 @@ export default function DashboardPage() {
               Welcome back, <span className="font-semibold">{user?.name || 'Stamp Designer'}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Manage your saved rubber stamp vectors, laser profiles, and subscription.
+              Everything in StampDraw is free — design, save and edit as much as you like.
             </p>
           </div>
 
           <div className="flex items-center gap-3 w-full md:w-auto">
-            {!isPro && (
-              <button
-                onClick={openUpgradeModal}
-                className="flex-1 md:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-md shadow-amber-500/20"
-              >
-                Upgrade to Pro
-              </button>
-            )}
             <button
               onClick={handleCreateNew}
               className="flex-1 md:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 flex items-center justify-center gap-1.5 transition-all hover:scale-105"
