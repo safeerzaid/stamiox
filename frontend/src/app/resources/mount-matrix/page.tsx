@@ -186,12 +186,12 @@ export default function MountMatrixPage() {
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20 space-y-6">
         <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-lg flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           {/* Brand Filter Buttons */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <div className="flex flex-wrap items-center gap-2">
             {brands.map((b) => (
               <button
                 key={b.id}
                 onClick={() => setSelectedBrand(b.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   selectedBrand === b.id
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -206,14 +206,14 @@ export default function MountMatrixPage() {
           </div>
 
           {/* Shape Filters & View Mode */}
-          <div className="flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
             {/* Shape Select */}
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex flex-wrap items-center gap-1.5">
               {shapes.map((s) => (
                 <button
                   key={s.id}
                   onClick={() => setSelectedShape(s.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                     selectedShape === s.id
                       ? 'bg-blue-600 text-white shadow-xs font-bold'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

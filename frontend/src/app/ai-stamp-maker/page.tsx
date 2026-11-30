@@ -251,11 +251,11 @@ export default function AiStampMakerPage() {
 
           {/* Color Swatches */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Ink Color:
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {INK_SWATCHES.map((swatch) => (
                   <button
                     key={swatch.id}

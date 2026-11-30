@@ -3,9 +3,28 @@ import { CLIPARTS, ClipartSeed } from '../data/cliparts';
 import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
+import {
+  ActivityEntity,
+  AdminSessionEntity,
+  ExportEntity,
+  BlogCategoryEntity,
+  BlogEntity,
+  CustomTemplateEntity,
+  FavouriteEntity,
+  NotificationEntity,
+  PlatformSettings,
+  TemplateCategoryEntity,
+  TemplateOverride,
+  TemplateUsage,
+  DEFAULT_SETTINGS,
+  DEFAULT_TEMPLATE_CATEGORIES,
+  DEFAULT_BLOG_CATEGORIES,
+} from './store.types';
 
 // Users, subscriptions and projects are written to this file so accounts survive a restart
-const STORE_FILE = path.resolve(__dirname, '../../data-store/db.json');
+// DATA_STORE_DIR lets a second instance (e.g. a test run) use its own copy of the data
+export const DATA_STORE_DIR = process.env.DATA_STORE_DIR ? path.resolve(process.env.DATA_STORE_DIR) : path.resolve(__dirname, '../../data-store');
+const STORE_FILE = path.join(DATA_STORE_DIR, 'db.json');
 
 export interface UserEntity {
   id: string;
@@ -17,9 +36,20 @@ export interface UserEntity {
   username?: string;
   company?: string;
   role: string;
+  /** ACTIVE (default) · INACTIVE (deactivated by an admin) · BLOCKED */
+  status?: UserStatus;
+  avatarUrl?: string;
+  lastLoginAt?: Date;
+  lastActiveAt?: Date;
+  /** admin override of the export allowance for this account (undefined = platform default) */
+  exportLimitOverride?: number;
+  /** exports made before this moment no longer count (set when an admin resets the allowance) */
+  exportResetAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'BLOCKED';
 
 export interface SubscriptionEntity {
   id: string;
@@ -49,6 +79,8 @@ export interface StampProjectEntity {
   thumbnailSvg?: string;
   isTemplate: boolean;
   isPublic: boolean;
+  /** set by an admin from the dashboard */
+  isFeatured?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -60,6 +92,24 @@ class DatabaseService {
   private projects: Map<string, StampProjectEntity> = new Map();
   private templates: Map<string, StampTemplateSeed> = new Map();
   private cliparts: Map<string, ClipartSeed> = new Map();
+
+  // ── admin dashboard collections (persisted in the same store file) ──
+  favourites: Map<string, FavouriteEntity> = new Map();
+  activities: ActivityEntity[] = [];
+  notifications: NotificationEntity[] = [];
+  blogs: Map<string, BlogEntity> = new Map();
+  blogCategories: Map<string, BlogCategoryEntity> = new Map();
+  /** slug -> view count (covers admin posts and the built-in articles) */
+  blogViews: Record<string, number> = {};
+  /** built-in (code) articles hidden by an admin */
+  hiddenBuiltinBlogs: string[] = [];
+  templateOverrides: Record<string, TemplateOverride> = {};
+  customTemplates: Map<string, CustomTemplateEntity> = new Map();
+  templateCategories: Map<string, TemplateCategoryEntity> = new Map();
+  templateUsage: Record<string, TemplateUsage> = {};
+  exports: ExportEntity[] = [];
+  settings: PlatformSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  adminSessions: Map<string, AdminSessionEntity> = new Map();
 
   constructor() {
     this.initSeedData();
@@ -82,10 +132,38 @@ class DatabaseService {
       });
       (raw.subscriptions || []).forEach((s: any) => this.subscriptions.set(s.userId, revive(s)));
       (raw.projects || []).forEach((p: any) => this.projects.set(p.id, revive(p)));
+      (raw.favourites || []).forEach((f: any) => this.favourites.set(f.id, revive(f)));
+      this.activities = (raw.activities || []).map(revive);
+      this.notifications = (raw.notifications || []).map(revive);
+      (raw.blogs || []).forEach((b: any) => this.blogs.set(b.id, revive(b)));
+      if (Array.isArray(raw.blogCategories)) {
+        this.blogCategories.clear();
+        raw.blogCategories.forEach((c: any) => this.blogCategories.set(c.id, revive(c)));
+      }
+      this.blogViews = raw.blogViews || {};
+      this.hiddenBuiltinBlogs = raw.hiddenBuiltinBlogs || [];
+      this.templateOverrides = raw.templateOverrides || {};
+      (raw.customTemplates || []).forEach((t: any) => this.customTemplates.set(t.id, revive(t)));
+      if (Array.isArray(raw.templateCategories)) {
+        this.templateCategories.clear();
+        raw.templateCategories.forEach((c: any) => this.templateCategories.set(c.id, revive(c)));
+      }
+      this.templateUsage = raw.templateUsage || {};
+      this.exports = (raw.exports || []).map(revive);
+      if (raw.settings) this.settings = deepMerge(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), raw.settings);
+      (raw.adminSessions || []).forEach((x: any) => {
+        const sess = revive(x);
+        if (sess.expiresAt > new Date()) this.adminSessions.set(sess.id, sess);
+      });
     } catch (e) {
       console.warn('Could not read saved data store:', e);
     }
   }
+  /** queue a write of the whole store (debounced) */
+  save() {
+    this.scheduleSave();
+  }
+
   private scheduleSave() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
@@ -95,6 +173,20 @@ class DatabaseService {
           users: Array.from(this.users.values()),
           subscriptions: Array.from(this.subscriptions.values()),
           projects: Array.from(this.projects.values()),
+          favourites: Array.from(this.favourites.values()),
+          activities: this.activities,
+          notifications: this.notifications,
+          blogs: Array.from(this.blogs.values()),
+          blogCategories: Array.from(this.blogCategories.values()),
+          blogViews: this.blogViews,
+          hiddenBuiltinBlogs: this.hiddenBuiltinBlogs,
+          templateOverrides: this.templateOverrides,
+          customTemplates: Array.from(this.customTemplates.values()),
+          templateCategories: Array.from(this.templateCategories.values()),
+          templateUsage: this.templateUsage,
+          exports: this.exports,
+          settings: this.settings,
+          adminSessions: Array.from(this.adminSessions.values()),
         };
         fs.writeFileSync(STORE_FILE + '.tmp', JSON.stringify(data, null, 2));
         fs.renameSync(STORE_FILE + '.tmp', STORE_FILE);
@@ -109,6 +201,13 @@ class DatabaseService {
     STAMP_TEMPLATES.forEach((t) => this.templates.set(t.id, t));
     // Populate cliparts
     CLIPARTS.forEach((c) => this.cliparts.set(c.id, c));
+    // Default categories (replaced by the saved lists when the store loads)
+    const seedAt = new Date('2026-01-01T00:00:00.000Z');
+    DEFAULT_TEMPLATE_CATEGORIES.forEach((c, i) => this.templateCategories.set(c.id, { ...c, sortOrder: i, createdAt: seedAt }));
+    DEFAULT_BLOG_CATEGORIES.forEach((name) => {
+      const slug = name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      this.blogCategories.set(slug, { id: slug, name, slug, description: '', createdAt: seedAt });
+    });
 
     // Create default Demo User
     const demoId = 'user-demo-stamiox-001';
@@ -149,7 +248,7 @@ class DatabaseService {
       id: 'project-demo-01',
       userId: demoId,
       title: 'Official Company Round Seal 40mm',
-      description: 'Official seal design for Stamiox Global Enterprises',
+      description: 'Official seal design for Sample Global Enterprises',
       category: 'company',
       shape: 'ROUND',
       widthMm: demoTemplate.widthMm,
@@ -194,6 +293,51 @@ class DatabaseService {
     return this.users.get(id) || null;
   }
 
+  allUsers(): UserEntity[] {
+    return Array.from(this.users.values());
+  }
+
+  allProjects(): StampProjectEntity[] {
+    return Array.from(this.projects.values());
+  }
+
+  allSubscriptions(): SubscriptionEntity[] {
+    return Array.from(this.subscriptions.values());
+  }
+
+  /** seed templates from code - overrides are applied by the catalog service */
+  seedTemplates(): StampTemplateSeed[] {
+    return Array.from(this.templates.values());
+  }
+
+  async updateUser(id: string, update: Partial<UserEntity>, touchUpdatedAt = true): Promise<UserEntity | null> {
+    const user = this.users.get(id);
+    if (!user) return null;
+    const updated = { ...user, ...update, ...(touchUpdatedAt ? { updatedAt: new Date() } : {}) };
+    this.users.set(id, updated);
+    this.scheduleSave();
+    return updated;
+  }
+
+  /** removes the account and everything that belongs to it */
+  async deleteUserCascade(id: string): Promise<boolean> {
+    if (!this.users.has(id)) return false;
+    this.users.delete(id);
+    this.subscriptions.delete(id);
+    for (const [pid, p] of Array.from(this.projects)) if (p.userId === id) this.projects.delete(pid);
+    for (const [fid, f] of Array.from(this.favourites)) if (f.userId === id) this.favourites.delete(fid);
+    this.exports = this.exports.filter((e) => e.userId !== id);
+    for (const [sid, sess] of Array.from(this.adminSessions)) if (sess.userId === id) this.adminSessions.delete(sid);
+    this.scheduleSave();
+    return true;
+  }
+
+  async deleteProjectAsAdmin(id: string): Promise<boolean> {
+    const ok = this.projects.delete(id);
+    if (ok) this.scheduleSave();
+    return ok;
+  }
+
   async createUser(data: { email: string; passwordHash: string; name: string; company?: string; mobile?: string; username?: string }): Promise<UserEntity> {
     const id = 'user_' + Math.random().toString(36).substring(2, 11);
     const now = new Date();
@@ -206,6 +350,7 @@ class DatabaseService {
       mobile: data.mobile,
       username: data.username,
       role: 'USER',
+      status: 'ACTIVE',
       createdAt: now,
       updatedAt: now,
     };
@@ -247,8 +392,11 @@ class DatabaseService {
   }
 
   // --- Stamp Templates ---
+  /** set by the catalog service so the public API lists exactly what the admin published */
+  catalogResolver: (() => StampTemplateSeed[]) | null = null;
+
   async getAllTemplates(category?: string, shape?: string, search?: string): Promise<StampTemplateSeed[]> {
-    let list = Array.from(this.templates.values());
+    let list = this.catalogResolver ? this.catalogResolver() : Array.from(this.templates.values());
     if (category && category !== 'all') {
       list = list.filter((t) => t.category.toLowerCase() === category.toLowerCase());
     }
@@ -263,6 +411,7 @@ class DatabaseService {
   }
 
   async getTemplateById(id: string): Promise<StampTemplateSeed | null> {
+    if (this.catalogResolver) return this.catalogResolver().find((t) => t.id === id) || null;
     return this.templates.get(id) || null;
   }
 
@@ -316,6 +465,19 @@ class DatabaseService {
     }
     return list;
   }
+}
+
+function deepMerge<T>(base: T, extra: any): T {
+  if (!extra || typeof extra !== 'object') return base;
+  const out: any = base;
+  for (const k of Object.keys(extra)) {
+    if (out[k] && typeof out[k] === 'object' && !Array.isArray(out[k]) && typeof extra[k] === 'object' && !Array.isArray(extra[k])) {
+      out[k] = deepMerge(out[k], extra[k]);
+    } else {
+      out[k] = extra[k];
+    }
+  }
+  return out;
 }
 
 export const db = new DatabaseService();

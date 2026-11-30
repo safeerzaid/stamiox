@@ -353,7 +353,7 @@ export default function MobileARPreviewPage() {
   const handleShareWhatsApp = () => {
     const text = encodeURIComponent(
       `Real-World Stamp Proof: *${stampData?.title || 'Stamp'}*\n` +
-      `Tested live on paper using Stamiox Mobile AR Camera.`
+      `Tested live on paper using StampDraw Mobile AR Camera.`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
@@ -414,13 +414,14 @@ export default function MobileARPreviewPage() {
         )}
 
         {!cameraLoading && !hasCamera && (
-          <div className="absolute inset-0 bg-black/90 p-6 flex flex-col items-center justify-center text-center gap-3">
-            <Camera className="w-12 h-12 text-amber-400" />
-            <h4 className="text-sm font-bold">Camera Permission Required</h4>
+          // above the stamp frame (z-[5]) but under the camera buttons (z-10); bottom space keeps it clear of them
+          <div className="absolute inset-0 z-[5] bg-black/90 px-6 pt-4 pb-24 overflow-y-auto flex flex-col items-center justify-center text-center gap-3">
+            <Camera className="w-12 h-12 [@media(max-height:500px)]:w-8 [@media(max-height:500px)]:h-8 text-amber-400 shrink-0" />
+            <h4 className="text-sm font-bold !text-white">Camera Permission Required</h4>
             <p className="text-xs text-white/60 max-w-xs">{cameraError}</p>
             <button
               onClick={() => startCamera(cameraFacing)}
-              className="mt-2 px-4 py-2 rounded-xl bg-[#0d99ff] font-bold text-xs"
+              className="mt-2 min-h-[44px] px-5 rounded-xl bg-[#0d99ff] font-bold text-sm shrink-0"
             >
               Retry Camera
             </button>

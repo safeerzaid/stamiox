@@ -1,0 +1,202 @@
+/* ─────────────────────────────────────────────────────────────
+   StampDraw site theme — brand blue + rubber-stamp look (public website only).
+   Scoped to html[data-area="site"], so the Studio editor and the admin
+   dashboard keep their own styles. Generated accent remap at the bottom.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --site-brand: #1a47b0;
+  --site-brand-600: #2563eb;
+  --site-brand-50: #eaf0ff;
+  --site-tint: #f3f6fd;
+}
+
+/* page canvas: soft blue with a faint stamp-dot pattern (light mode) */
+html:not(.dark)[data-area='site'] body {
+  background-color: var(--site-tint);
+  background-image: radial-gradient(rgba(26, 71, 176, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+/* light grey sections become pale brand blue */
+html:not(.dark)[data-area='site'] section.bg-slate-50,
+html:not(.dark)[data-area='site'] .bg-slate-50\/70,
+html:not(.dark)[data-area='site'] main > .bg-slate-50 {
+  background-color: #eef3ff;
+}
+
+/* headings take the brand navy, links and selection the brand blue */
+html:not(.dark)[data-area='site'] ::selection { background: #d6e2ff; color: #0d2468; }
+
+/* text that used the generic blue-600 accent becomes the logo blue */
+html[data-area='site'] .text-blue-600 { color: var(--site-brand); }
+html[data-area='site'] .bg-blue-600 { background-color: var(--site-brand); }
+html[data-area='site'] .hover\:bg-blue-700:hover { background-color: var(--site-brand-600); }
+html[data-area='site'] .hover\:text-blue-600:hover { color: var(--site-brand); }
+
+/* shared stamp card helper */
+.site-stamp-card {
+  position: relative;
+  background: linear-gradient(155deg, #3a76ff 0%, #1f54d6 45%, #1a47b0 100%);
+  color: #fff;
+}
+
+/* ── generated: old sky-blue accent (#0d99ff family) → StampDraw brand blue ── */
+html[data-area='site'] .accent-\[\#0d99ff\] { accent-color: rgb(26 71 176); }
+html[data-area='site'] .bg-\[\#0d99ff\] { background-color: rgb(26 71 176); }
+html[data-area='site'] .bg-\[\#e5f2ff\] { background-color: rgb(234 240 255); }
+html[data-area='site'] .border-\[\#0d99ff\] { border-color: rgb(26 71 176); }
+html[data-area='site'] .border-\[\#0d99ff\]\/40 { border-color: rgb(26 71 176 / 0.4); }
+html.dark[data-area='site'] .dark\:bg-\[\#0d99ff\] { background-color: rgb(26 71 176); }
+html[data-area='site'] .fill-\[\#0d99ff\] { fill: rgb(26 71 176); }
+html[data-area='site'] .ring-\[\#0d99ff\] { --tw-ring-color: rgb(26 71 176); }
+html[data-area='site'] .text-\[\#0d99ff\] { color: rgb(26 71 176); }
+html.dark[data-area='site'] .dark\:focus\:border-\[\#0d99ff\]:focus { border-color: rgb(26 71 176); }
+html.dark[data-area='site'] .dark\:hover\:bg-\[\#0b87e0\]:hover { background-color: rgb(37 99 235); }
+html.dark[data-area='site'] .dark\:hover\:border-\[\#0d99ff\]:hover { border-color: rgb(26 71 176); }
+html[data-area='site'] .focus-within\:border-\[\#0d99ff\]:focus-within { border-color: rgb(26 71 176); }
+html[data-area='site'] .focus-within\:ring-\[\#0d99ff\]\/10:focus-within { --tw-ring-color: rgb(26 71 176 / 0.1); }
+html[data-area='site'] .focus\:border-\[\#0d99ff\]:focus { border-color: rgb(26 71 176); }
+html[data-area='site'] .focus\:ring-\[\#0d99ff\]\/15:focus { --tw-ring-color: rgb(26 71 176 / 0.15); }
+html[data-area='site'] .focus\:ring-\[\#0d99ff\]\/20:focus { --tw-ring-color: rgb(26 71 176 / 0.2); }
+html[data-area='site'] .group:hover .group-hover\:text-\[\#0d99ff\] { color: rgb(26 71 176); }
+html[data-area='site'] .hover\:bg-\[\#0b87e0\]:hover { background-color: rgb(37 99 235); }
+html[data-area='site'] .hover\:border-\[\#0d99ff\]:hover { border-color: rgb(26 71 176); }
+html[data-area='site'] .peer:focus ~ .peer-focus\:text-\[\#0d99ff\] { color: rgb(26 71 176); }
+
+/* black "primary" pill buttons and links become brand blue (light mode, site pages only) */
+html:not(.dark)[data-area='site'] main a.bg-slate-900,
+html:not(.dark)[data-area='site'] main button.bg-slate-900,
+html:not(.dark)[data-area='site'] main a.bg-\[\#111111\],
+html:not(.dark)[data-area='site'] main button.bg-\[\#111111\],
+html:not(.dark)[data-area='site'] main a.bg-\[\#111827\],
+html:not(.dark)[data-area='site'] main button.bg-\[\#111827\] {
+  background-color: var(--site-brand);
+}
+html:not(.dark)[data-area='site'] main a.hover\:bg-slate-800:hover,
+html:not(.dark)[data-area='site'] main button.hover\:bg-slate-800:hover,
+html:not(.dark)[data-area='site'] main a.hover\:bg-\[\#282828\]:hover,
+html:not(.dark)[data-area='site'] main button.hover\:bg-\[\#282828\]:hover {
+  background-color: var(--site-brand-600);
+}
+
+/* ── theme-extra (page canvas + banners) ── */
+/* page wrappers let the blue stamp-dot canvas show; cards inside stay white */
+html:not(.dark)[data-area='site'] main > div.bg-white.min-h-screen,
+html:not(.dark)[data-area='site'] main > div.flex-1.bg-white,
+html:not(.dark)[data-area='site'] main > div.bg-slate-50\/70,
+html:not(.dark)[data-area='site'] main > div.bg-slate-50.min-h-screen,
+html:not(.dark)[data-area='site'] main > div > .bg-slate-50\/70.min-h-screen {
+  background-color: transparent;
+}
+
+/* the old dark-navy gradient banners become the brand-blue stamp gradient */
+html[data-area='site'] .from-\[\#020617\],
+html[data-area='site'] .from-\[\#030712\],
+html[data-area='site'] .from-\[\#050b14\],
+html[data-area='site'] .from-blue-900.via-indigo-900,
+html[data-area='site'] .from-blue-900.via-indigo-950 {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20200%20200'%3E%3Cdefs%3E%3Cpath%20id%3D'a'%20d%3D'M%20100%20100%20m%20-70%200%20a%2070%2070%200%201%201%20140%200'%2F%3E%3C%2Fdefs%3E%3Cg%20fill%3D'none'%20stroke%3D'white'%20stroke-opacity%3D'.09'%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'94'%20stroke-width%3D'4'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'88'%20stroke-width%3D'1.2'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'54'%20stroke-width%3D'1.2'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'49'%20stroke-width%3D'2.4'%20stroke-dasharray%3D'1.5%204.5'%2F%3E%3C%2Fg%3E%3Ctext%20fill%3D'white'%20fill-opacity%3D'.09'%20font-size%3D'15'%20font-weight%3D'800'%20letter-spacing%3D'4'%20font-family%3D'sans-serif'%3E%3CtextPath%20href%3D'%23a'%20startOffset%3D'50%25'%20text-anchor%3D'middle'%3E%E2%98%85%20STAMPDRAW%20%E2%98%85%3C%2FtextPath%3E%3C%2Ftext%3E%3Cpath%20d%3D'M100%2074%20l7.6%2015.6%2017.2%202.5%20-12.4%2012.1%202.9%2017.1%20-15.3%20-8.1%20-15.3%208.1%202.9%20-17.1%20-12.4%20-12.1%2017.2%20-2.5%20z'%20fill%3D'white'%20fill-opacity%3D'.09'%2F%3E%3C%2Fsvg%3E"), url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20200%20200'%3E%3Cdefs%3E%3Cpath%20id%3D'a'%20d%3D'M%20100%20100%20m%20-70%200%20a%2070%2070%200%201%201%20140%200'%2F%3E%3C%2Fdefs%3E%3Cg%20fill%3D'none'%20stroke%3D'white'%20stroke-opacity%3D'.09'%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'94'%20stroke-width%3D'4'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'88'%20stroke-width%3D'1.2'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'54'%20stroke-width%3D'1.2'%2F%3E%3Ccircle%20cx%3D'100'%20cy%3D'100'%20r%3D'49'%20stroke-width%3D'2.4'%20stroke-dasharray%3D'1.5%204.5'%2F%3E%3C%2Fg%3E%3Ctext%20fill%3D'white'%20fill-opacity%3D'.09'%20font-size%3D'15'%20font-weight%3D'800'%20letter-spacing%3D'4'%20font-family%3D'sans-serif'%3E%3CtextPath%20href%3D'%23a'%20startOffset%3D'50%25'%20text-anchor%3D'middle'%3E%E2%98%85%20STAMPDRAW%20%E2%98%85%3C%2FtextPath%3E%3C%2Ftext%3E%3Cpath%20d%3D'M100%2074%20l7.6%2015.6%2017.2%202.5%20-12.4%2012.1%202.9%2017.1%20-15.3%20-8.1%20-15.3%208.1%202.9%20-17.1%20-12.4%20-12.1%2017.2%20-2.5%20z'%20fill%3D'white'%20fill-opacity%3D'.09'%2F%3E%3C%2Fsvg%3E"), linear-gradient(155deg, #3a76ff 0%, #1f54d6 45%, #0d2468 100%);
+  background-repeat: no-repeat;
+  background-size: 380px 380px, 260px 260px, 100% 100%;
+  background-position: -110px -120px, calc(100% + 60px) calc(100% + 70px), 0 0;
+}
+
+/* ── header: blue like the hero at the top of the page, fading to white on scroll ──
+   The blue lives on a ::before layer whose opacity animates (gradients can't be transitioned),
+   and the text, logo and button colours transition at the same speed. */
+html[data-area='site'] header.site-header {
+  --hdr-fade: 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  isolation: isolate;
+  transition: box-shadow var(--hdr-fade), border-color var(--hdr-fade) !important;
+}
+html[data-area='site'] header.site-header::before {
+  content: '';
+  position: absolute;
+  /* bottom: -1px also covers the 1px border, so no white line shows under the blue */
+  inset: 0 0 -1px 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.2px, transparent 1.2px), linear-gradient(100deg, #2f6bff 0%, #2a5fe8 45%, #2356d6 100%);
+  background-size: 26px 26px, 100% 100%;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--hdr-fade), transform var(--hdr-fade);
+}
+html[data-area='site'] header.site-header[data-top='true']::before {
+  opacity: 1;
+  transform: none;
+}
+html[data-area='site'] header.site-header[data-top='true'] {
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+
+
+/* everything in the top row animates its colours with the background */
+html[data-area='site'] header.site-header .site-header-row img {
+  transition: filter 0.25s ease, transform 0.15s ease !important;
+}
+html[data-area='site'] header.site-header .site-header-row a,
+html[data-area='site'] header.site-header .site-header-row button,
+html[data-area='site'] header.site-header .site-header-row svg {
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease !important;
+}
+
+/* top state colours */
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row img { filter: brightness(0) invert(1); }
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav a,
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav button {
+  color: rgba(255, 255, 255, 0.9) !important;
+  background-color: transparent !important;
+}
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav a:hover,
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav button:hover,
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav .bg-\[\#eaf0ff\],
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav [class*='bg-emerald-50'] {
+  color: #fff !important;
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row nav svg { color: rgba(255, 255, 255, 0.8) !important; }
+html[data-area='site'] header.site-header[data-top='true'] .site-header-signin { color: #fff !important; }
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row a.bg-\[\#1a47b0\] {
+  background-color: #fff !important;
+  color: #1a47b0 !important;
+  box-shadow: 0 10px 24px -10px rgba(5, 14, 45, 0.55) !important;
+}
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row a.bg-\[\#1a47b0\]:hover { background-color: #eaf0ff !important; }
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row > div:last-child > button,
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row > div:last-child > button svg {
+  color: #fff !important;
+}
+html[data-area='site'] header.site-header[data-top='true'] .site-header-row > div:last-child > button {
+  background-color: transparent !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+/* respect reduced-motion settings */
+@media (prefers-reduced-motion: reduce) {
+  html[data-area='site'] header.site-header,
+  html[data-area='site'] header.site-header::before,
+  html[data-area='site'] header.site-header * { transition-duration: 0.01ms !important; }
+}
+
+/* ===== Older users: on the public website every button/link is at least 48 × 48 px and body text is at
+   least 16 px. Done once here instead of page by page; the editor (data-area="studio") keeps its sizes.
+   Inline links inside sentences are left alone (they are part of the text line). ===== */
+html[data-area='site'] :is(main, footer, header.site-header) :is(button, [role='button'], summary, select),
+html[data-area='site'] :is(main, footer, header.site-header) a:is(.flex, .inline-flex, .block, .inline-block, [class*='rounded'], [class*='px-'], [class*='py-']),
+html[data-area='site'] :is(main, footer) li > a {
+  min-height: 48px;
+  min-width: 48px;
+}
+html[data-area='site'] :is(main, footer) li > a:not(.flex):not(.inline-flex):not(.block) { display: inline-flex; align-items: center; }
+html[data-area='site'] :is(main, footer, header.site-header) a.block { display: flex; flex-direction: column; justify-content: center; }
+html[data-area='site'] main :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select) { min-height: 48px; }
+html[data-area='site'] :is(main, footer) :is(p, li, label, dd, dt, td, th, blockquote, figcaption, button, a, h3, h4, h5, h6):is(.text-xs, .text-sm, .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\], .text-\[12\.5px\], .text-\[13px\], .text-\[13\.5px\], .text-\[14px\], .text-\[14\.5px\], .text-\[15px\]) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+/* text inside those elements that sets its own small size (e.g. <span class="text-xs"> in a button) */
+html[data-area='site'] :is(main, footer) :is(p, li, label, button, a) > span:is(.text-xs, .text-sm, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\], .text-\[14px\]) { font-size: 16px; }
+/* footer links (including the bottom row) are full-size tap targets too */
+html[data-area='site'] footer a { min-height: 48px; display: inline-flex; align-items: center; }

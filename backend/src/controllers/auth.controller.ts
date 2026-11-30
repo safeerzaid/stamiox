@@ -4,6 +4,11 @@ import jwt from 'jsonwebtoken';
 import { db } from '../services/db.service';
 import { config } from '../config';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { logActivity, notifyAdmins } from '../services/activity.service';
+
+/** an admin can deactivate or block an account */
+const blockedMessage = (status?: string) =>
+  status === 'BLOCKED' ? 'This account has been blocked. Please contact support.' : status === 'INACTIVE' ? 'This account is deactivated. Please contact support.' : null;
 
 /**
  * Any mobile number → international E.164 form ("+919876543210", "+971501234567"), or null.
@@ -85,6 +90,12 @@ export const register = async (req: Request, res: Response) => {
     }
 
     const subscription = await db.getSubscriptionByUserId(user.id);
+    await db.updateUser(user.id, { lastLoginAt: new Date(), lastActiveAt: new Date() }, false);
+    logActivity('user.registered', `${user.name} created an account`, user.id, { method: user.mobile ? 'mobile' : 'email' });
+    notifyAdmins('user.registered', 'New user registered', `${user.name} just signed up${user.mobile ? ` (${user.mobile})` : ''}.`, {
+      link: `/admin/users/${user.id}`,
+      severity: 'success',
+    });
 
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, config.jwtSecret, {
       expiresIn: '30d',
@@ -97,7 +108,7 @@ export const register = async (req: Request, res: Response) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Account created successfully! Enjoy your 3-Month Free Trial.',
+      message: 'Account created successfully! StampDraw is free to use.',
       token,
       user: publicUser(user),
       subscription: {
@@ -134,6 +145,10 @@ export const login = async (req: Request, res: Response) => {
     if (!user || !isMatch) {
       return res.status(401).json({ success: false, message: 'Wrong mobile number / username or password' });
     }
+    const blocked = blockedMessage(user.status);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    await db.updateUser(user.id, { lastLoginAt: new Date(), lastActiveAt: new Date() }, false);
+    logActivity('user.login', `${user.name} signed in`, user.id);
 
     const subscription = await db.getSubscriptionByUserId(user.id);
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, config.jwtSecret, {
@@ -167,6 +182,10 @@ export const demoLogin = async (_req: Request, res: Response) => {
     if (!demoUser) {
       return res.status(404).json({ success: false, message: 'Demo user not found' });
     }
+    const blocked = blockedMessage(demoUser.status);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    await db.updateUser(demoUser.id, { lastLoginAt: new Date(), lastActiveAt: new Date() }, false);
+    logActivity('user.login', `${demoUser.name} signed in (demo)`, demoUser.id);
 
     const subscription = await db.getSubscriptionByUserId(demoUser.id);
     const token = jwt.sign({ id: demoUser.id, email: demoUser.email, role: demoUser.role }, config.jwtSecret, {

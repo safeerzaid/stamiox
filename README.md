@@ -1,4 +1,4 @@
-# Stamiox | Web-Based Rubber Stamp Designing Software & Vector Studio
+# StampDraw | Web-Based Rubber Stamp Designing Software & Vector Studio
 
 > A clean, modern, and intuitive web-based rubber stamp design software that is significantly easier, simpler, and more user-friendly than CorelDRAW, featuring a 3-month free trial subscription model, pre-built templates, and a full CorelDRAW-like precision vector canvas editor.
 
@@ -110,3 +110,36 @@ The Next.js application will start on `http://localhost:3000`.
 
 ### 3. One-Click Demo Access
 - Click **"Demo Login"** or **"Instant 1-Click Demo Login"** on the header / login page to instantly explore all features with an active 90-day free trial account.
+
+---
+
+## 🛡️ Admin Dashboard (`/admin`)
+
+The admin dashboard is part of the same Next.js app and Express API — no separate app or database.
+
+- **Open it:** `http://localhost:3000/admin`
+- **First admin:** set these in `backend/.env`, then restart the backend. The account is created once (if an account with that email already exists, it is given the Super Admin role and its password is left unchanged):
+  ```env
+  ADMIN_EMAIL="admin@stamiox.com"
+  ADMIN_PASSWORD="a-strong-password-1"
+  ADMIN_NAME="StampDraw Admin"
+  ```
+  More admins are added from **Admin Settings → Admin access**.
+- **Roles:** Super Admin (everything), Admin (everything except managing admins), Editor (blogs, template catalog, stamp viewing). Checked on the server for every `/api/admin/*` request.
+- **Sessions:** admin sign-in creates a 12-hour server-side session (separate from the site's user login). Logging out, revoking a role or deactivating an admin ends the session immediately.
+
+| Section | What it manages | Data |
+|---|---|---|
+| Dashboard / Analytics | users, active users, stamps, saves, templates, blogs, trends | computed from the data store |
+| Users | search, edit, activate/deactivate, block, delete (with their designs) | `users`, `subscriptions` |
+| Stamps | every saved stamp design; publish, feature, edit, delete, add to template catalog | `projects` (the Studio's own records) |
+| Saved Stamps | templates users starred | `favourites` (synced from the templates page for signed-in users) |
+| Stamp Templates / Categories | publish, feature, edit, order, delete/restore, add from a stamp or `.stampdraw.json` file; categories & tags | `templateOverrides`, `customTemplates`, `templateCategories` |
+| Blogs / Blog Categories | rich-text posts with SEO, images, drafts, scheduling; hide or convert built-in articles | `blogs`, `blogCategories`, `blogViews` |
+| Activity Logs / Notifications | recorded platform events and admin alerts | `activities`, `notifications` |
+| Exports | every export per user; the allowance (default 3 per account) is set in Settings and can be reset or raised per user | `exports` |
+| Settings / Profile | platform info, SEO defaults, notification preferences, admins, own profile & password | `settings` |
+
+**Pricing:** StampDraw is free — there are no plans or payments. The only limit is exports: each signed-in account gets a number of exports (SVG/PNG/PDF downloads, prints, image copies, A4 sheets), counted and enforced by the backend (`/api/exports/*`). Guests must sign in to export. Admins change the allowance under **Admin Settings → Exports & notifications**, and reset or override it for one user on that user’s page.
+
+Uploaded images are stored in `backend/data-store/uploads/` and served from `/uploads/`. Set `DATA_STORE_DIR` to point a backend instance at a different data folder (useful for testing).

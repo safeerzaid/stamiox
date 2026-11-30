@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { db } from '../services/db.service';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { logActivity, recentlyLogged } from '../services/activity.service';
 
 export const getUserProjects = async (req: AuthRequest, res: Response) => {
   try {
@@ -80,6 +81,7 @@ export const createProject = async (req: AuthRequest, res: Response) => {
       isTemplate: Boolean(isTemplate), // saved as a personal template
       isPublic: Boolean(isPublic),
     });
+    logActivity('stamp.created', `Created stamp “${newProject.title}”`, req.user.id, { projectId: newProject.id, category: newProject.category });
 
     return res.status(201).json({
       success: true,
@@ -113,6 +115,10 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
     const patch: Record<string, any> = {};
     for (const k of allowed) if (req.body[k] !== undefined) patch[k] = req.body[k];
     const updated = await db.updateProject(id, patch);
+    // the Studio autosaves — log an edit at most every 15 minutes per design
+    if (updated && !recentlyLogged('stamp.updated', 'projectId', id, 15 * 60 * 1000)) {
+      logActivity('stamp.updated', `Updated stamp “${updated.title}”`, req.user.id, { projectId: id });
+    }
     return res.json({
       success: true,
       message: 'Project updated successfully',
@@ -130,7 +136,9 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
     }
 
     const { id } = req.params;
+    const before = await db.getProjectById(id);
     const success = await db.deleteProject(id, req.user.id);
+    if (success) logActivity('stamp.deleted', `Deleted stamp “${before?.title || id}”`, req.user.id, { projectId: id });
 
     if (!success) {
       return res.status(404).json({ success: false, message: 'Project not found or not owned by you' });
@@ -172,6 +180,7 @@ export const duplicateProject = async (req: AuthRequest, res: Response) => {
       isTemplate: false,
       isPublic: false,
     });
+    logActivity('stamp.created', `Created stamp “${duplicate.title}” (duplicate)`, req.user.id, { projectId: duplicate.id });
 
     return res.status(201).json({
       success: true,

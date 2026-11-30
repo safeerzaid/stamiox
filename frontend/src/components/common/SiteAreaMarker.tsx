@@ -11,7 +11,7 @@ import { usePathname } from 'next/navigation';
 export function SiteAreaMarker() {
   const pathname = usePathname();
   useEffect(() => {
-    document.documentElement.dataset.area = pathname === '/editor' ? 'studio' : 'site';
+    document.documentElement.dataset.area = pathname === '/editor' ? 'studio' : pathname.startsWith('/admin') ? 'admin' : 'site';
   }, [pathname]);
   return null;
 }

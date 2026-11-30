@@ -117,7 +117,7 @@ export function downloadTemplate(t: UserTemplate) {
   const blob = new Blob([JSON.stringify({ format: 'stamiox-template', version: 1, ...rest }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${t.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'stamp-template'}.stamiox.json`;
+  a.download = `${t.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'stamp-template'}.stampdraw.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

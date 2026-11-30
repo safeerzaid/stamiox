@@ -1,4 +1,4 @@
-// Stamiox Prisma Schema for PostgreSQL
+// StampDraw Prisma Schema for PostgreSQL
 generator client {
   provider = "prisma-client-js"
 }

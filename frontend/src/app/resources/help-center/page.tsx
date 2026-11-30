@@ -27,15 +27,15 @@ export default function HelpCenterPage() {
     },
     {
       q: 'Are the fonts and templates licensed for commercial rubber stamp production?',
-      a: 'Yes! All templates, fonts, borders, and cliparts included in Stamiox are 100% royalty-free for commercial use. You can manufacture, sell, and distribute physical stamps created with our platform with zero royalties.',
+      a: 'Yes! All templates, fonts, borders, and cliparts included in StampDraw are 100% royalty-free for commercial use. You can manufacture, sell, and distribute physical stamps created with our platform with zero royalties.',
     },
     {
       q: 'How do I fit multiple different stamp designs onto an A4 rubber sheet?',
       a: 'Open the Studio, design your stamps or load templates, then click "A4 Production Sheet". You can add multiple stamp dies, specify spacing margins (e.g. 3mm), and export the entire gang-sheet as a single high-resolution vector PDF.',
     },
     {
-      q: 'Which self-inking mount brands are supported by Stamiox?',
-      a: 'Stamiox provides pre-calibrated canvas presets for Colop (Printer series), Trodat (Printy & Professional series), Shiny (O-Series), and Sun Stamper Flash mounts. You can also input custom physical dimensions in millimeters.',
+      q: 'Which self-inking mount brands are supported by StampDraw?',
+      a: 'StampDraw provides pre-calibrated canvas presets for Colop (Printer series), Trodat (Printy & Professional series), Shiny (O-Series), and Sun Stamper Flash mounts. You can also input custom physical dimensions in millimeters.',
     },
     {
       q: 'What if I need custom template design assistance for my organization?',
@@ -69,16 +69,16 @@ export default function HelpCenterPage() {
                 </span>
               </h1>
               <p className="text-white/90 text-sm sm:text-base leading-relaxed max-w-2xl font-normal">
-                Get answers regarding vector exports, laser engraving troubleshooting, commercial licensing, and subscription management.
+                Get answers regarding vector exports, laser engraving troubleshooting, commercial licensing, and your free account.
               </p>
             </div>
 
             <Link
-              href="/pricing"
+              href="/editor"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-blue-50 text-blue-950 font-bold text-sm shadow-[0_0_25px_rgba(59,130,246,0.35)] transition-all hover:scale-105 shrink-0"
             >
               <Zap className="w-4 h-4 text-blue-600" />
-              <span>View Pro Plans & Pricing</span>
+              <span>Start Designing Free</span>
             </Link>
           </div>
         </div>
@@ -131,18 +131,18 @@ export default function HelpCenterPage() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto max-w-full">
             <button
               type="button"
               onClick={() => setIsSupportModalOpen(true)}
-              className="px-6 py-3.5 rounded-full bg-[#0d99ff] hover:bg-[#0b87e0] text-white font-bold text-xs sm:text-sm shadow-[0_0_25px_rgba(13,153,255,0.4)] transition-all hover:scale-105 flex items-center gap-2 cursor-pointer"
+              className="px-4 sm:px-6 py-3.5 rounded-full bg-[#0d99ff] hover:bg-[#0b87e0] text-white font-bold text-[clamp(12.5px,3.6vw,14px)] whitespace-nowrap text-center shadow-[0_0_25px_rgba(13,153,255,0.4)] transition-all hover:scale-105 flex items-center justify-center gap-2 cursor-pointer"
             >
               <HelpCircle className="w-4 h-4" />
               <span>Submit Requirement / Suggestion</span>
             </button>
             <a
               href="mailto:support@stamiox.com"
-              className="px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-[clamp(12.5px,3.6vw,14px)] whitespace-nowrap border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Mail className="w-4 h-4 text-blue-300" />
               <span>Email Support</span>

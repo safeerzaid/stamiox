@@ -29,6 +29,8 @@ export interface ArcTextElement extends BaseElement {
   cx: number; // center X in mm
   cy: number; // center Y in mm
   radius: number; // radius in mm
+  rx?: number; // oval text path: horizontal radius in mm
+  ry?: number; // oval text path: vertical radius in mm
   startAngle: number; // in degrees (-180 to 180)
   sweepAngle: number; // in degrees
   fontSize: number; // in mm
@@ -86,6 +88,8 @@ export interface RectElement extends BaseElement {
   ry?: number;
   strokeWidth: number;
   strokeType?: 'solid' | 'dashed' | 'dotted';
+  /** solid fill: 'ink' = solid ink (e.g. a black disc behind a logo), 'paper' = no ink (a white band cut through a solid shape) */
+  fillMode?: 'ink' | 'paper';
 }
 
 export interface OvalElement extends BaseElement {
@@ -96,6 +100,8 @@ export interface OvalElement extends BaseElement {
   ry: number;
   strokeWidth: number;
   strokeType?: 'solid' | 'dashed' | 'dotted';
+  /** solid fill: 'ink' = solid ink (e.g. a black disc behind a logo), 'paper' = no ink (a white band cut through a solid shape) */
+  fillMode?: 'ink' | 'paper';
 }
 
 export interface LineElement extends BaseElement {

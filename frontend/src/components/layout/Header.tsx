@@ -4,14 +4,17 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
-import { useSubscription } from '../../context/SubscriptionContext';
+import { useExportQuota } from '../../lib/export-quota';
+import { warmRoutes } from '../common/NavProgress';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { HelpTourButton } from '../tour/HelpTourButton';
+import { useTour } from '../tour/TourProvider';
 import {
   ChevronDown,
   ChevronRight,
   Layers,
   Plus,
-  CreditCard,
+  Download,
   LogOut,
   Clock,
   ShieldCheck,
@@ -52,37 +55,37 @@ const TEMPLATE_DROPDOWN_ITEMS = [
   },
   {
     title: 'Oval & Badge Stamps',
-    desc: 'Vintage Flourish & Dual Arch Seals (50x30mm)',
+    desc: 'Decorative and badge-style stamps (50x30mm)',
     href: '/templates?shape=OVAL',
     icon: Shapes,
   },
   {
-    title: 'Square & QR Mount Stamps',
-    desc: 'Square Mount, QR Code & Monogram Seals (20x20 to 45x45mm)',
+    title: 'Square & QR Code Stamps',
+    desc: 'Square, QR code & initials stamps (20x20 to 45x45mm)',
     href: '/templates?shape=SQUARE',
     icon: Square,
   },
   {
     title: 'Notary & Legal Advocate Seals',
-    desc: 'Scales of Justice & High Court Commission Seals',
+    desc: 'Lawyer, notary and court stamps',
     href: '/templates?category=notary',
     icon: Scale,
   },
   {
-    title: 'Doctor & Medical Rx Stamps',
-    desc: 'Physician Practitioner & MCI Registration Stamps',
+    title: 'Doctor & Medical Stamps',
+    desc: 'Doctor name and registration number stamps',
     href: '/templates?category=medical',
     icon: Stethoscope,
   },
   {
     title: 'Banking, CA & Office Stamps',
-    desc: 'Chartered Accountant, Cashier & Audit Stamps',
+    desc: 'Accountant, cashier and office stamps',
     href: '/templates?category=office',
     icon: Building2,
   },
   {
-    title: 'Browse All 35+ Production Templates',
-    desc: 'Explore complete production vector stamp catalog',
+    title: 'See All Ready Designs',
+    desc: 'Every ready-made stamp design in one place',
     href: '/templates',
     icon: LayoutGrid,
   },
@@ -90,22 +93,22 @@ const TEMPLATE_DROPDOWN_ITEMS = [
 
 const RESOURCE_ITEMS = [
   {
-    title: 'Self-Inking Mount Sizing Matrix',
+    title: 'Which Stamp Size Do I Need?',
     href: '/resources/mount-matrix',
     icon: LayoutGrid,
   },
   {
-    title: 'Laser Machine Invert & Mirror Specs',
+    title: 'Laser Machine Settings (White-on-Black & Flip)',
     href: '/resources/laser-specs',
     icon: Cpu,
   },
   {
-    title: 'Export Vector Formats (SVG, PDF, PNG)',
+    title: 'Download File Types (SVG, PDF, PNG)',
     href: '/resources/export-formats',
     icon: CheckCircle2,
   },
   {
-    title: 'Stamp Design & Vector Studio Guide',
+    title: 'How to Design a Stamp',
     href: '/resources/studio-guide',
     icon: BookOpen,
   },
@@ -119,18 +122,56 @@ const RESOURCE_ITEMS = [
 export const Header: React.FC = () => {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { trialDaysRemaining, isPro } = useSubscription();
+  // StampDraw is free — the account menu shows the export allowance
+  const { quota } = useExportQuota(user);
 
   // Active dropdown state: 'templates' | 'resources' | null
   const [activeDropdown, setActiveDropdown] = useState<'templates' | 'resources' | null>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [drawerSection, setDrawerSection] = useState<'templates' | 'resources' | null>(null);
+  const { replay: replayTour } = useTour();
 
   const headerRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const isActive = (path: string) => pathname === path || (path !== '/' && pathname.startsWith(path));
+
+  // While the phone menu is open the page behind it stays still (only the menu scrolls);
+  // it is released when the menu closes, the page changes or the screen grows past the menu size
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const onResize = () => { if (window.innerWidth >= 1340) setIsMobileMenuOpen(false); };
+    window.addEventListener('resize', onResize);
+    return () => {
+      root.style.overflow = prev;
+      window.removeEventListener('resize', onResize);
+    };
+  }, [isMobileMenuOpen]);
+
+  // a new page always starts with the menu closed
+  useEffect(() => { setIsMobileMenuOpen(false); }, [pathname]);
+
+  // At the top of the page the header is blue like the hero; once scrolled it turns white
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
+  // the header always uses the hero's blue look (every page, also when scrolled);
+  // it turns white only while a dropdown or the menu panel is open, so it matches that white panel
+  const onTop = !activeDropdown && !isMobileMenuOpen;
+
+  // dev server: compile the main pages in the background so first clicks are quick
+  useEffect(() => {
+    warmRoutes(['/', '/templates', '/editor', '/blogs', '/enterprise', '/resources', '/interactive', '/dashboard', '/login']);
+  }, []);
 
   // Smooth hover handlers with debounce
   const handleMouseEnter = (menu: 'templates' | 'resources') => {
@@ -160,57 +201,40 @@ export const Header: React.FC = () => {
 
   // Hide global header on full-screen Studio editor page
   // full-screen pages: Studio and the sign-in page
-  if (pathname === '/editor' || pathname === '/login') {
+  if (pathname === '/editor' || pathname === '/login' || pathname === '/ar-preview' || pathname.startsWith('/admin')) {
     return null;
   }
 
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 w-full bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-all shadow-xs text-slate-900 dark:text-slate-100"
+      className="site-header sticky top-0 z-50 w-full bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-all duration-300 shadow-xs text-slate-900 dark:text-slate-100"
+      data-top={onTop ? 'true' : 'false'}
       onMouseLeave={handleMouseLeave}
     >
       {/* Top Navbar Row with increased height and spaciousness */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between">
+      <div className="site-header-row site-container h-[72px] flex items-center justify-between gap-2">
         {/* --- LEFT: BRAND LOGO & ENLARGED NAV LINKS --- */}
-        <div className="flex items-center gap-8 lg:gap-11">
-          {/* Stamiox Brand Logo */}
+        <div className="flex items-center gap-6 2xl:gap-11 min-w-0">
+          {/* StampDraw Brand Logo */}
           <Link href="/" className="flex items-center gap-3 group shrink-0 select-none">
-            {/* Stamiox Signature Rubber Stamp Seal Icon */}
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-700 flex items-center justify-center text-white shadow-sm shadow-blue-600/30 group-hover:scale-105 group-hover:shadow-md group-hover:shadow-blue-600/40 transition-all duration-200">
-              <svg
-                className="w-5 h-5 text-white"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle cx="12" cy="12" r="9.5" stroke="white" strokeWidth="1.5" strokeOpacity="0.5" strokeDasharray="3 2" />
-                <path
-                  d="M16 8C16 6.343 14.209 5 12 5C9.791 5 8 6.343 8 8C8 9.657 9.791 10.6 12 11.4C14.209 12.2 16 13.143 16 14.8C16 16.457 14.209 18 12 18C9.791 18 8 16.457 8 14.8"
-                  stroke="white"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="12" cy="11.4" r="1" fill="white" />
-              </svg>
-            </div>
-            {/* Brand Name Typography: Stamiox */}
-            <div className="flex items-center text-[22px] font-bold tracking-tight">
-              <span className="text-slate-900 dark:text-white">Stam</span>
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                iox
-              </span>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/stamiox-logo.png"
+              alt="StampDraw"
+              width={173}
+              height={48}
+              className="h-6 min-[360px]:h-7 min-[480px]:h-10 sm:h-12 w-auto group-hover:scale-[1.03] transition-transform duration-200 dark:brightness-0 dark:invert"
+            />
           </Link>
 
           {/* Desktop Navigation Links (Increased Size to 16px / text-base) */}
-          <nav className="hidden md:flex items-center gap-2 lg:gap-3 text-[16px] font-medium text-[#2d3135]">
+          <nav aria-label="Main" className="hidden min-[1340px]:flex items-center gap-1 2xl:gap-3 text-[17px] font-medium text-[#2d3135]">
             {/* Interactive Features */}
             <Link
               href="/interactive"
               onMouseEnter={() => setActiveDropdown(null)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${
+              className={`flex items-center gap-1.5 min-h-[48px] whitespace-nowrap px-3.5 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${
                 isActive('/interactive')
                   ? 'text-emerald-600 font-semibold bg-emerald-50/80 dark:bg-emerald-950/50'
                   : 'text-[#2d3135] hover:text-emerald-600 hover:bg-slate-50'
@@ -227,13 +251,13 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveDropdown(activeDropdown === 'templates' ? null : 'templates')}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 cursor-pointer select-none click-pulse ${
+                className={`flex items-center gap-1.5 min-h-[48px] whitespace-nowrap px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 cursor-pointer select-none click-pulse ${
                   activeDropdown === 'templates' || isActive('/templates')
-                    ? 'bg-[#f1f3f4] text-[#111827] font-semibold'
+                    ? 'bg-[#eaf0ff] text-[#1a47b0] font-semibold'
                     : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'
                 }`}
               >
-                <span>Templates</span>
+                <span>Designs</span>
                 <ChevronDown
                   className={`w-4 h-4 text-[#5f6368] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     activeDropdown === 'templates' ? 'rotate-180 text-[#111827]' : ''
@@ -243,23 +267,12 @@ export const Header: React.FC = () => {
               </button>
             </div>
 
-            {/* 2. Pricing */}
-            <Link
-              href="/pricing"
-              onMouseEnter={() => setActiveDropdown(null)}
-              className={`px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${
-                isActive('/pricing') ? 'text-[#111827] font-semibold bg-slate-50' : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'
-              }`}
-            >
-              Pricing
-            </Link>
-
             {/* 4. Enterprise */}
             <Link
               href="/enterprise"
               onMouseEnter={() => setActiveDropdown(null)}
-              className={`px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${
-                isActive('/enterprise') ? 'text-[#111827] font-semibold bg-slate-50' : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'
+              className={`inline-flex items-center min-h-[48px] whitespace-nowrap px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${
+                isActive('/enterprise') ? 'text-[#1a47b0] font-semibold bg-[#eaf0ff]' : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'
               }`}
             >
               Enterprise
@@ -273,9 +286,9 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveDropdown(activeDropdown === 'resources' ? null : 'resources')}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 cursor-pointer select-none click-pulse ${
+                className={`flex items-center gap-1.5 min-h-[48px] whitespace-nowrap px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 cursor-pointer select-none click-pulse ${
                   activeDropdown === 'resources'
-                    ? 'bg-[#f1f3f4] text-[#111827] font-semibold'
+                    ? 'bg-[#eaf0ff] text-[#1a47b0] font-semibold'
                     : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'
                 }`}
               >
@@ -288,29 +301,31 @@ export const Header: React.FC = () => {
                 />
               </button>
             </div>
-            <Link href="/blogs" className={`px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${isActive('/blogs') ? 'text-[#111827] font-semibold bg-slate-50' : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'}`}>Blogs</Link>
+            <Link href="/blogs" className={`inline-flex items-center min-h-[48px] whitespace-nowrap px-4 py-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 ${isActive('/blogs') ? 'text-[#1a47b0] font-semibold bg-[#eaf0ff]' : 'text-[#2d3135] hover:text-[#111827] hover:bg-slate-50'}`}>Blogs</Link>
           </nav>
         </div>
 
         {/* --- RIGHT: ENLARGED USER ACTIONS & GET STARTED --- */}
-        <div className="flex items-center gap-3">
-          <ThemeToggle size="sm" />
+        <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3 shrink-0">
+          <span className="hidden md:inline-flex"><ThemeToggle size="sm" className="relative before:absolute before:-inset-2 before:content-['']" /></span>
           {user ? (
             /* Logged in: one-click "Start Designing" + profile menu */
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
             <Link
               href="/editor"
-              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[14.5px] font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
+              className="inline-flex items-center gap-1.5 h-10 !min-h-[40px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] whitespace-nowrap font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
             >
-              <Plus className="w-4 h-4" strokeWidth={2.4} />
+              <Plus className="hidden sm:block w-4 h-4" strokeWidth={2.4} aria-hidden />
               Start Designing
             </Link>
-            <div className="relative" ref={userMenuRef}>
+            <div className="relative hidden min-[880px]:block" ref={userMenuRef}>
               <button
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-2 p-1.5 pl-3.5 pr-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 text-sm font-semibold text-slate-800 shadow-2xs cursor-pointer select-none click-pulse"
+                aria-label="Account menu"
+                aria-expanded={isUserMenuOpen}
+                className="flex items-center gap-2 min-h-[48px] p-1.5 pl-3.5 pr-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 text-sm font-semibold text-slate-800 shadow-2xs cursor-pointer select-none click-pulse"
               >
-                <span className="hidden sm:inline max-w-[110px] truncate text-xs font-semibold text-slate-700">
+                <span className="hidden sm:inline max-w-[110px] truncate text-[16px] font-semibold text-slate-700">
                   {user.name?.split(' ')[0]}
                 </span>
                 <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-slate-900 to-slate-700 text-white flex items-center justify-center text-xs font-bold shadow-xs">
@@ -333,26 +348,19 @@ export const Header: React.FC = () => {
                         {user.name?.[0]?.toUpperCase() || 'U'}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-slate-900 text-sm truncate leading-tight">{user.name}</p>
+                        <p className="font-bold text-slate-900 text-[16px] truncate leading-tight">{user.name}</p>
                         {/* accounts made with a mobile number get a placeholder email — show the number instead */}
-                        <p className="text-slate-400 text-xs truncate font-medium mt-0.5 tabular-nums">
+                        <p className="text-slate-600 text-[16px] truncate font-medium mt-0.5 tabular-nums">
                           {user.email && !user.email.endsWith('@users.stamiox.local') ? user.email : (user as any).mobile || ''}
                         </p>
                       </div>
                     </div>
 
                     <div className="pt-1">
-                      {isPro ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>PRO Active</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-200/80">
-                          <Clock className="w-3.5 h-3.5 text-blue-600" />
-                          <span>{trialDaysRemaining}d Free Trial</span>
-                        </span>
-                      )}
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eaf0ff] text-[#1a47b0] text-[16px] font-bold border border-[#c9d8ff]">
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{quota ? `${quota.remaining} of ${quota.limit} free exports left` : 'Free account'}</span>
+                      </span>
                     </div>
                   </div>
 
@@ -361,27 +369,13 @@ export const Header: React.FC = () => {
                     <Link
                       href="/dashboard"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="fx-item flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 font-semibold text-xs group"
+                      className="fx-item flex items-center justify-between min-h-[48px] px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 font-semibold text-[16px] group"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
                           <Layers className="w-3.5 h-3.5" />
                         </div>
-                        <span className="text-sm">My Stamp Designs</span>
-                      </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
-                    </Link>
-
-                    <Link
-                      href="/pricing"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="fx-item flex items-center justify-between px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 font-semibold text-xs group"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors shrink-0">
-                          <CreditCard className="w-3.5 h-3.5" />
-                        </div>
-                        <span className="text-sm">Plans & Billing</span>
+                        <span className="text-[16px]">My Stamp Designs</span>
                       </div>
                       <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
                     </Link>
@@ -394,42 +388,48 @@ export const Header: React.FC = () => {
                       setIsUserMenuOpen(false);
                       logout();
                     }}
-                    className="fx-item fx-danger w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 font-semibold text-xs text-left group cursor-pointer"
+                    className="fx-item fx-danger w-full flex items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-xl text-rose-600 font-semibold text-[16px] text-left group cursor-pointer"
                   >
                     <div className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:bg-rose-600 group-hover:text-white transition-colors shrink-0">
                       <LogOut className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-sm">Sign Out</span>
+                    <span className="text-[16px]">Sign Out</span>
                   </button>
                 </div>
               )}
             </div>
             </div>
           ) : (
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3.5">
               <Link
                 href="/login"
-                className="text-[15px] font-semibold text-slate-700 hover:text-black transition-colors px-3 py-1.5"
+                className="site-header-signin hidden sm:inline-flex items-center min-h-[48px] text-[16px] font-semibold text-slate-800 hover:text-black transition-colors px-3 whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 href="/editor"
-                className="inline-flex items-center px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[14.5px] font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
+                className="inline-flex items-center h-10 !min-h-[40px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] font-semibold whitespace-nowrap transition-colors shadow-sm hover:shadow"
               >
                 Start Designing
               </Link>
             </div>
           )}
 
+          {/* Help: replays this page's guide (always visible) */}
+          <HelpTourButton variant="site" />
+
           {/* Mobile Menu Button */}
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-            aria-label="Toggle Menu"
+            className="site-header-icon min-[1340px]:hidden shrink-0 w-12 h-12 flex items-center justify-center text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+            title={isMobileMenuOpen ? 'Close menu' : 'Menu'}
+            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="site-mobile-menu"
           >
-            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {isMobileMenuOpen ? <X key="x" className="menu-icon-in w-7 h-7" aria-hidden /> : <Menu key="m" className="menu-icon-in w-7 h-7" aria-hidden />}
           </button>
         </div>
       </div>
@@ -450,27 +450,27 @@ export const Header: React.FC = () => {
                 {/* Left Column: Heading & Action Button */}
                 <div className="col-span-12 md:col-span-4 space-y-5 animate-in fade-in slide-in-from-left-2 duration-300">
                   <h3 className="text-[28px] font-bold text-[#202124] tracking-tight leading-[1.25]">
-                    Explore 35+ Production <br />
-                    Rubber Stamp Templates
+                    See 35+ Ready-Made <br />
+                    Rubber Stamp Designs
                   </h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    Select from Round, Rectangular, Oval, Notary, Doctor, CA, and Monogram templates to customize live.
+                  <p className="text-slate-600 text-[16px] leading-relaxed">
+                    Pick a round, rectangle, oval, notary, doctor, accountant or initials design, then change the words to your own.
                   </p>
                   <div>
                     <Link
                       href="/templates"
                       onClick={() => setActiveDropdown(null)}
-                      className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#202124] text-[14px] font-semibold transition-colors"
+                      className="inline-flex items-center min-h-[48px] px-5 rounded-full bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#202124] text-[16px] font-semibold transition-colors"
                     >
-                      View All Templates
+                      See Ready Designs
                     </Link>
                   </div>
                 </div>
 
                 {/* Right Column: 2-column grid of stamp types */}
                 <div className="col-span-12 md:col-span-8 md:pl-6">
-                  <p className="text-[14px] font-semibold text-[#5f6368] mb-4 tracking-wide uppercase text-xs">
-                    Stamp Categories & Mount Shapes
+                  <p className="font-semibold text-[#5f6368] mb-4 tracking-wide uppercase text-[16px]">
+                    Stamp types and shapes
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
@@ -482,16 +482,16 @@ export const Header: React.FC = () => {
                           href={item.href}
                           onClick={() => setActiveDropdown(null)}
                           style={{ animationDelay: `${index * 40}ms` }}
-                          className="fx-item animate-dropdown-item flex items-start gap-3 p-2.5 rounded-2xl text-[#202124] group"
+                          className="fx-item animate-dropdown-item flex items-start gap-3 min-h-[48px] p-2.5 rounded-2xl text-[#202124] group"
                         >
                           <div className="p-2 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-all shrink-0">
                             <IconComponent className="w-4 h-4" strokeWidth={2} />
                           </div>
                           <div>
-                            <span className="text-[15px] font-semibold block group-hover:text-blue-600 transition-colors leading-tight">
+                            <span className="text-[16px] font-semibold block group-hover:text-blue-600 transition-colors leading-tight">
                               {item.title}
                             </span>
-                            <span className="text-xs text-slate-500 font-normal line-clamp-1 mt-0.5">
+                            <span className="text-[16px] text-slate-600 font-normal line-clamp-1 mt-0.5">
                               {item.desc}
                             </span>
                           </div>
@@ -508,22 +508,22 @@ export const Header: React.FC = () => {
               <div className="grid grid-cols-12 gap-12 items-start">
                 <div className="col-span-12 md:col-span-4 space-y-5 animate-in fade-in slide-in-from-left-2 duration-300">
                   <h3 className="text-[28px] font-bold text-[#202124] tracking-tight leading-[1.25]">
-                    Design guides, laser specs, <br />
-                    and technical resources
+                    Guides, help <br />
+                    and printing tips
                   </h3>
                   <div>
                     <Link
                       href="/resources"
                       onClick={() => setActiveDropdown(null)}
-                      className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#202124] text-[14px] font-semibold transition-colors"
+                      className="inline-flex items-center min-h-[48px] px-5 rounded-full bg-[#f1f3f4] hover:bg-[#e8eaed] text-[#202124] text-[16px] font-semibold transition-colors"
                     >
-                      See documentation
+                      See all guides
                     </Link>
                   </div>
                 </div>
 
                 <div className="col-span-12 md:col-span-8 md:pl-6">
-                  <p className="text-[14px] font-semibold text-[#5f6368] mb-4 tracking-wide uppercase text-xs">
+                  <p className="font-semibold text-[#5f6368] mb-4 tracking-wide uppercase text-[16px]">
                     Resources
                   </p>
 
@@ -536,7 +536,7 @@ export const Header: React.FC = () => {
                           href={item.href}
                           onClick={() => setActiveDropdown(null)}
                           style={{ animationDelay: `${index * 60}ms` }}
-                          className="fx-item animate-dropdown-item flex items-center gap-4 py-1.5 px-2.5 -mx-2.5 rounded-xl text-[#202124] hover:text-blue-600 group"
+                          className="fx-item animate-dropdown-item flex items-center gap-4 min-h-[48px] py-1.5 px-2.5 -mx-2.5 rounded-xl text-[#202124] hover:text-blue-600 group"
                         >
                           <IconComponent className="w-5 h-5 text-slate-700 group-hover:text-blue-600 group-hover:scale-115 transition-all duration-200 shrink-0" strokeWidth={1.8} />
                           <span className="text-[16px] font-medium">{item.title}</span>
@@ -551,64 +551,120 @@ export const Header: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile Drawer */}
+      {/* Menu panel (below 1240px): same links as the desktop menu, dropdowns as expandable sections */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-100 bg-white px-5 py-4 space-y-3 text-base">
-          <Link
-            href="/editor"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center justify-between py-2.5 text-slate-900 hover:text-blue-600 font-semibold border-b border-slate-50"
-          >
-            <span>Products</span>
-            <ChevronDown className="w-4 h-4 text-slate-400" />
-          </Link>
-          <Link
-            href="/templates"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block py-2.5 text-slate-900 hover:text-blue-600 font-semibold border-b border-slate-50"
-          >
-            Templates
-          </Link>
-          <Link
-            href="/pricing"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block py-2.5 text-slate-900 hover:text-blue-600 font-semibold border-b border-slate-50"
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/pricing"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="block py-2.5 text-slate-900 hover:text-blue-600 font-semibold border-b border-slate-50"
-          >
-            Enterprise
-          </Link>
-          <Link
-            href="/templates"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className="flex items-center justify-between py-2.5 text-slate-900 hover:text-blue-600 font-semibold border-b border-slate-50"
-          >
-            <span>Resources</span>
-            <ChevronDown className="w-4 h-4 text-slate-400" />
-          </Link>
-
-          <div className="pt-3 flex flex-col gap-2.5">
-            <Link
-              href="/login"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full text-center py-2.5 rounded-full border border-slate-200 text-slate-800 font-semibold text-sm"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/editor"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full text-center py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold"
-            >
-              Start Designing Free
-            </Link>
+        <nav id="site-mobile-menu" aria-label="Main" className="mobile-menu-in overscroll-contain min-[1340px]:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 py-3 text-[18px] max-h-[calc(100svh-72px)] overflow-y-auto">
+          <ul className="mobile-menu-items max-w-3xl mx-auto divide-y divide-slate-100 dark:divide-slate-800">
+            {/* on the narrowest phones Help lives here (no room for it in the header row) */}
+            <li className="min-[420px]:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  replayTour();
+                }}
+                aria-label="Help: show the guide for this page"
+                className="flex items-center justify-between w-full min-h-[56px] text-left font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300 cursor-pointer"
+              >
+                Help
+                <HelpCircle className="w-5 h-5 text-[#1a47b0] dark:text-blue-300 shrink-0" aria-hidden />
+              </button>
+            </li>
+            <li>
+              <Link href="/interactive" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
+                Interactive
+                <ChevronRight className="w-5 h-5 text-slate-500" aria-hidden />
+              </Link>
+            </li>
+            {([
+              { id: 'templates', label: 'Designs', items: TEMPLATE_DROPDOWN_ITEMS.map((t) => ({ title: t.title, desc: t.desc, href: t.href, icon: t.icon })) },
+              { id: 'resources', label: 'Resources', items: [{ title: 'All resources & guides', desc: '', href: '/resources', icon: BookOpen }, ...RESOURCE_ITEMS.map((r) => ({ title: r.title, desc: '', href: r.href, icon: r.icon }))] },
+            ] as const).map((sec) => {
+              const open = drawerSection === sec.id;
+              return (
+                <li key={sec.id}>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerSection(open ? null : sec.id)}
+                    aria-expanded={open}
+                    aria-controls={`drawer-${sec.id}`}
+                    className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300 cursor-pointer"
+                  >
+                    {sec.label}
+                    <ChevronDown className={`w-5 h-5 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+                  </button>
+                  {open && (
+                    <ul id={`drawer-${sec.id}`} className="pb-3 space-y-0.5">
+                      {sec.items.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <li key={item.href + item.title}>
+                            <Link href={item.href} onClick={() => setIsMobileMenuOpen(false)} className="flex items-start gap-3 min-h-[52px] py-2.5 pl-2 pr-1 rounded-xl text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                              <Icon className="w-5 h-5 mt-0.5 shrink-0 text-[#1a47b0] dark:text-blue-300" aria-hidden />
+                              <span className="min-w-0">
+                                <span className="block text-[17px] font-semibold leading-snug">{item.title}</span>
+                                {item.desc && <span className="block text-[16px] text-slate-600 dark:text-slate-400 leading-snug">{item.desc}</span>}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+            {[
+              { href: '/enterprise', label: 'Enterprise' },
+              { href: '/blogs', label: 'Blogs' },
+            ].map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
+                  {l.label}
+                  <ChevronRight className="w-5 h-5 text-slate-500" aria-hidden />
+                </Link>
+              </li>
+            ))}
+            {/* on phones the account items live here */}
+            {user && (
+              <>
+                <li className="min-[880px]:hidden">
+                  <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
+                    My Stamp Designs
+                    <ChevronRight className="w-5 h-5 text-slate-500" aria-hidden />
+                  </Link>
+                </li>
+                <li className="min-[880px]:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      logout();
+                    }}
+                    className="flex items-center w-full min-h-[56px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </li>
+              </>
+            )}
+          </ul>
+          <div className="max-w-3xl mx-auto pt-3 pb-1 flex flex-col gap-3 md:hidden">
+            {!user && (
+              <Link
+                href="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="sm:hidden w-full min-h-[52px] flex items-center justify-center rounded-full border-2 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white font-semibold whitespace-nowrap"
+              >
+                Sign In
+              </Link>
+            )}
+            <div className="flex items-center justify-between min-h-[52px]">
+              <span className="font-semibold text-slate-900 dark:text-white">Dark mode</span>
+              <ThemeToggle size="sm" className="relative before:absolute before:-inset-2 before:content-['']" />
+            </div>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

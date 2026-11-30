@@ -25,7 +25,7 @@ export default function ExportFormatsPage() {
       dpi: 'Infinite Vector Scale',
       idealFor: 'Direct Laser Engraving (LightBurn, RDWorks, LaserCAD, LaserWeb)',
       badge: 'Recommended for Laser',
-      badgeColor: 'bg-blue-500/15 text-blue-300 border-blue-400/30',
+      badgeColor: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-400/30',
     },
     {
       ext: 'PDF',
@@ -34,7 +34,7 @@ export default function ExportFormatsPage() {
       dpi: 'Exact 1:1 Physical Scale',
       idealFor: 'Commercial Offset & Digital Print Shops, Client Approval Sheets',
       badge: 'Best for Production A4',
-      badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+      badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/30',
     },
     {
       ext: 'PNG',
@@ -43,7 +43,7 @@ export default function ExportFormatsPage() {
       dpi: '600 DPI Ultra-Dense',
       idealFor: 'WhatsApp Client Mockup Previews, E-Invoices, Digital Document Watermarks',
       badge: 'Client Approval Previews',
-      badgeColor: 'bg-purple-500/15 text-purple-300 border-purple-400/30',
+      badgeColor: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-400/30',
     },
     {
       ext: 'DXF',
@@ -52,7 +52,7 @@ export default function ExportFormatsPage() {
       dpi: 'CAD Polyline Geometry',
       idealFor: 'AutoCAD, SolidWorks, CNC Engraving Spindles',
       badge: 'CAD & CNC Milling',
-      badgeColor: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+      badgeColor: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/30',
     },
   ];
 
@@ -103,17 +103,17 @@ export default function ExportFormatsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {formats.map((f) => (
             <div key={f.ext} className="bg-white rounded-3xl p-7 sm:p-8 border border-slate-200 shadow-lg space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-13 h-13 rounded-2xl bg-slate-950 text-white flex items-center justify-center font-extrabold text-sm tracking-wider font-mono shadow-sm">
+              <div className="flex flex-col items-start xl:flex-row xl:items-center xl:justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-14 h-14 shrink-0 rounded-2xl bg-slate-950 text-white flex items-center justify-center font-extrabold text-sm tracking-wider font-mono shadow-sm">
                     .{f.ext}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-base sm:text-lg font-bold text-slate-900">{f.name}</h3>
                     <p className="text-xs font-semibold text-blue-600 font-mono">{f.dpi}</p>
                   </div>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${f.badgeColor}`}>
+                <span className={`shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-bold border ${f.badgeColor}`}>
                   {f.badge}
                 </span>
               </div>

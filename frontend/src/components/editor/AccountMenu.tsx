@@ -46,7 +46,7 @@ export const AccountMenu: React.FC<{ variant?: 'toolbar' | 'sidebar' }> = ({ var
         </span>
         <span className="flex-1 min-w-0 text-left">
           <span className="block text-[12.5px] font-semibold text-slate-800 dark:text-slate-100">Log in</span>
-          <span className="block text-[11px] text-slate-400 truncate">Free trial · log in to export</span>
+          <span className="block text-[11px] text-slate-400 truncate">Free trial · log in to download</span>
         </span>
       </button>
     );

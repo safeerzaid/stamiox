@@ -24,7 +24,9 @@ import { AiLanguagePicker, loadAiLanguage, type LanguageMode } from './AiLanguag
 import { processLogoAdvanced, LOGO_EDIT_KEYS } from '../../lib/logo';
 import { exportStamp, type ExportDesign, type ExportFormat } from '../../lib/stamp-export';
 import { requireLogin } from '../../lib/require-login';
+import { claimExport, releaseExport } from '../../lib/export-quota';
 import { reshapeDesign } from '../../lib/shape-morph';
+import { hasFixedFrame, FIXED_FRAME_SHAPE_NOTE } from '../../lib/template-art-registry';
 import { STAMP_MOUNT_PRESETS } from '../../lib/units';
 import { useAuth } from '../../context/AuthContext';
 
@@ -208,8 +210,15 @@ export const AiStudioCopilot: React.FC = () => {
       if (!requireLogin(user, 'export')) {
         noteOn(msgId, 'Log in to export');
       } else {
-        const ok = await exportStamp(format, latestRef.current.design).catch(() => false);
-        noteOn(msgId, ok ? `✓ Downloaded ${format.toUpperCase()}` : `Could not make the ${format.toUpperCase()} — please try again`);
+        // each download uses one export from the account allowance
+        const claim = await claimExport(user, format, (latestRef.current.design as any)?.projectTitle);
+        if (!claim.ok) {
+          noteOn(msgId, 'Export not available');
+        } else {
+          const ok = await exportStamp(format, latestRef.current.design).catch(() => false);
+          if (!ok) releaseExport(claim.exportId);
+          noteOn(msgId, ok ? `✓ Downloaded ${format.toUpperCase()}` : `Could not make the ${format.toUpperCase()} — please try again`);
+        }
       }
     }
   };
@@ -353,6 +362,7 @@ export const AiStudioCopilot: React.FC = () => {
       }
 
       const data = json.data;
+      let fixedShapeNote = false; // a shape change refused: the template's frame is a fixed drawing
 
       // Check if AI responded with A4 setting updates
       if (data.action === 'UPDATE_A4_SETTINGS' && data.a4Config) {
@@ -391,7 +401,14 @@ export const AiStudioCopilot: React.FC = () => {
           const newShape = data.shape || shape;
           const sizeChanged =
             (data.widthMm && Math.abs(data.widthMm - widthMm) > 0.05) || (data.heightMm && Math.abs(data.heightMm - heightMm) > 0.05);
-          if (newShape !== shape || sizeChanged) {
+          if ((newShape !== shape || sizeChanged) && hasFixedFrame(elements as any[])) {
+            // a traced template frame is one fixed drawing: keep the shape and size, and say why
+            data.shape = shape;
+            data.widthMm = widthMm;
+            data.heightMm = heightMm;
+            data.elements = elements;
+            fixedShapeNote = true;
+          } else if (newShape !== shape || sizeChanged) {
             const r = reshapeDesign(
               data.elements,
               { shape, widthMm, heightMm },
@@ -431,7 +448,7 @@ export const AiStudioCopilot: React.FC = () => {
           .replace(/inkora/gi, 'Clixio');
       };
 
-      const rawReply = data.reply || data.summary || `Updated ${data.shape || shape} stamp design on canvas.`;
+      const rawReply = fixedShapeNote ? FIXED_FRAME_SHAPE_NOTE : data.reply || data.summary || `Updated ${data.shape || shape} stamp design on canvas.`;
       const replyText = cleanAiName(rawReply);
       const summaryText = cleanAiName(data.summary || replyText);
 
@@ -542,40 +559,6 @@ export const AiStudioCopilot: React.FC = () => {
       ]);
     } finally {
       setIsGenerating(false);
-    }
-  };
-
-  const handleHeaderPointerDown = (e: React.PointerEvent) => {
-    // Ignore clicks on buttons/interactive elements
-    if ((e.target as HTMLElement).closest('button, input, textarea, a')) return;
-    e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setIsDraggingCard(true);
-    dragStartRef.current = {
-      mouseX: e.clientX,
-      mouseY: e.clientY,
-      initialX: dragOffset.x,
-      initialY: dragOffset.y,
-    };
-  };
-
-  const handleHeaderPointerMove = (e: React.PointerEvent) => {
-    if (!isDraggingCard || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.mouseX;
-    const dy = e.clientY - dragStartRef.current.mouseY;
-    setDragOffset({
-      x: dragStartRef.current.initialX + dx,
-      y: dragStartRef.current.initialY + dy,
-    });
-  };
-
-  const handleHeaderPointerUp = (e: React.PointerEvent) => {
-    if (isDraggingCard) {
-      setIsDraggingCard(false);
-      dragStartRef.current = null;
-      try {
-        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-      } catch (_) {}
     }
   };
 

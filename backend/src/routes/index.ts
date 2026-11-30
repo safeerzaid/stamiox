@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { register, login, demoLogin, getMe } from '../controllers/auth.controller';
-import { getPlans, getSubscriptionStatus, upgradeSubscription, cancelSubscription } from '../controllers/subscription.controller';
+import { getExportQuota, consumeExport, refundExport } from '../controllers/export-quota.controller';
 import { getTemplates, getTemplateById } from '../controllers/template.controller';
 import {
   getUserProjects,
@@ -15,6 +15,11 @@ import { exportStampPdf, sanitizeAndValidateSvg } from '../controllers/export.co
 import { submitSupportTicket, getSupportTickets } from '../controllers/support.controller';
 import { authenticateToken, optionalAuth } from '../middleware/auth.middleware';
 import aiRoutes from './ai.routes';
+import adminRoutes from './admin.routes';
+import { requireAdmin, requirePermission } from '../middleware/admin.middleware';
+import { getFavourites, saveFavourite, removeFavourite, syncFavourites, recordTemplateUse, getCatalog } from '../controllers/engagement.controller';
+import { publicListBlogs, publicGetBlog, publicRecordView } from '../admin/blogs.controller';
+import { publicSettings } from '../admin/platform.controller';
 
 const router = Router();
 
@@ -24,15 +29,31 @@ router.post('/auth/login', login);
 router.post('/auth/demo-login', demoLogin);
 router.get('/auth/me', authenticateToken, getMe);
 
-// --- Subscription Routes ---
-router.get('/subscriptions/plans', getPlans);
-router.get('/subscriptions/status', authenticateToken, getSubscriptionStatus);
-router.post('/subscriptions/upgrade', authenticateToken, upgradeSubscription);
-router.post('/subscriptions/cancel', authenticateToken, cancelSubscription);
+// --- Export allowance (StampDraw is free; only exports are limited) ---
+// The old paid-plan routes (plans / upgrade / cancel) were removed with pricing.
+router.get('/exports/quota', authenticateToken, getExportQuota);
+router.post('/exports/consume', authenticateToken, consumeExport);
+router.delete('/exports/:id', authenticateToken, refundExport);
 
 // --- Templates Routes ---
 router.get('/templates', getTemplates);
+router.get('/templates/catalog', getCatalog);
 router.get('/templates/:id', getTemplateById);
+router.post('/templates/:id/use', optionalAuth, recordTemplateUse);
+
+// --- Saved (favourite) templates on the user's account ---
+router.get('/favourites', authenticateToken, getFavourites);
+router.post('/favourites/sync', authenticateToken, syncFavourites);
+router.post('/favourites/:templateId', authenticateToken, saveFavourite);
+router.delete('/favourites/:templateId', authenticateToken, removeFavourite);
+
+// --- Blog (posts managed in the admin dashboard) ---
+router.get('/blogs', publicListBlogs);
+router.get('/blogs/:slug', publicGetBlog);
+router.post('/blogs/:slug/view', publicRecordView);
+
+// --- Public site settings (non-sensitive) ---
+router.get('/settings/public', publicSettings);
 
 // --- Project Routes (Cloud Stamp Designs) ---
 router.get('/projects', authenticateToken, getUserProjects);
@@ -49,9 +70,13 @@ router.post('/export/validate', sanitizeAndValidateSvg);
 
 // --- Support, Requirements & Suggestions ---
 router.post('/support', submitSupportTicket);
-router.get('/support', getSupportTickets);
+// tickets contain visitors' emails — admins only (the site itself never reads this list)
+router.get('/support', requireAdmin, requirePermission('activity.view'), getSupportTickets);
 
 // --- AI Stamp Generator & Copilot ---
 router.use('/ai', aiRoutes);
+
+// --- Admin dashboard API (admin sessions only) ---
+router.use('/admin', adminRoutes);
 
 export default router;

@@ -19,7 +19,51 @@ import { LoginPromptModal } from '../../components/editor/LoginPromptModal';
 import { requireLogin } from '../../lib/require-login';
 
 function EditorPage() {
-  const { viewMode, viewRestored, loadAiGeneratedStamp } = useEditor();
+  const { viewMode, viewRestored, loadAiGeneratedStamp, isLeftSidebarOpen, isRightSidebarOpen, setIsLeftSidebarOpen, setIsRightSidebarOpen } = useEditor();
+
+  // Layout sizes: desktop >= 1280px (both panels beside the canvas), compact 768-1279px (panels slide
+  // over the canvas), mobile < 768px (Items = drawer, Settings = bottom sheet).
+  // Below desktop the panels start closed, so the stamp is visible.
+  const [isOverlay, setIsOverlay] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1279px)');
+    const sync = () => setIsOverlay(mq.matches);
+    sync();
+    if (mq.matches) {
+      setIsLeftSidebarOpen(false);
+      setIsRightSidebarOpen(false);
+    }
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Below desktop only one panel is open at a time: opening one closes the other
+  const prevPanelsRef = useRef({ left: isLeftSidebarOpen, right: isRightSidebarOpen });
+  useEffect(() => {
+    const prev = prevPanelsRef.current;
+    prevPanelsRef.current = { left: isLeftSidebarOpen, right: isRightSidebarOpen };
+    if (!isOverlay || !isLeftSidebarOpen || !isRightSidebarOpen) return;
+    if (!prev.left) setIsRightSidebarOpen(false); // the left one was just opened
+    else setIsLeftSidebarOpen(false);
+  }, [isOverlay, isLeftSidebarOpen, isRightSidebarOpen, setIsLeftSidebarOpen, setIsRightSidebarOpen]);
+  const closePanels = () => {
+    setIsLeftSidebarOpen(false);
+    setIsRightSidebarOpen(false);
+  };
+  // Esc closes an open panel (below desktop)
+  useEffect(() => {
+    if (!isOverlay || !(isLeftSidebarOpen || isRightSidebarOpen)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      setIsLeftSidebarOpen(false);
+      setIsRightSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOverlay, isLeftSidebarOpen, isRightSidebarOpen, setIsLeftSidebarOpen, setIsRightSidebarOpen]);
   const { user } = useAuth();
   const [activeView, setActiveView] = useState(viewMode);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -78,9 +122,9 @@ function EditorPage() {
   }, [loadAiGeneratedStamp]);
 
   return (
-    <div className="flex flex-row h-screen w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="relative flex flex-row h-[100dvh] w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
       {/* 1. Left: Full-Height Figma Rail & Layers / Pages Panel (Only in Single Stamp mode) */}
-      <div className={`${viewRestored ? 'transition-all duration-300' : ''} ${viewRestored && activeView === 'SINGLE' && !isTransitioning ? 'w-64 opacity-100 translate-x-0' : 'w-0 opacity-0 -translate-x-10 overflow-hidden'}`}>
+      <div data-left-panel className={`max-xl:absolute max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:shadow-2xl ${viewRestored ? 'transition-all duration-300' : ''} ${viewRestored && activeView === 'SINGLE' && !isTransitioning && isLeftSidebarOpen ? 'w-auto opacity-100 translate-x-0' : 'w-0 opacity-0 -translate-x-10 overflow-hidden'}`}>
         <LayersPanel />
       </div>
 
@@ -114,6 +158,11 @@ function EditorPage() {
                   />
                 )}
               </div>
+
+              {/* Below desktop: a light backdrop behind an open panel; tapping it closes the panel */}
+              {isOverlay && (isLeftSidebarOpen || isRightSidebarOpen) && (
+                <div aria-hidden onClick={closePanels} className="panel-scrim absolute inset-0 z-[45] bg-slate-900/25 dark:bg-black/40" />
+              )}
 
               {/* Right: Full-Height Design Properties Inspector with embedded AI */}
               <PropertiesPanel 
@@ -166,16 +215,23 @@ function EditorPage() {
 }
 
 /**
- * The Studio is open to everyone: guests get a free trial of a few designs, and logging in is
- * asked for when they export, save to an account, or want more designs.
+ * The Studio is for signed-in users only: guests are sent to the login page first and come
+ * straight back here (same address) once they are signed in.
  */
 export default function EditorGate() {
-  const { isLoading } = useAuth();
-  if (isLoading) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (isLoading || user) return;
+    const here = window.location.pathname + window.location.search;
+    router.replace(`/login?tab=login&next=${encodeURIComponent(here)}`);
+  }, [isLoading, user, router]);
+
+  if (isLoading || !user) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#f5f5f5] dark:bg-[#0b0f19]">
         <span className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />
-        <span className="text-[13px] text-slate-500 dark:text-slate-400">Opening the Studio…</span>
+        <span className="text-[13px] text-slate-500 dark:text-slate-400">{isLoading ? 'Opening the Studio…' : 'Please sign in to start designing…'}</span>
       </div>
     );
   }

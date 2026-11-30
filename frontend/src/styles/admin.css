@@ -1,0 +1,230 @@
+/* ─────────────────────────────────────────────────────────────
+   StampDraw Admin — design tokens
+   Brand blue comes from the StampDraw logo (#1a47b0 → #2563eb).
+   ───────────────────────────────────────────────────────────── */
+.adm-root {
+  --adm-bg: #f3f6fd;
+  --adm-surface: #ffffff;
+  --adm-line: #e8eaf3;
+  --adm-ink: #0f1838;
+  --adm-muted: #646d8c;
+  --adm-faint: #9aa1bb;
+
+  /* "navy" now carries the website's brand blue (stamp theme) */
+  --adm-navy: #1a47b0;
+  --adm-navy-2: #1f54d6;
+  --adm-navy-3: #2f6bff;
+  --adm-nav-text: #dbe5ff;
+  --adm-gradient: linear-gradient(160deg, #2f6bff 0%, #1a47b0 52%, #0d2468 100%);
+  --adm-card-gradient: linear-gradient(155deg, #3a76ff 0%, #1f54d6 45%, #1a47b0 100%);
+
+  --adm-brand: #1a47b0;
+  --adm-brand-600: #2563eb;
+  --adm-brand-50: #eaf0ff;
+  --adm-accent: #4c7dff;
+
+  --adm-pink: #fde9f0;
+  --adm-pink-ink: #d63a72;
+  --adm-blue: #e7eeff;
+  --adm-blue-ink: #2557d6;
+  --adm-lilac: #efeafe;
+  --adm-lilac-ink: #6d4fd8;
+  --adm-mint: #e2f6ee;
+  --adm-mint-ink: #0f8f5f;
+  --adm-peach: #fff0e2;
+  --adm-peach-ink: #c86a12;
+
+  --adm-danger: #dc2f45;
+  --adm-danger-50: #fdecee;
+  --adm-success: #12a06a;
+  --adm-warning: #d98a0b;
+
+  --adm-radius: 16px;
+  --adm-shadow: 0 1px 2px rgba(15, 24, 56, 0.04), 0 4px 16px -6px rgba(15, 24, 56, 0.08);
+  --adm-shadow-lg: 0 18px 50px -12px rgba(15, 24, 56, 0.25);
+
+  background-color: var(--adm-bg);
+  background-image: radial-gradient(rgba(26, 71, 176, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--adm-ink);
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.adm-card {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: var(--adm-radius);
+  box-shadow: var(--adm-shadow);
+}
+
+.adm-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.adm-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(15, 24, 56, 0.04), 0 14px 30px -12px rgba(15, 24, 56, 0.18);
+}
+
+/* scroll areas scroll normally (wheel, trackpad, touch, keys) but never show a bar */
+.adm-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.adm-scroll::-webkit-scrollbar {
+  display: none;
+}
+.adm-nav-scroll {
+  scrollbar-width: none;
+}
+.adm-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.adm-skeleton {
+  background: linear-gradient(90deg, #eef0f6 0%, #f7f8fb 50%, #eef0f6 100%);
+  background-size: 200% 100%;
+  animation: adm-shimmer 1.3s ease-in-out infinite;
+  border-radius: 10px;
+}
+@keyframes adm-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes adm-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.adm-fade-up { animation: adm-fade-up 0.16s ease-out both; }
+
+@keyframes adm-pop {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.adm-pop { animation: adm-pop 0.12s ease-out both; }
+
+.adm-root :focus-visible {
+  outline: 2px solid var(--adm-accent);
+  outline-offset: 2px;
+}
+
+/* stamp previews on light chips */
+.adm-stamp svg { width: 100%; height: 100%; }
+
+/* ── rich text editor ── */
+.adm-editor .ProseMirror {
+  min-height: 420px;
+  outline: none;
+  padding: 20px 24px;
+}
+.adm-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--adm-faint);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.adm-editor .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(76, 125, 255, 0.12);
+  pointer-events: none;
+}
+.adm-editor .ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid var(--adm-accent);
+}
+.adm-editor .ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--adm-accent);
+  pointer-events: none;
+}
+.adm-editor .tableWrapper { overflow-x: auto; }
+
+/* ── token utilities (generated from the classes used in the dashboard) ──
+   Plain CSS so the dashboard's colours never depend on the Tailwind theme being reloaded. */
+.bg-adm-accent { background-color: var(--adm-accent); }
+.bg-adm-bg { background-color: var(--adm-bg); }
+.bg-adm-blue { background-color: var(--adm-blue); }
+.bg-adm-brand { background-color: var(--adm-brand); }
+.bg-adm-brand-50 { background-color: var(--adm-brand-50); }
+.bg-adm-danger { background-color: var(--adm-danger); }
+.bg-adm-danger-50 { background-color: var(--adm-danger-50); }
+.bg-adm-lilac { background-color: var(--adm-lilac); }
+.bg-adm-line { background-color: var(--adm-line); }
+.bg-adm-mint { background-color: var(--adm-mint); }
+.bg-adm-navy { background-color: var(--adm-navy); }
+.bg-adm-peach { background-color: var(--adm-peach); }
+.bg-adm-pink { background-color: var(--adm-pink); }
+.bg-adm-pink-ink { background-color: var(--adm-pink-ink); }
+.bg-adm-warning { background-color: var(--adm-warning); }
+.border-adm-accent { border-color: var(--adm-accent); }
+.border-adm-brand { border-color: var(--adm-brand); }
+.border-adm-danger { border-color: var(--adm-danger); }
+.border-adm-line { border-color: var(--adm-line); }
+.border-adm-navy { border-color: var(--adm-navy); }
+.divide-adm-line > :not([hidden]) ~ :not([hidden]) { border-color: var(--adm-line); }
+.text-adm-accent { color: var(--adm-accent); }
+.text-adm-blue-ink { color: var(--adm-blue-ink); }
+.text-adm-brand { color: var(--adm-brand); }
+.text-adm-danger { color: var(--adm-danger); }
+.text-adm-faint { color: var(--adm-faint); }
+.text-adm-ink { color: var(--adm-ink); }
+.text-adm-lilac-ink { color: var(--adm-lilac-ink); }
+.text-adm-mint-ink { color: var(--adm-mint-ink); }
+.text-adm-muted { color: var(--adm-muted); }
+.text-adm-nav-text { color: var(--adm-nav-text); }
+.text-adm-navy { color: var(--adm-navy); }
+.text-adm-peach-ink { color: var(--adm-peach-ink); }
+.text-adm-pink-ink { color: var(--adm-pink-ink); }
+.text-adm-success { color: var(--adm-success); }
+.focus-within\:border-adm-accent:focus-within { border-color: var(--adm-accent); }
+.focus\:border-adm-accent:focus { border-color: var(--adm-accent); }
+.focus\:border-adm-line:focus { border-color: var(--adm-line); }
+.group:hover .group-hover\:bg-adm-brand { background-color: var(--adm-brand); }
+.group:hover .group-hover\:text-adm-brand { color: var(--adm-brand); }
+.hover\:bg-adm-bg:hover { background-color: var(--adm-bg); }
+.hover\:bg-adm-brand-50:hover { background-color: var(--adm-brand-50); }
+.hover\:bg-adm-brand-600:hover { background-color: var(--adm-brand-600); }
+.hover\:bg-adm-danger-50:hover { background-color: var(--adm-danger-50); }
+.hover\:border-adm-accent:hover { border-color: var(--adm-accent); }
+.hover\:border-adm-faint:hover { border-color: var(--adm-faint); }
+.hover\:text-adm-brand:hover { color: var(--adm-brand); }
+.hover\:text-adm-danger:hover { color: var(--adm-danger); }
+.hover\:text-adm-ink:hover { color: var(--adm-ink); }
+.placeholder\:text-adm-faint::placeholder { color: var(--adm-faint); }
+
+/* ── stamp theme (matches the public website) ── */
+.adm-sidebar {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.2px, transparent 1.2px), var(--adm-gradient);
+  background-size: 26px 26px, 100% 100%;
+}
+/* blue stat cards (tone="navy") use the site's card gradient */
+.adm-card.bg-adm-navy {
+  background-image: var(--adm-card-gradient);
+  border-color: transparent;
+  box-shadow: 0 18px 40px -22px rgba(13, 36, 104, 0.75);
+}
+
+
+/* horizontal scroll areas (filter pills, tabs, tables, card rows) scroll without showing a bar */
+.adm-noscrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.adm-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* rows you can drag sideways with the mouse */
+@media (hover: hover) and (pointer: fine) {
+  .adm-swipe { cursor: grab; }
+  .adm-swipe:active { cursor: grabbing; }
+  .adm-swipe button,
+  .adm-swipe a { cursor: pointer; }
+}

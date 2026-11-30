@@ -126,9 +126,9 @@ export default function StudioGuidePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {keyboardShortcuts.map((s, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-4">
+              <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col items-start min-[480px]:flex-row min-[480px]:items-center justify-between gap-2 min-[480px]:gap-4">
                 <span className="text-xs font-medium text-slate-700">{s.action}</span>
-                <kbd className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 font-mono font-bold text-xs shadow-2xs shrink-0">
+                <kbd className="max-w-full px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-900 font-mono font-bold text-xs shadow-2xs shrink-0 whitespace-normal break-words">
                   {s.key}
                 </kbd>
               </div>

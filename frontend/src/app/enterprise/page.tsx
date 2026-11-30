@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { SelectMenu } from '../../components/common/SelectMenu';
 import Link from 'next/link';
 import {
   Building2,
@@ -43,9 +44,9 @@ export default function EnterprisePage() {
     name: '',
     workEmail: '',
     company: '',
-    orgType: 'Stamp Manufacturer / Print Shop',
-    monthlyVolume: '1,000 - 5,000 stamps/mo',
-    laserMachine: 'Trotec / Speedy Series',
+    orgType: 'Stamp Manufacturer / Commercial Print Shop',
+    monthlyVolume: '1,000 - 5,000 stamps/month',
+    laserMachine: 'Trotec Speedy Series / JobControl',
     notes: '',
   });
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
@@ -66,7 +67,7 @@ export default function EnterprisePage() {
         <div className="absolute -top-40 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-40 left-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="site-container relative z-10">
           <div className="max-w-5xl space-y-8">
             {/* Enterprise Tagline Badge */}
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold tracking-wide uppercase shadow-sm">
@@ -118,7 +119,7 @@ export default function EnterprisePage() {
       {/* =========================================================================
           ENTERPRISE CAPABILITIES: 6 INDUSTRIAL PILLARS
          ========================================================================= */}
-      <section className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-16">
+      <section className="site-container py-24 space-y-16">
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
             <Layers className="w-3.5 h-3.5" />
@@ -245,7 +246,7 @@ export default function EnterprisePage() {
             </div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">Dedicated Private Cloud &amp; On-Premises</h3>
             <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
-              Deploy Stamiox on isolated dedicated VPC clusters, AWS/Azure private regions, or air-gapped on-premises Docker containers with 24/7 dedicated solutions engineering support.
+              Deploy StampDraw on isolated dedicated VPC clusters, AWS/Azure private regions, or air-gapped on-premises Docker containers with 24/7 dedicated solutions engineering support.
             </p>
             <ul className="space-y-1.5 text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
               <li className="flex items-center gap-2">
@@ -265,7 +266,7 @@ export default function EnterprisePage() {
           HARDWARE & MOUNT COMPATIBILITY ECOSYSTEM
          ========================================================================= */}
       <section className="py-20 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-container">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               Pre-Calibrated Industrial Hardware Ecosystem
@@ -295,7 +296,7 @@ export default function EnterprisePage() {
       {/* =========================================================================
           ENTERPRISE VS STANDARD PRO COMPARISON MATRIX
          ========================================================================= */}
-      <section className="py-24 max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-24 site-container">
         <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Standard Pro vs Dedicated Enterprise Infrastructure
@@ -305,70 +306,61 @@ export default function EnterprisePage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
-                <th className="p-6 text-sm font-bold text-slate-900 dark:text-white">Feature &amp; Capability</th>
-                <th className="p-6 text-sm font-bold text-slate-900 dark:text-white">Standard Pro Plan</th>
-                <th className="p-6 text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/40">
-                  Dedicated Enterprise
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">Monthly Vector Exports</td>
-                <td className="p-6 text-slate-600 dark:text-slate-400">Unlimited Studio UI Downloads</td>
-                <td className="p-6 font-bold text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Unlimited Studio UI + Headless API Batching
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">Headless REST API Access</td>
-                <td className="p-6 text-slate-400">Not Included</td>
-                <td className="p-6 font-bold text-emerald-600 dark:text-emerald-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Included (Up to 250 requests/second)
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">Laser CNC Kerf &amp; Shoulder Ramps</td>
-                <td className="p-6 text-slate-600 dark:text-slate-400">Manual Parameter Preset</td>
-                <td className="p-6 font-bold text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Automated CNC Post-Processors (Trotec/Epilog/LightBurn)
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">SAML 2.0 / Okta / Azure SSO</td>
-                <td className="p-6 text-slate-400">Password / Magic Link</td>
-                <td className="p-6 font-bold text-emerald-600 dark:text-emerald-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Enterprise SSO &amp; Multi-Branch SCIM Sync
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">Custom Vector Crest Vault</td>
-                <td className="p-6 text-slate-600 dark:text-slate-400">Up to 50 Custom SVGs</td>
-                <td className="p-6 font-bold text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Unlimited Encrypted Government/Corporate Vault
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">Deployment Options</td>
-                <td className="p-6 text-slate-600 dark:text-slate-400">Multi-tenant Cloud</td>
-                <td className="p-6 font-bold text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  Dedicated Cloud, Custom VPC, or Air-Gapped On-Prem
-                </td>
-              </tr>
-              <tr>
-                <td className="p-6 font-semibold text-slate-900 dark:text-white">SLA &amp; Support Hotline</td>
-                <td className="p-6 text-slate-600 dark:text-slate-400">Standard Email Support</td>
-                <td className="p-6 font-bold text-blue-600 dark:text-blue-400 bg-blue-50/30 dark:bg-blue-950/20">
-                  99.999% SLA Uptime + 24/7 Dedicated Solutions Engineer
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        {/* Same rows two ways: stacked cards on phones, a table from 768px */}
+        {(() => {
+          const ROWS: { feature: string; pro: string; proMuted?: boolean; ent: string; entGreen?: boolean }[] = [
+            { feature: 'Monthly Vector Exports', pro: 'Unlimited Studio UI Downloads', ent: 'Unlimited Studio UI + Headless API Batching' },
+            { feature: 'Headless REST API Access', pro: 'Not Included', proMuted: true, ent: 'Included (Up to 250 requests/second)', entGreen: true },
+            { feature: 'Laser CNC Kerf & Shoulder Ramps', pro: 'Manual Parameter Preset', ent: 'Automated CNC Post-Processors (Trotec/Epilog/LightBurn)' },
+            { feature: 'SAML 2.0 / Okta / Azure SSO', pro: 'Password / Magic Link', proMuted: true, ent: 'Enterprise SSO & Multi-Branch SCIM Sync', entGreen: true },
+            { feature: 'Custom Vector Crest Vault', pro: 'Up to 50 Custom SVGs', ent: 'Unlimited Encrypted Government/Corporate Vault' },
+            { feature: 'Deployment Options', pro: 'Multi-tenant Cloud', ent: 'Dedicated Cloud, Custom VPC, or Air-Gapped On-Prem' },
+            { feature: 'SLA & Support Hotline', pro: 'Standard Email Support', ent: '99.999% SLA Uptime + 24/7 Dedicated Solutions Engineer' },
+          ];
+          const proCls = (r: (typeof ROWS)[number]) => (r.proMuted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-600 dark:text-slate-400');
+          const entCls = (r: (typeof ROWS)[number]) => `font-bold ${r.entGreen ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`;
+          return (
+            <>
+              <ul className="md:hidden space-y-4">
+                {ROWS.map((r) => (
+                  <li key={r.feature} className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 space-y-3">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{r.feature}</h3>
+                    <dl className="space-y-3">
+                      <div>
+                        <dt className="text-sm font-semibold text-slate-900 dark:text-white">Standard Pro Plan</dt>
+                        <dd className={`mt-0.5 text-base ${proCls(r)}`}>{r.pro}</dd>
+                      </div>
+                      <div className="rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 p-3">
+                        <dt className="text-sm font-semibold text-blue-600 dark:text-blue-400">Dedicated Enterprise</dt>
+                        <dd className={`mt-0.5 text-base ${entCls(r)}`}>{r.ent}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
+                      <th className="p-6 text-sm font-bold text-slate-900 dark:text-white">Feature &amp; Capability</th>
+                      <th className="p-6 text-sm font-bold text-slate-900 dark:text-white">Standard Pro Plan</th>
+                      <th className="p-6 text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/40">Dedicated Enterprise</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                    {ROWS.map((r) => (
+                      <tr key={r.feature}>
+                        <td className="p-6 font-semibold text-slate-900 dark:text-white">{r.feature}</td>
+                        <td className={`p-6 ${proCls(r)}`}>{r.pro}</td>
+                        <td className={`p-6 ${entCls(r)} bg-blue-50/30 dark:bg-blue-950/20`}>{r.ent}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          );
+        })()}
       </section>
 
       {/* =========================================================================
@@ -376,7 +368,7 @@ export default function EnterprisePage() {
          ========================================================================= */}
       <section id="enterprise-consultation" className="py-24 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-12 shadow-2xl">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 md:p-12 shadow-2xl">
             <div className="text-center max-w-2xl mx-auto mb-10 space-y-3">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                 <Headphones className="w-3.5 h-3.5" />
@@ -386,7 +378,7 @@ export default function EnterprisePage() {
                 Schedule a Solution Architecture Review
               </h2>
               <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
-                Speak directly with a Stamiox laser fabrication engineer to review CNC machine parameters, API throughput requirements, and pilot deployment.
+                Speak directly with a StampDraw laser fabrication engineer to review CNC machine parameters, API throughput requirements, and pilot deployment.
               </p>
             </div>
 
@@ -399,7 +391,7 @@ export default function EnterprisePage() {
                   Pilot Request Received!
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Thank you, <strong>{formData.name}</strong>. A dedicated solutions engineer from Stamiox Enterprise will reach out to <strong>{formData.workEmail}</strong> within 4 business hours with custom API keys and setup documentation.
+                  Thank you, <strong>{formData.name}</strong>. A dedicated solutions engineer from StampDraw Enterprise will reach out to <strong>{formData.workEmail}</strong> within 4 business hours with custom API keys and setup documentation.
                 </p>
                 <div className="pt-4">
                   <Link
@@ -458,56 +450,41 @@ export default function EnterprisePage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                    <label id="ent-orgType-label" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                       Organization Type
                     </label>
-                    <select
+                    <SelectMenu
+                      labelId="ent-orgType-label"
                       value={formData.orgType}
-                      onChange={(e) => setFormData({ ...formData, orgType: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    >
-                      <option>Stamp Manufacturer / Commercial Print Shop</option>
-                      <option>Government Agency / Notary Authority</option>
-                      <option>Enterprise Logistics / Retail Chain</option>
-                      <option>Healthcare / Hospital Network</option>
-                      <option>Software / E-Commerce Platform</option>
-                    </select>
+                      onChange={(v) => setFormData({ ...formData, orgType: v })}
+                      options={["Stamp Manufacturer / Commercial Print Shop","Government Agency / Notary Authority","Enterprise Logistics / Retail Chain","Healthcare / Hospital Network","Software / E-Commerce Platform"]}
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                    <label id="ent-monthlyVolume-label" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                       Estimated Monthly Volume
                     </label>
-                    <select
+                    <SelectMenu
+                      labelId="ent-monthlyVolume-label"
                       value={formData.monthlyVolume}
-                      onChange={(e) => setFormData({ ...formData, monthlyVolume: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    >
-                      <option>500 - 1,000 stamps/month</option>
-                      <option>1,000 - 5,000 stamps/month</option>
-                      <option>5,000 - 20,000 stamps/month</option>
-                      <option>20,000+ stamps/month (High Scale)</option>
-                    </select>
+                      onChange={(v) => setFormData({ ...formData, monthlyVolume: v })}
+                      options={["500 - 1,000 stamps/month","1,000 - 5,000 stamps/month","5,000 - 20,000 stamps/month","20,000+ stamps/month (High Scale)"]}
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                    <label id="ent-laserMachine-label" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                       Primary Laser / Hardware Type
                     </label>
-                    <select
+                    <SelectMenu
+                      labelId="ent-laserMachine-label"
                       value={formData.laserMachine}
-                      onChange={(e) => setFormData({ ...formData, laserMachine: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    >
-                      <option>Trotec Speedy Series / JobControl</option>
-                      <option>Epilog Laser / Dashboard</option>
-                      <option>Universal Laser Systems (ULS)</option>
-                      <option>LightBurn CNC / Fiber Laser</option>
-                      <option>Flash Stamp Exposure Machine</option>
-                      <option>Other / Custom CNC Setup</option>
-                    </select>
+                      onChange={(v) => setFormData({ ...formData, laserMachine: v })}
+                      options={["Trotec Speedy Series / JobControl","Epilog Laser / Dashboard","Universal Laser Systems (ULS)","LightBurn CNC / Fiber Laser","Flash Stamp Exposure Machine","Other / Custom CNC Setup"]}
+                    />
                   </div>
                 </div>
 
@@ -527,9 +504,10 @@ export default function EnterprisePage() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full py-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-base shadow-xl shadow-blue-600/25 transition-all"
+                    className="w-full !min-h-[56px] px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-[17px] shadow-xl shadow-blue-600/25 transition-all cursor-pointer"
                   >
-                    Submit Request for Dedicated Enterprise Pilot
+                    Send My Request
+                    <ArrowRight className="w-5 h-5" aria-hidden />
                   </button>
                   <p className="text-center text-xs text-slate-400 mt-3">
                     Guaranteed response within 4 business hours • Includes custom sandbox API credentials

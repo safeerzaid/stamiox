@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StampTemplate } from '../../types/stamp';
 import { generateStampSvg } from '../../lib/svg-generator';
 import { Edit3, Layers, Sparkles, Maximize2, Compass, Star } from 'lucide-react';
@@ -22,13 +22,17 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   isFavourite = false,
   onToggleFavourite,
 }) => {
-  const svgPreview = generateStampSvg({
-    widthMm: template.widthMm,
-    heightMm: template.heightMm,
-    inkColor: template.defaultData.inkColor || '#1e3a8a',
-    elements: template.defaultData.elements || [],
-    distressEffect: false,
-  });
+  const svgPreview = useMemo(
+    () =>
+      generateStampSvg({
+        widthMm: template.widthMm,
+        heightMm: template.heightMm,
+        inkColor: template.defaultData.inkColor || '#1e3a8a',
+        elements: template.defaultData.elements || [],
+        distressEffect: false,
+      }),
+    [template],
+  );
 
   const handleCardClick = () => {
     if (onPreview) {
@@ -39,11 +43,12 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
   };
 
   return (
-    <div className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-700 hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden shadow-2xs">
+    // content-visibility: the browser skips drawing cards that are off screen
+    <div className="[content-visibility:auto] [contain-intrinsic-size:auto_420px] group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-700 hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden shadow-2xs">
       {/* Visual Stamp Preview Stage */}
       <div
         onClick={handleCardClick}
-        className="relative bg-slate-50/90 dark:bg-slate-950/50 p-6 flex items-center justify-center min-h-[220px] cursor-pointer group-hover:bg-slate-100/70 dark:group-hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800"
+        className="relative bg-slate-50/90 dark:bg-slate-950/50 px-6 pt-11 pb-5 flex items-center justify-center min-h-[220px] cursor-pointer group-hover:bg-slate-100/70 dark:group-hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800"
         title="Click for Fullscreen Interactive Preview"
       >
         {/* Shape & Size Badges */}
@@ -54,6 +59,9 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           <span className="px-2 py-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-[10px] font-bold uppercase text-slate-700 dark:text-slate-300">
             {template.shape}
           </span>
+          {(template as any).addedAt && (
+            <span className="px-2 py-0.5 rounded-lg bg-emerald-700 text-[10px] font-bold uppercase text-white shadow-2xs">New</span>
+          )}
         </div>
 
         {/* Favourite star — always visible once starred */}
@@ -86,6 +94,7 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
         <div
           data-template-preview={template.id}
           className="ink-preview w-full h-36 flex items-center justify-center p-2 transform group-hover:scale-105 transition-transform duration-300 drop-shadow-xs [&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:max-h-full [&>svg]:mx-auto [&>svg]:my-auto"
+          suppressHydrationWarning // the server and the browser round a few drawing numbers differently (0.006 mm) — same picture
           dangerouslySetInnerHTML={{ __html: svgPreview }}
         />
       </div>
@@ -104,22 +113,22 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           {/* Quick Customizer Button */}
           <button
             type="button"
             onClick={() => onQuickCustomize(template)}
-            className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="flex-1 basis-[120px] whitespace-nowrap py-2 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Edit3 className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
             <span>Quick Edit</span>
           </button>
 
           {/* Open in Full Studio Editor Button */}
-          <button
+          <button data-tour="use-design"
             type="button"
             onClick={() => onOpenInStudio(template)}
-            className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-[#0d99ff] hover:bg-slate-800 dark:hover:bg-[#0b87e0] text-white shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            className="flex-1 basis-[120px] whitespace-nowrap py-2 px-3 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-[#0d99ff] hover:bg-slate-800 dark:hover:bg-[#0b87e0] text-white shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             title="Open in Vector Studio Canvas"
           >
             <Layers className="w-3.5 h-3.5 text-white" />

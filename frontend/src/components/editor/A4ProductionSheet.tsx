@@ -3,6 +3,8 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useEditor } from '../../context/EditorContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import { claimExport, releaseExport } from '../../lib/export-quota';
 import { A4StampInstance, COMMON_A4_PRESET_SIZES } from '../../types/a4-sheet';
 import { A4StampEditorModal } from './A4StampEditorModal';
 import {
@@ -172,6 +174,25 @@ const SheetNumberField: React.FC<{
 };
 
 export const A4ProductionSheet: React.FC = () => {
+  const { user } = useAuth();
+  // each print / download of the sheet uses one export from the account allowance
+  const exportSheet = async (kind: 'a4-print' | 'a4-svg' | 'a4-pdf') => {
+    // the print window must open during the click, before the server answers
+    const win = kind === 'a4-print' && user ? window.open('', '_blank') : null;
+    const claim = await claimExport(user, kind, projectTitle);
+    if (!claim.ok) {
+      win?.close();
+      return;
+    }
+    try {
+      if (kind === 'a4-print') printA4Sheet(a4Instances, a4Config, projectTitle, win);
+      else if (kind === 'a4-svg') downloadA4Svg(a4Instances, a4Config, `${projectTitle}_a4_sheet.svg`);
+      else await downloadA4Pdf(a4Instances, a4Config, `${projectTitle}_a4_sheet.pdf`);
+    } catch (e) {
+      console.error(e);
+      releaseExport(claim.exportId);
+    }
+  };
   const {
     projectTitle,
     elements: currentElements,
@@ -464,11 +485,41 @@ export const A4ProductionSheet: React.FC = () => {
     setIsAddPresetOpen(false);
   };
 
+  // "Fit Page": the whole A4 page fits the free sheet area (at most 58%, the desktop default).
+  // Applied when the sheet opens and when the screen size changes, unless the zoom was changed by hand.
+  const [a4FitZoom, setA4FitZoom] = useState(0.58);
+  const a4FitRef = useRef(0.58);
+  const computeA4Fit = useCallback(() => {
+    const el = sheetAreaRef.current;
+    if (!el) return 0.58;
+    const z = Math.min((el.clientWidth - 48) / (pageW * 3.7795), (el.clientHeight - 88) / (pageH * 3.7795));
+    return z > 0 ? Math.max(0.2, Math.min(0.58, Number(z.toFixed(2)))) : 0.58;
+  }, [pageW, pageH]);
+  useEffect(() => {
+    const run = (force: boolean) => {
+      const z = computeA4Fit();
+      const wasFitted = Math.abs(a4ZoomRef.current - a4FitRef.current) < 0.005;
+      a4FitRef.current = z;
+      setA4FitZoom(z);
+      if (force || wasFitted) {
+        setA4Zoom(z);
+        setPanOffset({ x: 0, y: 0 });
+      }
+    };
+    const t = window.setTimeout(() => run(true), 60);
+    const onResize = () => run(false);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [computeA4Fit]);
+
   const selectedInstance = a4Instances.find((x) => x.instanceId === selectedA4InstanceId) || null;
 
   return (
     <div
-      className={`relative flex-1 flex flex-row h-full overflow-hidden bg-[#eef2f6] dark:bg-slate-950 select-none ${
+      className={`relative flex-1 flex flex-row max-md:flex-col h-full overflow-hidden bg-[#eef2f6] dark:bg-slate-950 select-none ${
         isPanning ? 'cursor-grabbing' : isSpacePressed ? 'cursor-grab' : ''
       }`}
       onPointerMove={handleSheetPointerMove}
@@ -478,7 +529,7 @@ export const A4ProductionSheet: React.FC = () => {
       {/* --- 1. LEFT SIDEBAR: A4 IMPOSITION TOOLKIT --- */}
       <aside
         onClick={(e) => e.stopPropagation()}
-        className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shrink-0 overflow-y-auto"
+        className="w-64 max-md:w-full max-md:order-last max-md:max-h-[44%] max-md:border-r-0 max-md:border-t bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shrink-0 overflow-y-auto"
       >
         {/* Header */}
         <div className="px-4 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -607,7 +658,7 @@ export const A4ProductionSheet: React.FC = () => {
         <div className="p-4 space-y-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
-            onClick={() => printA4Sheet(a4Instances, a4Config, projectTitle)}
+            onClick={() => exportSheet('a4-print')}
             className="w-full h-9 flex items-center justify-center gap-2 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] active:scale-[0.98] text-white text-[12px] font-semibold shadow-[0_4px_12px_-4px_rgba(13,153,255,0.7)] transition-all cursor-pointer"
           >
             <Printer className="w-4 h-4" />
@@ -616,7 +667,7 @@ export const A4ProductionSheet: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => downloadA4Svg(a4Instances, a4Config, `${projectTitle}_a4_sheet.svg`)}
+              onClick={() => exportSheet('a4-svg')}
               className="h-8 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[12px] font-medium transition-colors cursor-pointer"
             >
               <FileCode className="w-3.5 h-3.5 text-slate-400" />
@@ -624,7 +675,7 @@ export const A4ProductionSheet: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => downloadA4Pdf(a4Instances, a4Config, `${projectTitle}_a4_sheet.pdf`)}
+              onClick={() => exportSheet('a4-pdf')}
               className="h-8 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[12px] font-medium transition-colors cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5 text-slate-400" />
@@ -649,11 +700,14 @@ export const A4ProductionSheet: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setA4Zoom(0.58);
+              const z = computeA4Fit();
+              a4FitRef.current = z;
+              setA4FitZoom(z);
+              setA4Zoom(z);
               setPanOffset({ x: 0, y: 0 });
             }}
             className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-              Math.abs(a4Zoom - 0.58) < 0.05 && panOffset.x === 0 && panOffset.y === 0
+              Math.abs(a4Zoom - a4FitZoom) < 0.01 && panOffset.x === 0 && panOffset.y === 0
                 ? 'bg-blue-50 dark:bg-blue-950/40 text-[#0d99ff]'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
@@ -739,7 +793,7 @@ export const A4ProductionSheet: React.FC = () => {
                     fontWeight="bold"
                     fill={(screenInvert || darkPaper) ? '#ffffff' : '#0f172a'}
                   >
-                    STAMIOX A4 GANG-SHEET PRODUCTION
+                    STAMPDRAW A4 GANG-SHEET PRODUCTION
                   </text>
                   <text
                     x="0"
@@ -998,7 +1052,7 @@ export const A4ProductionSheet: React.FC = () => {
         {selectedInstance && (
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="w-64 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col z-20 fx-panel"
+            className="w-64 max-xl:absolute max-xl:right-0 max-xl:inset-y-0 max-xl:shadow-2xl max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-h-[60%] max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t overflow-hidden bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col z-30 fx-panel"
           >
             {/* Header */}
             <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800">

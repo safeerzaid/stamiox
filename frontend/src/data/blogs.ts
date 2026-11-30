@@ -87,7 +87,7 @@ export const BLOG_POSTS: BlogPost[] = [
         callout: {
           type: 'tip',
           title: 'Rule of Thumb for Line Weights',
-          text: 'Never use hairline strokes (<0.1mm). In Stamiox Studio, keep perimeter outer rings at 0.75mm to 1.2mm, and inner decorative concentric borders between 0.35mm and 0.5mm.',
+          text: 'Never use hairline strokes (<0.1mm). In StampDraw Studio, keep perimeter outer rings at 0.75mm to 1.2mm, and inner decorative concentric borders between 0.35mm and 0.5mm.',
         },
       },
       {
@@ -96,7 +96,7 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           'The biggest giveaway of amateur stamp design is warped, improperly spaced circular text. When text follows a 360-degree circle or circular arc, the top arc contracts at the ascender tips while expanding at the baseline.',
           'Conversely, the bottom inverted arc (frequently used for city names, registration numbers, or state jurisdictions) pulls letterheads apart while squeezing base serifs tightly together.',
-          'In Stamiox Studio, the Arc Engine automatically applies differential optical kerning along Bezier radii to keep every character evenly weighted whether positioned on the zenith or nadir.',
+          'In StampDraw Studio, the Arc Engine automatically applies differential optical kerning along Bezier radii to keep every character evenly weighted whether positioned on the zenith or nadir.',
         ],
         steps: [
           {
@@ -149,7 +149,7 @@ export const BLOG_POSTS: BlogPost[] = [
         id: 'summary-best-practices',
         title: '4. Summary Checklist Before Production',
         paragraphs: [
-          'Before sending your stamp design to the laser cutter or polymer wash unit, run the 1:1 real-size physical preview in Stamiox Studio.',
+          'Before sending your stamp design to the laser cutter or polymer wash unit, run the 1:1 real-size physical preview in StampDraw Studio.',
           'Print your proof at 100% scale on ordinary paper and view it from 30cm away. If numbers or dates like "VALID THRU 2029" blur together on paper, increase character spacing and step up font size by 0.5pt.',
         ],
       },
@@ -193,7 +193,7 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           'When engraving tiny punctuation marks, stars, or 6pt micro-text into rubber sheets, the vertical cross-section profile determines whether the rubber stands rigid or flops sideways when stamped.',
           'Standard rectangular rastering cuts vertical 90-degree walls, leaving delicate pillars unsupported. Advanced stamp drivers use a "Shoulder" or "Ramp" setting, which creates a pyramid-like trapezoidal base.',
-          'In Stamiox, exported vectors are optimized with gradient density ramps that translate directly into smooth trapezoidal shoulder profiles in laser software such as Trotec JobControl, Epilog Dashboard, and LightBurn.',
+          'In StampDraw, exported vectors are optimized with gradient density ramps that translate directly into smooth trapezoidal shoulder profiles in laser software such as Trotec JobControl, Epilog Dashboard, and LightBurn.',
         ],
         callout: {
           type: 'warning',
@@ -295,7 +295,7 @@ export const BLOG_POSTS: BlogPost[] = [
         callout: {
           type: 'info',
           title: 'Packaging Cost Comparison',
-          text: 'Custom 4-color printed corrugated mailer box minimum order: $1,800 (500 units = $3.60/box). Plain kraft box + Stamiox custom oversized rocker stamp: $0.48/box total cost.',
+          text: 'Custom 4-color printed corrugated mailer box minimum order: $1,800 (500 units = $3.60/box). Plain kraft box + StampDraw custom oversized rocker stamp: $0.48/box total cost.',
         },
       },
       {
@@ -326,7 +326,7 @@ export const BLOG_POSTS: BlogPost[] = [
         id: 'interactive-qr-stamps',
         title: '3. Bridging Physical Impressions to Digital Funnels',
         paragraphs: [
-          'With Stamiox Studio’s built-in QR Code Stamp Generator, you can embed error-correcting (Level H) QR codes directly inside your brand seal.',
+          'With StampDraw Studio’s built-in QR Code Stamp Generator, you can embed error-correcting (Level H) QR codes directly inside your brand seal.',
           'Customers scan the stamped impression on their mailer box to trigger exclusive discount codes, warranty activations, or Instagram unboxing filters.',
         ],
       },
@@ -410,7 +410,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'workflow-automation',
     title: 'Workflow Automation: Batch Generating 5,000 Custom Stamps with APIs',
-    subtitle: 'How notary portals, logistics giants, and print shops use the Stamiox Headless Render Engine to automate stamp SVG & PDF production.',
+    subtitle: 'How notary portals, logistics giants, and print shops use the StampDraw Headless Render Engine to automate stamp SVG & PDF production.',
     excerpt: 'Integrate your stamp designs into automated workflows for faster turnaround.',
     category: 'Automation',
     categoryColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-800',
@@ -426,7 +426,7 @@ export const BLOG_POSTS: BlogPost[] = [
     gradient: 'from-purple-600 via-indigo-600 to-violet-500',
     badge: 'Developer & Ops',
     keyTakeaways: [
-      'Stamiox Headless Engine generates production-ready 1:1 vector SVGs and PDF/X-1a files in under 45 milliseconds per stamp.',
+      'StampDraw Headless Engine generates production-ready 1:1 vector SVGs and PDF/X-1a files in under 45 milliseconds per stamp.',
       'Dynamic variable replacement supports notary commission numbers, expiration dates, sequential serial numbers, and employee names.',
       'REST APIs allow direct integration with ERP systems like SAP, Shopify webhooks, and laser CNC queue managers.',
     ],
@@ -437,12 +437,12 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           'Commercial stamp manufacturing companies receive hundreds of orders daily with varying names, bar numbers, dates, and addresses.',
           'Having human graphic designers manually set up concentric rings and curved text in Illustrator or CorelDraw introduces human spelling errors and takes 8-12 minutes per order.',
-          'With Stamiox Automation API, incoming JSON payloads from webstores instantly compile into verified vector files with exact kerf compensation and alignment geometry.',
+          'With StampDraw Automation API, incoming JSON payloads from webstores instantly compile into verified vector files with exact kerf compensation and alignment geometry.',
         ],
         callout: {
           type: 'info',
           title: 'API Throughput',
-          text: 'A single Stamiox cluster node processes over 150 stamp renderings per second with zero drift or text clipping.',
+          text: 'A single StampDraw cluster node processes over 150 stamp renderings per second with zero drift or text clipping.',
         },
       },
       {
@@ -454,13 +454,13 @@ export const BLOG_POSTS: BlogPost[] = [
         steps: [
           {
             num: 1,
-            title: 'Design Master Template in Stamiox Studio',
+            title: 'Design Master Template in StampDraw Studio',
             desc: 'Save your master seal with dynamic tags attached to specific arc layers.',
           },
           {
             num: 2,
             title: 'Trigger Webhook on Order Checkout',
-            desc: 'Post the customer customization parameters to the Stamiox Render Endpoint.',
+            desc: 'Post the customer customization parameters to the StampDraw Render Endpoint.',
           },
           {
             num: 3,
@@ -509,7 +509,7 @@ export const BLOG_POSTS: BlogPost[] = [
         paragraphs: [
           'For centuries, personal signet rings and royal heraldic wax seals communicated authenticity, prestige, and lineage through complex symbolic motifs.',
           'Modern stamp design reinterprets these traditions: replacing mythological creatures with minimalist line-art emblems, modern constellations, architectural silhouettes, and abstract monograms.',
-          'In Stamiox Studio, the Clipart Library gives you access to over 500 hand-curated vector flourishes, star constellations, botanical laurels, and geometric crests.',
+          'In StampDraw Studio, the Clipart Library gives you access to over 500 hand-curated vector flourishes, star constellations, botanical laurels, and geometric crests.',
         ],
       },
       {

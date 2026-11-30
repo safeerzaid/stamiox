@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Cloud, Check, ChevronDown, BookmarkPlus, Loader2 } from 'lucide-react';
+import { Cloud, Check, ChevronDown, Loader2 } from 'lucide-react';
 import { useEditor } from '../../context/EditorContext';
 import { Tooltip } from '../common/Tooltip';
 import { useAuth } from '../../context/AuthContext';
@@ -11,7 +11,9 @@ import { requireLogin } from '../../lib/require-login';
  * Toolbar save: the main part saves the design to the account; the ▾ part saves it as a
  * reusable template (asks for a name first).
  */
-export const SaveSplitButton: React.FC = () => {
+export const SaveSplitButton: React.FC<{ layout?: 'toolbar' | 'menu' }> = ({ layout = 'toolbar' }) => {
+  // 'menu': full width, for the editor's ⋯ menu on small screens (the name form opens inline)
+  const inMenu = layout === 'menu';
   const { saveProjectToCloud, saveAsTemplate, isSaving, hasUnsavedChanges, projectId, projectTitle, elements } = useEditor();
   const { user } = useAuth();
   const needsSave = hasUnsavedChanges || !projectId; // "Saved" only once it really is on the account
@@ -46,7 +48,7 @@ export const SaveSplitButton: React.FC = () => {
     const ok = await saveAsTemplate(title);
     setBusy(false);
     setOpen(false);
-    setMsg(ok ? { ok: true, text: `Saved “${title}” as a template` } : { ok: false, text: 'Could not save the template' });
+    setMsg(ok ? { ok: true, text: `Saved “${title}” in My designs` } : { ok: false, text: 'Could not save. Please try again.' });
   };
 
   const tone = needsSave
@@ -55,15 +57,16 @@ export const SaveSplitButton: React.FC = () => {
   const hover = needsSave ? 'hover:bg-[#d6ebff] dark:hover:bg-blue-900/60' : 'hover:bg-slate-100 dark:hover:bg-slate-800';
 
   return (
-    <div ref={wrapRef} className="relative shrink-0 ml-1.5">
-      <div className={`flex items-stretch h-8 rounded-lg border ${tone}`}>
+    <div ref={wrapRef} className={inMenu ? 'relative w-full' : 'relative shrink-0 ml-1.5'}>
+      <div className={`flex items-stretch rounded-lg border ${inMenu ? 'h-11 w-full' : 'h-8'} ${tone}`}>
         <Tooltip content={isSaving ? 'Saving…' : needsSave ? 'Save to your account' : 'Saved to your account'} shortcut="Ctrl+S" side="bottom">
           <button
+            data-tour="save"
             type="button"
             onClick={() => saveProjectToCloud()}
             disabled={isSaving}
             aria-label="Save"
-            className={`h-full pl-2.5 pr-2 rounded-l-lg flex items-center gap-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${hover}`}
+            className={`hit44 relative h-full pl-2.5 pr-2 rounded-l-lg flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${inMenu ? 'flex-1 justify-center text-[14px]' : 'text-[12px]'} ${hover}`}
           >
             {isSaving ? (
               <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />
@@ -85,20 +88,20 @@ export const SaveSplitButton: React.FC = () => {
           }}
           aria-label="More save options"
           aria-expanded={open}
-          title="Save as template"
-          className={`h-full w-6 rounded-r-lg flex items-center justify-center transition-colors cursor-pointer ${hover}`}
+          title="Save a copy to reuse"
+          className={`hit44 relative h-full ${inMenu ? 'w-11' : 'w-6'} rounded-r-lg flex items-center justify-center transition-colors cursor-pointer ${hover}`}
         >
           <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3 z-50 fx-menu space-y-2">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900 dark:text-white">
-            <BookmarkPlus className="w-4 h-4 text-slate-400" />
-            Save as template
-          </p>
+        <div role="dialog" aria-label="Save a copy to reuse" className={`${inMenu ? 'mt-2 w-full' : 'absolute right-0 top-full mt-2 w-64'} rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-3 z-50 fx-menu`}>
+          <label htmlFor="save-copy-name" className="block text-[13px] font-semibold text-slate-900 dark:text-white mb-1.5">
+            Save a copy to reuse
+          </label>
           <input
+            id="save-copy-name"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -106,20 +109,19 @@ export const SaveSplitButton: React.FC = () => {
               if (e.key === 'Enter') saveTemplate();
               if (e.key === 'Escape') setOpen(false);
             }}
-            placeholder="Template name"
-            aria-label="Template name"
-            className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[13px] text-slate-900 dark:text-white outline-none focus:border-[#0d99ff] focus:ring-4 focus:ring-[#0d99ff]/10"
+            placeholder="Name"
+            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[13px] text-slate-900 dark:text-white outline-none focus-visible:outline-none focus:border-[#0d99ff] focus:ring-1 focus:ring-[#0d99ff]"
           />
           <button
             type="button"
             onClick={saveTemplate}
             disabled={busy}
-            className="w-full h-9 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] disabled:opacity-70 text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="mt-2 w-full h-9 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] disabled:opacity-70 text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-            Save template
+            Save
           </button>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">Find it later in My designs → Templates.</p>
+          <p className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">You’ll find it in My designs.</p>
         </div>
       )}
 

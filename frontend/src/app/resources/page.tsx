@@ -17,6 +17,7 @@ import {
   Sparkles,
   Command,
   Zap,
+  Stamp,
   Search,
   FlipHorizontal,
   Flame,
@@ -190,11 +191,11 @@ export default function ResourcesPage() {
       </div>
 
       {/* --- QUICK-FILTER CATEGORY PILLS BAR --- */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 -mt-7 relative z-20">
-        <div className="bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-lg flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="site-container -mt-7 relative z-20">
+        <div className="bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-lg grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'all'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -204,7 +205,7 @@ export default function ResourcesPage() {
           </button>
           <button
             onClick={() => setActiveTab('mounts')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'mounts'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -214,7 +215,7 @@ export default function ResourcesPage() {
           </button>
           <button
             onClick={() => setActiveTab('laser')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'laser'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -224,7 +225,7 @@ export default function ResourcesPage() {
           </button>
           <button
             onClick={() => setActiveTab('vector')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'vector'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -234,7 +235,7 @@ export default function ResourcesPage() {
           </button>
           <button
             onClick={() => setActiveTab('studio')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'studio'
                 ? 'bg-violet-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -244,7 +245,7 @@ export default function ResourcesPage() {
           </button>
           <button
             onClick={() => setActiveTab('help')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`shrink-0 first:col-span-2 last:col-span-2 w-full sm:w-auto px-3 sm:px-4 py-2 rounded-xl text-xs font-bold text-center leading-snug transition-all cursor-pointer sm:whitespace-nowrap ${
               activeTab === 'help'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -256,7 +257,7 @@ export default function ResourcesPage() {
       </div>
 
       {/* --- INTERACTIVE PREVIEW WIDGETS STAGE --- */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-12">
+      <div className="site-container pt-10 space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Widget 1: Interactive Laser Pre-Press Engrave Simulator */}
           <div className="lg:col-span-7 bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-2xs flex flex-col justify-between space-y-6">
@@ -269,42 +270,43 @@ export default function ResourcesPage() {
                 Live Laser Invert & Vector Mirror X Simulation
               </h3>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-                Toggle laser rendering modes to see how Stamiox automatically flips coordinates and vaporizes relief channels for high-contrast rubber engraving.
+                Toggle laser rendering modes to see how StampDraw automatically flips coordinates and vaporizes relief channels for high-contrast rubber engraving.
               </p>
             </div>
 
             {/* Mode Switcher Buttons */}
-            <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-2xl w-fit">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-100 rounded-2xl w-full sm:w-fit max-w-full">
               <button
                 onClick={() => setSimulatorMode('normal')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-[clamp(13px,3.9vw,14px)] font-bold text-left whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   simulatorMode === 'normal'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                1. Standard Positive
+                <Stamp className="w-3.5 h-3.5 shrink-0" />
+                <span>1. Standard Positive</span>
               </button>
               <button
                 onClick={() => setSimulatorMode('mirror')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-xl text-[clamp(13px,3.9vw,14px)] font-bold text-left whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   simulatorMode === 'mirror'
                     ? 'bg-white text-blue-600 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <FlipHorizontal className="w-3.5 h-3.5" />
+                <FlipHorizontal className="w-3.5 h-3.5 shrink-0" />
                 <span>2. Mirror (X-Flip)</span>
               </button>
               <button
                 onClick={() => setSimulatorMode('invert')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-xl text-[clamp(13px,3.9vw,14px)] font-bold text-left whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   simulatorMode === 'invert'
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                <Zap className="w-3.5 h-3.5 shrink-0 text-amber-400" />
                 <span>3. Laser Negative Invert</span>
               </button>
             </div>
@@ -336,7 +338,7 @@ export default function ResourcesPage() {
                     simulatorMode === 'invert' ? 'text-white' : 'text-slate-900'
                   }`}
                 >
-                  STAMIOX SEAL
+                  STAMPDRAW SEAL
                 </p>
                 <p
                   className={`text-[9px] font-semibold ${
@@ -355,13 +357,13 @@ export default function ResourcesPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 pt-2 border-t border-slate-100">
               <span className="text-xs text-slate-500">
                 <strong>Status:</strong> {simulatorMode === 'invert' ? 'Vaporizing negative channel depth to 1.2mm' : simulatorMode === 'mirror' ? 'Reversed for true horizontal paper imprint' : 'Ready for screen proof approval'}
               </span>
               <Link
                 href="/resources/laser-specs"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
               >
                 <span>Full Laser Specs Guide</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -390,14 +392,14 @@ export default function ResourcesPage() {
                 <button
                   key={demo.name}
                   onClick={() => setSelectedMountDemo(idx)}
-                  className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${
+                  className={`p-3 rounded-xl text-left border transition-all cursor-pointer min-w-0 flex flex-col items-start justify-start ${
                     selectedMountDemo === idx
                       ? 'bg-blue-50/80 border-blue-500 text-blue-950 shadow-xs'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
-                  <p className="font-bold text-xs">{demo.name}</p>
-                  <p className="text-[11px] text-slate-500 font-mono mt-0.5">{demo.size}</p>
+                  <p className="font-bold text-[clamp(13px,3.8vw,15px)] whitespace-nowrap">{demo.name}</p>
+                  <p className="text-[13px] text-slate-500 font-mono mt-0.5 whitespace-nowrap">{demo.size}</p>
                 </button>
               ))}
             </div>
@@ -424,17 +426,17 @@ export default function ResourcesPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4 pt-2 border-t border-slate-100">
               <Link
                 href="/editor"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-colors"
+                className="whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition-colors"
               >
                 <span>Open in Studio</span>
                 <Sliders className="w-3.5 h-3.5 text-blue-400" />
               </Link>
               <Link
                 href="/resources/mount-matrix"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                className="whitespace-nowrap inline-flex items-center justify-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline"
               >
                 <span>View All 30+ Mounts</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -512,13 +514,13 @@ export default function ResourcesPage() {
         </div>
 
         {/* --- PRO PRODUCTION CTA BANNER --- */}
-        <div className="bg-gradient-to-tr from-slate-950 via-[#070e20] to-[#1e3a8a] text-white rounded-3xl p-8 sm:p-12 border border-blue-900/40 shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div className="bg-gradient-to-tr from-slate-950 via-[#070e20] to-[#1e3a8a] text-white rounded-3xl p-6 sm:p-12 border border-blue-900/40 shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="space-y-3 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold">
               <Zap className="w-3.5 h-3.5 text-amber-400" />
               <span>Full Vector Production Engine</span>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-bold">
+            <h3 className="text-2xl sm:text-3xl font-bold !text-white">
               Experience the Full Vector Stamp Studio
             </h3>
             <p className="text-slate-300 text-sm sm:text-base max-w-xl">
@@ -526,16 +528,16 @@ export default function ResourcesPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 shrink-0 w-full sm:w-auto">
             <Link
               href="/templates"
-              className="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm backdrop-blur-md transition-all"
+              className="inline-flex items-center justify-center text-center whitespace-nowrap px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm backdrop-blur-md transition-all"
             >
               Browse 35+ Templates
             </Link>
             <Link
               href="/editor"
-              className="px-8 py-3.5 rounded-full bg-white hover:bg-blue-50 text-slate-950 font-bold text-sm shadow-[0_0_35px_rgba(59,130,246,0.4)] transition-all hover:scale-105"
+              className="inline-flex items-center justify-center text-center whitespace-nowrap px-8 py-3.5 rounded-full bg-white hover:bg-blue-50 text-slate-950 font-bold text-sm shadow-[0_0_35px_rgba(59,130,246,0.4)] transition-all hover:scale-105"
             >
               Launch Studio Free
             </Link>

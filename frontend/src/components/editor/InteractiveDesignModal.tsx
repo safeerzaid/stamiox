@@ -93,7 +93,7 @@ export const InteractiveDesignModal: React.FC<InteractiveDesignModalProps> = ({
     return generateInteractiveStamp({
       style: selectedStyle,
       shape: selectedShape,
-      preset: selectedPreset,
+      contentPreset: selectedPreset,
       companyName,
       address,
       personName,

@@ -25,8 +25,10 @@ import {
 import { getBlogPostBySlug, getRelatedBlogPosts, BLOG_POSTS } from '@/data/blogs';
 import { BlogIllustration } from '@/components/blog/BlogIllustration';
 import { BlogCard } from '@/components/blog/BlogCard';
+import { ManagedBlogPost, ManagedPost, recordBlogView, BLOG_API } from '@/components/blog/ManagedBlogPost';
 
-export default function BlogDetailPage() {
+/** a built-in article (bundled with the site) */
+function BuiltinArticle() {
   const params = useParams();
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
   const [copied, setCopied] = useState(false);
@@ -90,7 +92,7 @@ export default function BlogDetailPage() {
   const handleShareTwitter = () => {
     if (typeof window !== 'undefined') {
       const url = encodeURIComponent(window.location.href);
-      const text = encodeURIComponent(`Check out "${post.title}" on Stamiox:`);
+      const text = encodeURIComponent(`Check out "${post.title}" on StampDraw:`);
       window.open(`https://twitter.com/intent/tweet?url=${url}&text=${text}`, '_blank');
     }
   };
@@ -106,7 +108,7 @@ export default function BlogDetailPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* --- BREADCRUMB & BACK BAR --- */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+        <div className="site-container py-3.5 flex items-center justify-between">
           <nav className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 truncate">
             <Link href="/" className="hover:text-blue-600 transition-colors">
               Home
@@ -181,14 +183,14 @@ export default function BlogDetailPage() {
       </header>
 
       {/* --- HERO SVG ILLUSTRATION BANNER --- */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8">
-        <div className="rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-slate-950 aspect-[21/9] min-h-[260px] sm:min-h-[360px]">
+      <div className="site-container -mt-6 sm:-mt-8">
+        <div className="rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-slate-950 h-[240px] sm:h-[320px] lg:h-auto lg:aspect-[21/9]">
           <BlogIllustration slug={post.slug} className="w-full h-full" />
         </div>
       </div>
 
       {/* --- MAIN ARTICLE CONTENT LAYOUT --- */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="site-container py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* --- LEFT SIDEBAR: Table of Contents & Quick Actions --- */}
           <aside className="lg:col-span-4 order-2 lg:order-1">
@@ -259,13 +261,13 @@ export default function BlogDetailPage() {
                     {post.recommendedTemplate.name}
                   </h4>
                   <p className="text-xs text-blue-200/90 mb-4 leading-relaxed">
-                    Test these parameters directly on this preset in Stamiox Studio.
+                    Test these parameters directly on this preset in StampDraw Studio.
                   </p>
                   <Link
                     href={post.recommendedTemplate.link}
                     className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 px-4 rounded-xl bg-blue-500 hover:bg-blue-400 text-slate-950 font-bold text-xs transition-all shadow-md shadow-blue-500/25"
                   >
-                    <span>Open in Stamiox Editor</span>
+                    <span>Open in StampDraw Editor</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -452,6 +454,68 @@ export default function BlogDetailPage() {
             ))}
           </div>
         </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Posts published from the admin dashboard are served by the API; built-in articles render as
+ * before unless an admin hid them or replaced them with an edited copy.
+ */
+export default function BlogDetailPage() {
+  const params = useParams();
+  const slug = String(Array.isArray(params.slug) ? params.slug[0] : params.slug);
+  const builtin = getBlogPostBySlug(slug);
+  const [remote, setRemote] = useState<{ state: 'loading' | 'done' | 'error'; post?: ManagedPost; suppressed?: boolean }>({ state: 'loading' });
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`${BLOG_API}/blogs/${encodeURIComponent(slug)}`)
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!alive) return;
+        if (r.ok && d?.post) setRemote({ state: 'done', post: d.post });
+        else setRemote({ state: 'done', suppressed: !!d?.suppressed });
+      })
+      .catch(() => alive && setRemote({ state: 'error' }));
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+
+  const showManaged = !!remote.post;
+  const showBuiltin = !showManaged && !!builtin && !remote.suppressed;
+  useEffect(() => {
+    if (showManaged || (showBuiltin && remote.state !== 'loading')) recordBlogView(slug);
+  }, [showManaged, showBuiltin, remote.state, slug]);
+
+  if (showManaged) return <ManagedBlogPost post={remote.post!} />;
+  if (showBuiltin) return <BuiltinArticle />;
+  if (remote.state === 'loading') {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" aria-label="Loading article" />
+      </div>
+    );
+  }
+  // not found, or a built-in article an admin hid
+  return <NotFoundArticle />;
+}
+
+function NotFoundArticle() {
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center shadow-xl">
+        <div className="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-5">
+          <BookOpen className="w-8 h-8" />
+        </div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Article Not Found</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">The article you are looking for does not exist or may have been relocated.</p>
+        <Link href="/blogs" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-all">
+          <ArrowLeft className="w-4 h-4" />
+          Back to All Articles
+        </Link>
       </div>
     </div>
   );

@@ -88,28 +88,6 @@ export class ApiService {
     return this.request<{ success: boolean; user: any; subscription: any }>('/auth/me');
   }
 
-  // --- Subscriptions ---
-  static async getPlans() {
-    return this.request<{ success: boolean; plans: any[] }>('/subscriptions/plans');
-  }
-
-  static async getSubscriptionStatus() {
-    return this.request<{ success: boolean; subscription: any }>('/subscriptions/status');
-  }
-
-  static async upgradeSubscription(planId: string) {
-    return this.request<{ success: boolean; message: string; subscription: any }>('/subscriptions/upgrade', {
-      method: 'POST',
-      body: JSON.stringify({ planId }),
-    });
-  }
-
-  static async cancelSubscription() {
-    return this.request<{ success: boolean; message: string; subscription: any }>('/subscriptions/cancel', {
-      method: 'POST',
-    });
-  }
-
   // --- Templates ---
   static async getTemplates(params?: { category?: string; shape?: string; search?: string }) {
     const query = new URLSearchParams();

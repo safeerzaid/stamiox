@@ -29,7 +29,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
   categoryColor = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800',
   readTime = '5 min read',
   publishedAt = 'September 2026',
-  authorName = 'Stamiox Team',
+  authorName = 'StampDraw Team',
   badge,
 }) => {
   // Extract slug if not explicitly passed
@@ -51,20 +51,19 @@ export const BlogCard: React.FC<BlogCardProps> = ({
           </div>
         )}
 
-        {/* Category Pill Overlaid */}
-        <div className="absolute top-3.5 left-3.5 z-20">
-          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md border ${categoryColor}`}>
+        {/* Category pill (left) and badge (right) share one row; on narrow cards the badge moves to a second line instead of covering the pill */}
+        <div className="absolute top-3.5 inset-x-3.5 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+          {/* on top of the picture: one readable style for every category (white on dark glass) */}
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md border whitespace-nowrap bg-slate-950/70 border-white/20 text-white">
             {category}
           </span>
-        </div>
 
-        {badge && (
-          <div className="absolute top-3.5 right-3.5 z-20">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider uppercase bg-slate-900/80 text-white border border-white/10 backdrop-blur-md">
+          {badge && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider uppercase whitespace-nowrap bg-slate-900/80 text-white border border-white/10 backdrop-blur-md">
               {badge}
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </Link>
 
       {/* Article Body Content */}

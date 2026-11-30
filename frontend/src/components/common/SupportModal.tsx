@@ -15,7 +15,7 @@ interface SupportModalProps {
 
 const TYPES: { id: SupportType; label: string; placeholder: string }[] = [
   { id: 'REQUIREMENT', label: 'I need something', placeholder: 'Tell us what you need — a stamp size, a feature, a problem you hit…' },
-  { id: 'SUGGESTION', label: 'I have an idea', placeholder: 'Tell us your idea to make Stamiox better…' },
+  { id: 'SUGGESTION', label: 'I have an idea', placeholder: 'Tell us your idea to make StampDraw better…' },
 ];
 
 /** Help & support: one message box, sent to the team (or via WhatsApp). */
@@ -104,7 +104,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, def
   };
 
   const openWhatsApp = () => {
-    const msg = encodeURIComponent(`Hi Stamiox team,\n\n${text || (type === 'REQUIREMENT' ? 'I need help with…' : 'I have an idea…')}`);
+    const msg = encodeURIComponent(`Hi StampDraw team,\n\n${text || (type === 'REQUIREMENT' ? 'I need help with…' : 'I have an idea…')}`);
     window.open(`https://api.whatsapp.com/send?text=${msg}`, '_blank', 'noopener');
   };
 

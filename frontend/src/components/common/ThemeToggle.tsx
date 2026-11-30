@@ -30,7 +30,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '', size =
         aria-label={isDark ? 'Switch to Light mode' : 'Switch to Dark mode'}
         className={variant === 'ghost'
           ? `${btnSize} rounded-md flex items-center justify-center transition-colors cursor-pointer select-none shrink-0 text-slate-500 dark:text-amber-300 hover:text-slate-900 dark:hover:text-amber-200 hover:bg-slate-100 dark:hover:bg-slate-800 ${className}`
-          : `${btnSize} rounded-lg flex items-center justify-center border transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 active:scale-90 cursor-pointer select-none shrink-0 ${
+          : `${btnSize} rounded-full flex items-center justify-center border transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 active:scale-90 cursor-pointer select-none shrink-0 ${
           isDark
             ? 'bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-750 hover:border-slate-600 shadow-2xs'
             : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-2xs'

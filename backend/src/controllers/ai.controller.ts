@@ -1882,7 +1882,7 @@ OUTPUT (strict JSON, include only the fields that apply):
     }
 
     // General fallback
-    const finalCleanedName = sanitizeName(cleaned) || 'STAMIOX VECTOR STUDIO';
+    const finalCleanedName = sanitizeName(cleaned) || 'STAMPDRAW STUDIO';
     return {
       topText: finalCleanedName.toUpperCase(),
       centerText: explicitCenterWord ? explicitCenterWord.toUpperCase() : 'OFFICIAL SEAL',

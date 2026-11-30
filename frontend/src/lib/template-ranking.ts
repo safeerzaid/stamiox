@@ -27,13 +27,26 @@ export function designScore(t: StampTemplate): number {
   return score;
 }
 
-/** Featured first (in curated order), then by design score, blanks last. */
+/** When a template was added (templates without a date: never — they keep the normal order). */
+export const addedAt = (t: StampTemplate): string => String((t as any).addedAt || '');
+
+/** Newly added templates (with an added date): always listed first, newest first. */
+export function newestFirst<T extends StampTemplate>(list: T[]): T[] {
+  return [
+    ...list.filter((t) => addedAt(t)).sort((a, b) => addedAt(b).localeCompare(addedAt(a))),
+    ...list.filter((t) => !addedAt(t)),
+  ];
+}
+
+/** Newly added first, then featured (in curated order), then by design score, blanks last. */
 export function rankTemplates<T extends StampTemplate>(list: T[]): T[] {
   const featuredRank = (id: string) => {
     const i = FEATURED_TEMPLATE_IDS.indexOf(id);
     return i === -1 ? Infinity : i;
   };
   return [...list].sort((a, b) => {
+    const na = addedAt(a), nb = addedAt(b);
+    if (na || nb) return nb.localeCompare(na); // new ones on top, newest first
     const fa = featuredRank(a.id);
     const fb = featuredRank(b.id);
     if (fa !== fb) return fa - fb;
