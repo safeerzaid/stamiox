@@ -1,0 +1,92 @@
+// Authentication tables (Better Auth) — PostgreSQL.
+// Kept apart from ../schema.prisma (an older, unused schema): only these tables are migrated,
+// and they get their own generated client in src/generated/auth-prisma.
+// Field names and types follow Better Auth's own table definitions (better-auth/db getAuthTables)
+// for: email + password, the username plugin, a `mobile` field and database rate limits.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../src/generated/auth-prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id
+  name            String
+  email           String    @unique
+  emailVerified   Boolean   @default(false)
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
+  // username plugin (login by username)
+  username        String?   @unique
+  displayUsername String?
+  // login by mobile number (international form, e.g. +919876543210)
+  mobile          String?   @unique
+  sessions        Session[]
+  accounts        Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  // password hash: Argon2id (old accounts may still hold bcrypt until their next login)
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// shared rate-limit counters (not in memory), so limits hold across restarts and server instances
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}

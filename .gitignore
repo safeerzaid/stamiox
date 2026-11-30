@@ -60,3 +60,6 @@ backups/
 backend/data-store-test/
 frontend/test-results/
 frontend/playwright-report/
+
+# generated Prisma client for the auth tables (rebuilt by: npm run prisma:auth:generate)
+backend/src/generated/

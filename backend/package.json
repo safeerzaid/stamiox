@@ -8,7 +8,10 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:auth:generate": "prisma generate --schema prisma/auth/schema.prisma",
+    "prisma:auth:deploy": "prisma migrate deploy --schema prisma/auth/schema.prisma",
+    "prisma:auth:deploy:test": "node scripts/with-test-db.js prisma migrate deploy --schema prisma/auth/schema.prisma"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
