@@ -50,3 +50,13 @@ backend/data-store/
 
 # local archives
 *.zip
+
+# auth work: every env file variant (only the .example files are committed),
+# locally captured emails (dev/test), local backups, test artefacts
+**/.env.*
+!**/.env.example
+backend/.mail-outbox/
+backups/
+backend/data-store-test/
+frontend/test-results/
+frontend/playwright-report/
