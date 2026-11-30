@@ -84,6 +84,9 @@ export default function InteractivePage() {
   }, [selectedStyle, selectedShape, selectedPreset, companyName, address, personName, designation, phone, selectedInk]);
 
   // Generate SVG string for live rendering
+  // changes whenever a choice changes: the preview briefly highlights so you see what changed
+  const changeKey = `${selectedStyle}-${selectedShape}-${selectedPreset}-${selectedInk}`;
+
   const liveSvg = useMemo(() => {
     return generateStampSvg({
       widthMm: activeStamp.widthMm,
@@ -143,7 +146,7 @@ export default function InteractivePage() {
         </div>
 
         {/* Main Interactive Card */}
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden p-4 min-[400px]:p-6 sm:p-8 space-y-6">
+        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-clip p-4 min-[400px]:p-6 sm:p-8 space-y-6">
           {/* Header */}
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="min-w-0">
@@ -151,7 +154,7 @@ export default function InteractivePage() {
                 Interactive Stamp Studio
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Pick your style, shape & layout — instant real-time vector preview
+                Choose a style, shape and layout. Your stamp changes as you choose.
               </p>
             </div>
 
@@ -168,16 +171,37 @@ export default function InteractivePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
             {/* Left Controls Column (7 Cols) */}
             <div className="lg:col-span-7 space-y-5">
-              {/* 1. Design Style */}
-              <div data-tour="ia-style" className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Design Style
-                  </h2>
-                  <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 capitalize">
-                    {selectedStyle} selected
+              {/* Phones / tablets: your stamp stays in view at the top while you choose (desktop has it on the right) */}
+              <div data-tour="ia-preview" className="lg:hidden sticky top-[76px] z-20 -mx-1 px-1 pt-1 pb-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Your stamp
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    {activeStamp.widthMm} × {activeStamp.heightMm} mm
                   </span>
                 </div>
+                <div className="h-36 rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-b from-slate-50/70 to-slate-100/40 dark:from-slate-900 dark:to-slate-950 flex items-center justify-center p-3 relative overflow-hidden shadow-inner">
+                  <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] opacity-40 dark:opacity-15 pointer-events-none" />
+                  <div
+                    key={changeKey}
+                    className={`ia-pop w-full h-full flex items-center justify-center drop-shadow-md ${
+                      activeStamp.shape === 'RECTANGULAR'
+                        ? '[&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-[92%] [&>svg]:max-h-[86%]'
+                        : '[&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-[86%] [&>svg]:max-h-[86%]'
+                    } [&>svg]:mx-auto [&>svg]:my-auto z-10`}
+                    suppressHydrationWarning // element ids in the preview are random per render — same picture
+                    dangerouslySetInnerHTML={{ __html: liveSvg }}
+                  />
+                </div>
+              </div>
+
+              {/* 1. Design Style */}
+              <div data-tour="ia-style" className="space-y-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  1. Style
+                </h2>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   {DESIGN_STYLES.map((st) => {
@@ -215,7 +239,7 @@ export default function InteractivePage() {
               {/* 2. Shape Selector (Segmented Pills) */}
               <div data-tour="ia-shape" className="space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Stamp Shape
+                  2. Shape
                 </h2>
                 {/* narrowest phones / large text: one per row (icon beside the word); otherwise three tabs */}
                 <div className="grid grid-cols-1 min-[340px]:grid-cols-3 gap-2">
@@ -245,7 +269,7 @@ export default function InteractivePage() {
               {/* 3. Layout Preset (Grid Pills) */}
               <div className="space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Layout Preset
+                  3. Layout
                 </h2>
                 <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2">
                   {CONTENT_PRESETS.map((pr) => {
@@ -275,7 +299,7 @@ export default function InteractivePage() {
               <div className="p-3 sm:p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-850/80 border border-slate-200/80 dark:border-slate-800 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Content Details
+                    4. Text &amp; ink colour
                   </span>
                   {/* Inline Ink Swatches (wrap onto their own line on narrow screens) */}
                   <div data-tour="ia-ink" className="w-full sm:w-auto flex items-center gap-1">
@@ -383,7 +407,7 @@ export default function InteractivePage() {
 
             {/* Right Column: Live Vector Preview & Catchy Action (5 Cols) */}
             <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-              <div data-tour="ia-preview" className="space-y-3">
+              <div data-tour="ia-preview" className="hidden lg:block space-y-3 lg:sticky lg:top-24">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -400,7 +424,8 @@ export default function InteractivePage() {
                   <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] opacity-40 dark:opacity-15 pointer-events-none" />
 
                   <div
-                    className={`w-full h-full flex items-center justify-center drop-shadow-md transition-transform duration-200 group-hover:scale-105 ${
+                    key={changeKey}
+                    className={`ia-pop w-full h-full flex items-center justify-center drop-shadow-md transition-transform duration-200 group-hover:scale-105 ${
                       activeStamp.shape === 'RECTANGULAR'
                         ? '[&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-[92%] [&>svg]:max-h-[82%]'
                         : '[&>svg]:w-auto [&>svg]:h-auto [&>svg]:max-w-[82%] [&>svg]:max-h-[82%]'

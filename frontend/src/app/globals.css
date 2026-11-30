@@ -1147,3 +1147,7 @@ html.dark[data-area='site'] .text-emerald-600 { color: #34d399; }
 /* phone menu backdrop fades in with the menu */
 .menu-backdrop { animation: scrim-in 220ms ease both; }
 @media (prefers-reduced-motion: reduce) { .menu-backdrop { animation: none; } }
+/* Interactive Stamp Studio: the preview pops briefly after each change, so you see what changed */
+@keyframes ia-pop { 0% { transform: scale(0.94); opacity: 0.35; filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0)); } 55% { transform: scale(1.03); opacity: 1; filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.55)); } 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0)); } }
+.ia-pop { animation: ia-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ia-pop { animation: none; } }
