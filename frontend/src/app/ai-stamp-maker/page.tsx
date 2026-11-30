@@ -1,5 +1,7 @@
 'use client';
 
+import { RequireLogin } from '../../components/common/RequireLogin';
+
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -31,7 +33,7 @@ const INK_SWATCHES = [
   { id: 'black', name: 'Carbon Black', hex: '#111827' },
 ];
 
-export default function AiStampMakerPage() {
+function AiStampMakerPage() {
   const router = useRouter();
 
   const [companyName, setCompanyName] = useState('TRIVANDRUM TRADERS CO.');
@@ -362,3 +364,12 @@ export default function AiStampMakerPage() {
   );
 }
 
+
+/** Design tool: guests log in first and come straight back here. */
+export default function AiStampMakerPageGate() {
+  return (
+    <RequireLogin label="Opening the AI Stamp Maker…">
+      <AiStampMakerPage />
+    </RequireLogin>
+  );
+}

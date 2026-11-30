@@ -248,16 +248,17 @@ export const EditorProvider: React.FC<{ children: React.ReactNode; isolated?: Is
   const [laserMirror, setLaserMirror] = useState<boolean>(false);
   const [distressEffect, setDistressEffect] = useState<boolean>(false);
 
-  // "Auto canvas shape": the background follows the border (Box → square, Ring → round).
-  // On by default; the user's choice is remembered in this browser.
+  // "Shape follows the border": dragging a border to the stamp edge resizes the stamp with it.
+  // OFF by default — only on when the user turns it on (remembered in this browser).
+  // Adding a shape never changes the stamp shape, whatever this is set to.
   const AUTO_SHAPE_KEY = 'stamiox_auto_canvas_shape';
-  const [autoCanvasShape, setAutoCanvasShapeState] = useState<boolean>(true);
+  const [autoCanvasShape, setAutoCanvasShapeState] = useState<boolean>(false);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(AUTO_SHAPE_KEY);
-      if (saved === 'false') setAutoCanvasShapeState(false);
+      if (saved === 'true') setAutoCanvasShapeState(true);
     } catch {
-      /* storage unavailable — keep default (on) */
+      /* storage unavailable — keep default (off) */
     }
   }, []);
   const setAutoCanvasShape = (on: boolean) => {

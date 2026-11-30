@@ -13,6 +13,8 @@ import { StampSeal } from '../../components/common/StampSeal';
 import { QuickCustomizerModal } from '../../components/templates/QuickCustomizerModal';
 import { TemplateFullscreenModal } from '../../components/templates/TemplateFullscreenModal';
 import { useEditor } from '../../context/EditorContext';
+import { useAuth } from '../../context/AuthContext';
+import { goToLogin } from '../../components/common/RequireLogin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   LayoutGrid,
@@ -179,13 +181,17 @@ function TemplatesContent() {
     });
   };
 
+  // Quick Edit and the Studio are design tools: guests log in first (and come back to this page)
+  const { user } = useAuth();
   const handleQuickCustomize = (template: StampTemplate) => {
+    if (!user) return goToLogin();
     trackTemplateUse(template.id, 'customize');
     setActiveTemplate(template);
     setIsQuickCustomizerOpen(true);
   };
 
   const handleOpenInStudio = (template: StampTemplate) => {
+    if (!user) return goToLogin();
     trackTemplateUse(template.id, 'open');
     // the preview zooms out of its card, then the editor opens
     playOpenTransition({

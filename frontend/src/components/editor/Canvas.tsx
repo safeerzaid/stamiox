@@ -88,7 +88,6 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     switchCanvasShape,
     shapeNotice,
     clearShapeNotice,
-    autoCanvasShape,
     inkColor,
     elements: ctxElements,
     setElements,
@@ -1208,18 +1207,34 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     setElements(res.elements as any);
   };
 
-  const handleAddRing = () => {
-    // A round border on a square/rect stamp makes the stamp round (its frame becomes the ring)
-    if (autoCanvasShape && (shape === 'SQUARE' || shape === 'RECTANGULAR')) {
-      switchCanvasShape('ROUND', { ensureBorder: true });
-      return;
+  // ── Adding shapes ─────────────────────────────────────────────────────────────
+  // The add buttons always ADD a new item; they never change the stamp's shape or size.
+  // With a shape selected (circle, oval, box or zigzag ring) the new one goes INSIDE it,
+  // centred and sized to fit; otherwise it goes inside the stamp. The new item is selected,
+  // so clicking again nests the next shape inside it.
+  const addArea = () => {
+    const el: any = selectedIds.length <= 1 ? selectedElement : null;
+    if (el && el.visible !== false) {
+      if (el.type === 'ring') return { cx: el.cx, cy: el.cy, hw: el.radius, hh: el.radius, round: true, inside: true };
+      if (el.type === 'serrated-ring') return { cx: el.cx, cy: el.cy, hw: el.innerRadius, hh: el.innerRadius, round: true, inside: true };
+      if (el.type === 'oval') return { cx: el.cx, cy: el.cy, hw: el.rx, hh: el.ry, round: true, inside: true };
+      if (el.type === 'rect') return { cx: el.x + el.width / 2, cy: el.y + el.height / 2, hw: el.width / 2, hh: el.height / 2, round: false, inside: true };
     }
+    return { cx: widthMm / 2, cy: heightMm / 2, hw: widthMm / 2, hh: heightMm / 2, round: shape === 'ROUND' || shape === 'OVAL', inside: false };
+  };
+  const r2 = (n: number) => Number(n.toFixed(2));
+  // thinner line for small shapes so a nested shape never looks heavier than its frame
+  const lineFor = (half: number, base: number) => r2(Math.max(0.3, Math.min(base, half * 0.06)));
+
+  const handleAddRing = () => {
+    const a = addArea();
+    const radius = r2(Math.min(a.hw, a.hh) * (a.inside ? 0.82 : 0.92));
     addElement({
       type: 'ring',
-      cx: widthMm / 2,
-      cy: heightMm / 2,
-      radius: Math.min(widthMm, heightMm) * 0.46,
-      strokeWidth: 0.8,
+      cx: r2(a.cx),
+      cy: r2(a.cy),
+      radius,
+      strokeWidth: lineFor(radius, 0.8),
       strokeType: 'solid',
     });
   };
@@ -1237,20 +1252,19 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   };
 
   const handleAddRect = () => {
-    // A box border on a round/oval stamp makes the stamp square (its ring becomes the frame)
-    if (autoCanvasShape && (shape === 'ROUND' || shape === 'OVAL')) {
-      switchCanvasShape('SQUARE', { ensureBorder: true });
-      return;
-    }
+    const a = addArea();
+    // inside a round / oval area the box must fit within the curve (corners inside), else fill it
+    const k = a.round ? 0.92 / Math.SQRT2 : a.inside ? 0.82 : 0.84;
+    const hw = a.hw * k, hh = a.hh * k;
     addElement({
       type: 'rect',
-      x: widthMm * 0.08,
-      y: heightMm * 0.08,
-      width: widthMm * 0.84,
-      height: heightMm * 0.84,
-      strokeWidth: 0.8,
-      rx: 2,
-      ry: 2,
+      x: r2(a.cx - hw),
+      y: r2(a.cy - hh),
+      width: r2(hw * 2),
+      height: r2(hh * 2),
+      strokeWidth: lineFor(Math.min(hw, hh), 0.8),
+      rx: r2(Math.min(2, Math.min(hw, hh) * 0.12)),
+      ry: r2(Math.min(2, Math.min(hw, hh) * 0.12)),
     });
   };
 
@@ -1518,38 +1532,40 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
 
   // Rectangle frame: on a non-rectangular stamp (with Auto canvas shape on) the canvas becomes a rectangle
   const handleAddRectangle = () => {
-    if (autoCanvasShape && shape !== 'RECTANGULAR') {
-      switchCanvasShape('RECTANGULAR', { ensureBorder: true });
-      return;
+    const a = addArea();
+    // a frame wider than tall (2 : 1); inside a round / oval area its corners stay within the curve
+    let hw = a.round ? Math.min(a.hw, a.hh * 2) * 0.82 : a.hw * (a.inside ? 0.82 : 0.7);
+    let hh = Math.min(hw / 2, a.hh * (a.round ? 0.41 : 0.6));
+    if (a.round) {
+      const fit = 0.92 / Math.hypot(hw / a.hw, hh / a.hh); // keep the corner inside the ellipse
+      if (fit < 1) { hw *= fit; hh *= fit; }
     }
-    // inner rectangle frame, wider than tall
-    const w = +(widthMm * 0.7).toFixed(2);
-    const h = +(Math.min(heightMm * 0.6, w / 2)).toFixed(2);
     addElement({
       type: 'rect',
-      x: +((widthMm - w) / 2).toFixed(2),
-      y: +((heightMm - h) / 2).toFixed(2),
-      width: w,
-      height: h,
-      strokeWidth: 0.6,
+      x: r2(a.cx - hw),
+      y: r2(a.cy - hh),
+      width: r2(hw * 2),
+      height: r2(hh * 2),
+      strokeWidth: lineFor(hh, 0.6),
       rx: 1,
       ry: 1,
     } as any);
   };
 
   const handleAddOval = () => {
-    // An oval on a round / square / rect stamp makes the stamp oval (its border becomes the oval)
-    if (autoCanvasShape && shape !== 'OVAL') {
-      switchCanvasShape('OVAL', { ensureBorder: true });
-      return;
-    }
+    const a = addArea();
+    // an oval is wider than tall; inside an oval / box it follows that area's proportions
+    const squareArea = Math.abs(a.hw - a.hh) < 0.01;
+    const k = a.inside ? 0.82 : 0.6;
+    const rx = a.hw * k;
+    const ry = squareArea ? rx * 0.62 : a.hh * k;
     addElement({
       type: 'oval',
-      cx: widthMm / 2,
-      cy: heightMm / 2,
-      rx: +(widthMm * 0.3).toFixed(2),
-      ry: +(heightMm * 0.2).toFixed(2),
-      strokeWidth: 0.6,
+      cx: r2(a.cx),
+      cy: r2(a.cy),
+      rx: r2(rx),
+      ry: r2(ry),
+      strokeWidth: lineFor(Math.min(rx, ry), 0.6),
     } as any);
   };
 
@@ -2895,7 +2911,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
 
                 {/* Stamp shape: the whole design (borders, inner rings, curved text) changes with it */}
-                <div role="radiogroup" aria-label="Stamp shape" className="flex items-center gap-0.5">
+                <div role="radiogroup" aria-label="Stamp shape" className="flex items-center gap-0.5 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-50/80 dark:bg-slate-800/50 pl-1.5 pr-0.5 py-0.5">
+                  <span aria-hidden className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 mr-0.5 whitespace-nowrap">Stamp shape</span>
                   {([
                     { s: 'ROUND', label: 'Round stamp', icon: <circle cx="8" cy="8" r="6" /> },
                     { s: 'OVAL', label: 'Oval stamp', icon: <ellipse cx="8" cy="8" rx="7" ry="4.6" /> },
@@ -3030,9 +3047,9 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               { key: 'bottom', label: 'Curved bottom', tip: 'Add text that curves along the bottom', onClick: handleAddBottomArc, icon: <ArcIcon down /> },
               { key: 'text', label: 'Text', tip: 'Add a line of text', shortcut: 'T', onClick: handleAddStraightText, icon: <Type className="w-4 h-4" /> },
               { key: 'sep1' },
-              { key: 'ring', label: 'Circle', tip: 'Add a circle border', onClick: handleAddRing, icon: <Circle className="w-4 h-4" /> },
-              { key: 'box', label: 'Square', tip: 'Add a square border', shortcut: 'R', onClick: handleAddRect, icon: <Square className="w-4 h-4" /> },
-              { key: 'oval', label: 'Oval', tip: 'Add an oval border', onClick: handleAddOval, icon: <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="8" cy="8" rx="6.5" ry="4.2" /></svg> },
+              { key: 'ring', label: 'Circle', tip: 'Add a circle (inside the selected shape, if one is selected)', onClick: handleAddRing, icon: <Circle className="w-4 h-4" /> },
+              { key: 'box', label: 'Square', tip: 'Add a square (inside the selected shape, if one is selected)', shortcut: 'R', onClick: handleAddRect, icon: <Square className="w-4 h-4" /> },
+              { key: 'oval', label: 'Oval', tip: 'Add an oval (inside the selected shape, if one is selected)', onClick: handleAddOval, icon: <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="8" cy="8" rx="6.5" ry="4.2" /></svg> },
               { key: 'logo', label: 'Logo', tip: 'Add your logo or a picture from your computer', onClick: () => logoInputRef.current?.click(), icon: <ImagePlus className="w-4 h-4" /> },
             ] as any[];
             return (
@@ -3168,7 +3185,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           <div className="overflow-hidden">
             <div className="grid grid-cols-5 gap-1">
               {([
-                { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle border', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
+                { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle (inside the selected shape, if one is selected)', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
                 { key: 'clipart', label: 'Symbols', tip: 'Add a symbol: stars, ticks and small pictures', onClick: onOpenClipartModal, icon: <Star className="w-4 h-4" /> },
                 { key: 'line', label: 'Line', tip: 'Add a straight line', onClick: handleAddLine, icon: <Minus className="w-4 h-4" /> },
                 { key: 'qr', label: 'QR code', tip: 'Add a QR code picture from your computer', onClick: () => qrInputRef.current?.click(), icon: <QrCode className="w-4 h-4" /> },

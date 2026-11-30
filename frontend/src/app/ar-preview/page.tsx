@@ -1,5 +1,7 @@
 'use client';
 
+import { RequireLogin } from '../../components/common/RequireLogin';
+
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -24,7 +26,7 @@ const INK_COLORS = [
   { id: 'violet', name: 'Violet', hex: '#6b21a8' },
 ];
 
-export default function MobileARPreviewPage() {
+function MobileARPreviewPage() {
   const [stampData, setStampData] = useState<{
     title: string;
     widthMm: number;
@@ -598,5 +600,14 @@ export default function MobileARPreviewPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Design tool: guests log in first and come straight back here. */
+export default function MobileARPreviewPageGate() {
+  return (
+    <RequireLogin label="Opening the camera preview…">
+      <MobileARPreviewPage />
+    </RequireLogin>
   );
 }

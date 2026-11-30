@@ -1,5 +1,7 @@
 'use client';
 
+import { RequireLogin } from '../../components/common/RequireLogin';
+
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -52,7 +54,7 @@ const INK_SWATCHES = [
   { id: 'black', name: 'Carbon Black', hex: '#111827' },
 ];
 
-export default function InteractivePage() {
+function InteractivePage() {
   const router = useRouter();
 
   // Selection states
@@ -473,5 +475,14 @@ export default function InteractivePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Design tool: guests log in first and come straight back here. */
+export default function InteractivePageGate() {
+  return (
+    <RequireLogin label="Opening the Interactive Stamp Studio…">
+      <InteractivePage />
+    </RequireLogin>
   );
 }

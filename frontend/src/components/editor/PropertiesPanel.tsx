@@ -1956,7 +1956,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             <Orbit className="w-4 h-4 text-slate-400 dark:text-slate-400 shrink-0" />
             <span className="flex flex-col min-w-0 leading-tight">
               <span className="text-[12px] text-slate-700 dark:text-slate-200">Shape follows the border</span>
-              <span className="text-[11px] text-slate-400 dark:text-slate-400 truncate">Changes when you add a border</span>
+              <span className="text-[11px] text-slate-400 dark:text-slate-400 truncate">Stamp resizes when you drag a border to its edge</span>
             </span>
             <input type="checkbox" checked={autoCanvasShape} onChange={(e) => setAutoCanvasShape(e.target.checked)} className="sr-only" />
             <span aria-hidden className={`ml-auto relative w-7 h-4 rounded-full shrink-0 transition-colors ${autoCanvasShape ? 'bg-[#0d99ff]' : 'bg-slate-200 dark:bg-slate-700'}`}>
