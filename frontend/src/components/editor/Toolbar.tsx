@@ -519,7 +519,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               {isMoreOpen && (
                 <div
                   role="menu"
-                  className="fx-menu absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-12px)] max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-xl p-2 z-50 text-slate-700 dark:text-slate-200 space-y-2"
+                  className="fx-menu absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-12px)] max-h-[calc(100vh-72px)] supports-[height:100dvh]:max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-xl p-2 z-50 text-slate-700 dark:text-slate-200 space-y-2"
                 >
                   {/* phones: Save + its options */}
                   <div className="md:hidden">

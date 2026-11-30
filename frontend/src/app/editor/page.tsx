@@ -33,8 +33,10 @@ function EditorPage() {
       setIsLeftSidebarOpen(false);
       setIsRightSidebarOpen(false);
     }
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    // older Safari (iOS 13 and earlier) only has addListener
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+    else mq.addListener(sync);
+    return () => (mq.removeEventListener ? mq.removeEventListener('change', sync) : mq.removeListener(sync));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -122,7 +124,7 @@ function EditorPage() {
   }, [loadAiGeneratedStamp]);
 
   return (
-    <div className="relative flex flex-row h-[100dvh] w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="relative flex flex-row h-screen supports-[height:100dvh]:h-[100dvh] w-full overflow-hidden bg-[#f5f5f5] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 transition-colors">
       {/* 1. Left: Full-Height Figma Rail & Layers / Pages Panel (Only in Single Stamp mode) */}
       <div data-left-panel className={`max-xl:absolute max-xl:inset-y-0 max-xl:left-0 max-xl:z-50 max-xl:shadow-2xl ${viewRestored ? 'transition-all duration-300' : ''} ${viewRestored && activeView === 'SINGLE' && !isTransitioning && isLeftSidebarOpen ? 'w-auto opacity-100 translate-x-0' : 'w-0 opacity-0 -translate-x-10 overflow-hidden'}`}>
         <LayersPanel />

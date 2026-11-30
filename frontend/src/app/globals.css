@@ -1144,3 +1144,6 @@ html.dark[data-area='site'] .text-emerald-600 { color: #34d399; }
   .hit44 { position: relative; }
   .hit44::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 }
+/* phone menu backdrop fades in with the menu */
+.menu-backdrop { animation: scrim-in 220ms ease both; }
+@media (prefers-reduced-motion: reduce) { .menu-backdrop { animation: none; } }

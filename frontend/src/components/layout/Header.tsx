@@ -143,12 +143,21 @@ export const Header: React.FC = () => {
   useEffect(() => {
     if (!isMobileMenuOpen) return;
     const root = document.documentElement;
+    // (only the root: hiding the body's overflow too would break the sticky header)
     const prev = root.style.overflow;
     root.style.overflow = 'hidden';
+    // touch screens ignore overflow: hidden for finger scrolling — block drags outside the menu
+    const onTouchMove = (e: TouchEvent) => {
+      const nav = document.getElementById('site-mobile-menu');
+      if (nav && nav.contains(e.target as Node)) return;
+      e.preventDefault();
+    };
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
     const onResize = () => { if (window.innerWidth >= 1340) setIsMobileMenuOpen(false); };
     window.addEventListener('resize', onResize);
     return () => {
       root.style.overflow = prev;
+      document.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', onResize);
     };
   }, [isMobileMenuOpen]);
@@ -206,6 +215,7 @@ export const Header: React.FC = () => {
   }
 
   return (
+    <>
     <header
       ref={headerRef}
       className="site-header sticky top-0 z-50 w-full bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 transition-all duration-300 shadow-xs text-slate-900 dark:text-slate-100"
@@ -313,7 +323,7 @@ export const Header: React.FC = () => {
             <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
             <Link
               href="/editor"
-              className="inline-flex items-center gap-1.5 h-10 !min-h-[40px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] whitespace-nowrap font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
+              className="inline-flex items-center gap-1.5 h-9 !min-h-[36px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] whitespace-nowrap font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
             >
               <Plus className="hidden sm:block w-4 h-4" strokeWidth={2.4} aria-hidden />
               Start Designing
@@ -409,7 +419,7 @@ export const Header: React.FC = () => {
               </Link>
               <Link
                 href="/editor"
-                className="inline-flex items-center h-10 !min-h-[40px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] font-semibold whitespace-nowrap transition-colors shadow-sm hover:shadow"
+                className="inline-flex items-center h-9 !min-h-[36px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] font-semibold whitespace-nowrap transition-colors shadow-sm hover:shadow"
               >
                 Start Designing
               </Link>
@@ -553,23 +563,8 @@ export const Header: React.FC = () => {
 
       {/* Menu panel (below 1240px): same links as the desktop menu, dropdowns as expandable sections */}
       {isMobileMenuOpen && (
-        <nav id="site-mobile-menu" aria-label="Main" className="mobile-menu-in overscroll-contain min-[1340px]:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 py-3 text-[18px] max-h-[calc(100svh-72px)] overflow-y-auto">
+        <nav id="site-mobile-menu" aria-label="Main" className="mobile-menu-in overscroll-contain absolute inset-x-0 top-full min-[1340px]:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 py-3 text-[18px] max-h-[calc(100svh-72px)] overflow-y-auto">
           <ul className="mobile-menu-items max-w-3xl mx-auto divide-y divide-slate-100 dark:divide-slate-800">
-            {/* on the narrowest phones Help lives here (no room for it in the header row) */}
-            <li className="min-[420px]:hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  replayTour();
-                }}
-                aria-label="Help: show the guide for this page"
-                className="flex items-center justify-between w-full min-h-[56px] text-left font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300 cursor-pointer"
-              >
-                Help
-                <HelpCircle className="w-5 h-5 text-[#1a47b0] dark:text-blue-300 shrink-0" aria-hidden />
-              </button>
-            </li>
             <li>
               <Link href="/interactive" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
                 Interactive
@@ -659,13 +654,37 @@ export const Header: React.FC = () => {
                 Sign In
               </Link>
             )}
-            <div className="flex items-center justify-between min-h-[52px]">
-              <span className="font-semibold text-slate-900 dark:text-white">Dark mode</span>
-              <ThemeToggle size="sm" className="relative before:absolute before:-inset-2 before:content-['']" />
+            {/* Help + dark mode: icons only */}
+            <div className="flex items-center justify-end min-h-[52px]">
+              <div className="flex items-center gap-2">
+                {/* Help: icon only, next to the theme switch */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    replayTour();
+                  }}
+                  aria-label="Help: show the guide for this page"
+                  title="Help: show the guide for this page"
+                  className="w-8 h-8 rounded-full flex items-center justify-center border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#1a47b0] dark:text-blue-300 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4" aria-hidden />
+                </button>
+                <ThemeToggle size="sm" className="relative before:absolute before:-inset-2 before:content-['']" />
+              </div>
             </div>
           </div>
         </nav>
       )}
     </header>
+    {/* behind the open phone menu: the page is dimmed and blurred; tapping it closes the menu */}
+    {isMobileMenuOpen && (
+      <div
+        aria-hidden
+        onClick={() => setIsMobileMenuOpen(false)}
+        className="menu-backdrop fixed inset-0 z-40 min-[1340px]:hidden bg-slate-900/30 backdrop-blur-sm touch-none"
+      />
+    )}
+    </>
   );
 };

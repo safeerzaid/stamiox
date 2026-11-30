@@ -823,7 +823,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
       }}
       // desktop: beside the canvas · compact (768-1279px): 320px drawer sliding over the canvas ·
       // mobile (< 768px): bottom sheet, at most 70% of the screen tall, scrolling inside
-      className={`relative max-xl:absolute max-xl:right-0 max-xl:inset-y-0 max-xl:z-50 max-xl:shadow-2xl max-xl:!w-[320px] max-md:!w-full max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-[70dvh] max-md:rounded-t-2xl max-md:overflow-hidden max-md:border-l-0 max-md:border-t ${!isRightSidebarOpen ? 'max-xl:translate-x-full max-md:translate-x-0 max-md:translate-y-[105%]' : ''} max-w-full bg-white dark:bg-slate-900 text-[#333] dark:text-slate-200 border-l border-[#e5e5e5] dark:border-slate-800 flex flex-col select-none text-xs shadow-xs z-30 shrink-0 h-full overflow-hidden transition-colors ${
+      className={`relative max-xl:absolute max-xl:right-0 max-xl:inset-y-0 max-xl:z-50 max-xl:shadow-2xl max-xl:!w-[320px] max-md:!w-full max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:h-[70vh] max-md:supports-[height:100dvh]:h-[70dvh] max-md:rounded-t-2xl max-md:overflow-hidden max-md:border-l-0 max-md:border-t ${!isRightSidebarOpen ? 'max-xl:translate-x-full max-md:translate-x-0 max-md:translate-y-[105%]' : ''} max-w-full bg-white dark:bg-slate-900 text-[#333] dark:text-slate-200 border-l border-[#e5e5e5] dark:border-slate-800 flex flex-col select-none text-xs shadow-xs z-30 shrink-0 h-full overflow-hidden transition-colors ${
         isResizing ? 'transition-none select-none pointer-events-auto' : 'transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]'
       } ${!isRightSidebarOpen ? 'border-l-0 pointer-events-none' : ''}`}
     >

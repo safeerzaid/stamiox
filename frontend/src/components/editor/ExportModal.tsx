@@ -341,7 +341,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Download stamp"
-        className="fx-menu relative w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-slate-200/90 dark:ring-slate-800 p-5 text-slate-800 dark:text-slate-100 flex flex-col"
+        className="fx-menu relative w-full max-w-sm max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl ring-1 ring-slate-200/90 dark:ring-slate-800 p-5 text-slate-800 dark:text-slate-100 flex flex-col"
       >
         {/* Header (stays at the top while the popup scrolls on short screens) */}
         <div className="sticky -top-5 z-10 -mx-5 -mt-5 px-5 pt-5 pb-2 bg-white dark:bg-slate-900 flex items-start justify-between mb-1.5">

@@ -1266,8 +1266,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsMobile(mq.matches);
     sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    // older Safari (iOS 13 and earlier) only has addListener
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+    else mq.addListener(sync);
+    return () => (mq.removeEventListener ? mq.removeEventListener('change', sync) : mq.removeListener(sync));
   }, []);
 
   // Scrollable tool rows: a soft fade on the side(s) where there is more to scroll
@@ -1331,15 +1333,15 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     window.addEventListener('orientationchange', later);
     window.addEventListener('stampdraw:fit', onFit);
     // the bars change height (labels shown / hidden, a selection bar appears)
-    const ro = new ResizeObserver(later);
-    if (quickBarRef.current) ro.observe(quickBarRef.current);
-    if (dockBoxRef.current) ro.observe(dockBoxRef.current);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
+    if (ro && quickBarRef.current) ro.observe(quickBarRef.current);
+    if (ro && dockBoxRef.current) ro.observe(dockBoxRef.current);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener('resize', later);
       window.removeEventListener('orientationchange', later);
       window.removeEventListener('stampdraw:fit', onFit);
-      ro.disconnect();
+      ro?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewRestored, widthMm, heightMm]);
@@ -1369,6 +1371,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       setDockCompact(dockFullWidthRef.current > available || window.innerHeight < 500);
     };
     check();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check);
+      return () => window.removeEventListener('resize', check);
+    }
     const ro = new ResizeObserver(check);
     ro.observe(area);
     return () => ro.disconnect();
