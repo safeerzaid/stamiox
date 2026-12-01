@@ -353,6 +353,15 @@ export const AiStudioCopilot: React.FC = () => {
       });
 
       if (!res.ok) {
+        // the daily AI limit is reached: say so (no offline stand-in design)
+        if (res.status === 429) {
+          const body = await res.json().catch(() => null);
+          if (body?.code === 'AI_LIMIT') {
+            const limitErr: any = new Error(body.message);
+            limitErr.aiLimit = true;
+            throw limitErr;
+          }
+        }
         throw new Error(`AI generation returned status ${res.status}`);
       }
 
@@ -500,6 +509,13 @@ export const AiStudioCopilot: React.FC = () => {
       // "save" / "export" asked in the chat → do it (after any edit from this same message is on the canvas)
       if (data.doSave || data.doExport) runRequestedActions(aiMsgId, !!data.doSave, data.doExport);
     } catch (err: any) {
+      if (err?.aiLimit) {
+        setMessages((prev) => [
+          ...prev,
+          { id: 'ai-' + Date.now(), role: 'assistant', text: err.message, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } as any,
+        ]);
+        return;
+      }
       console.warn('AI Network/Engine Warning, executing smart offline fallback:', err);
       // Smart offline fallback
       const lower = textToRun.toLowerCase();

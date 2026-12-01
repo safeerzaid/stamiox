@@ -322,6 +322,7 @@ export function UserInsights({ userId }: { userId: string }) {
                   <p className="text-xl font-bold">{ai.data.totals.dailyLimit ?? 'Default'}</p>
                 </div>
               </div>
+              <AiLimitControl userId={userId} current={ai.data.totals.dailyLimit} />
               {!ai.data.items.length ? (
                 <EmptyState title="No AI requests yet" />
               ) : (
@@ -366,6 +367,41 @@ export function UserInsights({ userId }: { userId: string }) {
           ))}
       </div>
     </Card>
+  );
+}
+
+/** this account's own AI limit (empty = the platform limit) — super admin, audited */
+function AiLimitControl({ userId, current }: { userId: string; current: number | null }) {
+  const { can } = useAdmin();
+  const toast = useToast();
+  const [value, setValue] = useState(current === null ? '' : String(current));
+  const [busy, setBusy] = useState(false);
+  if (!can('limits.manage')) return null;
+  const save = async (v: string) => {
+    setBusy(true);
+    try {
+      await adminFetch(`/users/${userId}/ai-limit`, { method: 'PATCH', json: { aiDailyLimit: v === '' ? null : Number(v) } });
+      setValue(v);
+      toast(v === '' ? 'This account now uses the platform AI limit' : `AI limit set to ${v} per day`);
+    } catch (e: any) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-end gap-2 text-sm">
+      <label className="flex flex-col gap-1">
+        <span className="text-adm-muted">AI requests per day for this account</span>
+        <input type="number" min={0} max={10000} value={value} placeholder="Platform default" onChange={(e) => setValue(e.target.value)} className="h-10 w-44 rounded-xl border border-adm-line px-3" />
+      </label>
+      <Button size="sm" loading={busy} onClick={() => save(value)}>
+        Save
+      </Button>
+      <Button size="sm" variant="secondary" disabled={busy || value === ''} onClick={() => save('')}>
+        Use platform limit
+      </Button>
+    </div>
   );
 }
 

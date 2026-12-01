@@ -198,6 +198,8 @@ export interface PlatformSettings {
     exportLimit: number;
     /** how the export allowance renews */
     exportPeriod: ExportPeriod;
+    /** AI design requests per account per day (accounts can have their own number) */
+    aiDailyLimit: number;
   };
 }
 
@@ -230,6 +232,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
     defaultBlogAuthor: 'StampDraw Team',
     exportLimit: 3,
     exportPeriod: 'total',
+    aiDailyLimit: 20,
   },
 };
 

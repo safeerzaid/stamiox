@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { aiLimitFor, aiUsedToday, recordAiUsage } from '../services/ai-usage';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import crypto from 'crypto';
 import { ELEMENT_SCHEMA, normalizeElements, sameDesign, printCheck, enforceProduction, keepLogoProportions, sanitizeStampSize } from './ai-elements';
@@ -1893,7 +1894,18 @@ OUTPUT (strict JSON, include only the fields that apply):
 }
 
 export const generateStampController = async (req: Request, res: Response): Promise<void> => {
+  const userId = (req as any).user?.id as string | undefined;
+  const started = Date.now();
   try {
+    // per-account daily limit (recorded when refused)
+    if (userId) {
+      const [limit, used] = await Promise.all([aiLimitFor(userId), aiUsedToday(userId)]);
+      if (used >= limit) {
+        await recordAiUsage({ userId, kind: 'generate', status: 'limited' });
+        res.status(429).json({ success: false, code: 'AI_LIMIT', message: `You have used your ${limit} AI requests for today. Please try again tomorrow.`, limit, used });
+        return;
+      }
+    }
     const { prompt, currentDesign, history, viewMode, a4Config, language } = req.body;
     if (!prompt || typeof prompt !== 'string') {
       res.status(400).json({ success: false, message: 'Prompt is required' });
@@ -1907,12 +1919,14 @@ export const generateStampController = async (req: Request, res: Response): Prom
     if (stamp && typeof stamp.summary === 'string') {
       stamp.summary = stamp.summary.replace(/kadeeja/gi, 'Clixio').replace(/euyra/gi, 'Clixio').replace(/inkora/gi, 'Clixio');
     }
+    if (userId) await recordAiUsage({ userId, kind: 'generate', status: 'ok', ms: Date.now() - started });
     res.status(200).json({
       success: true,
       data: stamp,
     });
   } catch (error: any) {
     console.error('Error generating AI stamp:', error);
+    if (userId) await recordAiUsage({ userId, kind: 'generate', status: 'error', ms: Date.now() - started });
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to generate AI stamp design',
@@ -1921,7 +1935,18 @@ export const generateStampController = async (req: Request, res: Response): Prom
 };
 
 export const refineStampController = async (req: Request, res: Response): Promise<void> => {
+  const userId = (req as any).user?.id as string | undefined;
+  const started = Date.now();
   try {
+    // per-account daily limit (recorded when refused)
+    if (userId) {
+      const [limit, used] = await Promise.all([aiLimitFor(userId), aiUsedToday(userId)]);
+      if (used >= limit) {
+        await recordAiUsage({ userId, kind: 'refine', status: 'limited' });
+        res.status(429).json({ success: false, code: 'AI_LIMIT', message: `You have used your ${limit} AI requests for today. Please try again tomorrow.`, limit, used });
+        return;
+      }
+    }
     const { prompt, currentDesign, history, language } = req.body;
     if (!prompt || typeof prompt !== 'string') {
       res.status(400).json({ success: false, message: 'Refinement prompt is required' });
@@ -1935,12 +1960,14 @@ export const refineStampController = async (req: Request, res: Response): Promis
     if (refined && typeof refined.summary === 'string') {
       refined.summary = refined.summary.replace(/kadeeja/gi, 'Clixio').replace(/euyra/gi, 'Clixio').replace(/inkora/gi, 'Clixio');
     }
+    if (userId) await recordAiUsage({ userId, kind: 'refine', status: 'ok', ms: Date.now() - started });
     res.status(200).json({
       success: true,
       data: refined,
     });
   } catch (error: any) {
     console.error('Error refining AI stamp:', error);
+    if (userId) await recordAiUsage({ userId, kind: 'refine', status: 'error', ms: Date.now() - started });
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to refine stamp design',

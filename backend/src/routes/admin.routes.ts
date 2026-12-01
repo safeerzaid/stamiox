@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAdmin, requirePermission } from '../middleware/admin.middleware';
 import * as sa from '../admin/superadmin.controller';
+import * as limits from '../admin/limits.controller';
 import { adminMe, updateAdminProfile, changeAdminPassword } from '../admin/auth.controller';
 import { getAnalytics } from '../admin/analytics.controller';
 import { listUsers, getUser, updateUser, deleteUser, updateUserExports, setUserStatus, revokeUserSessions } from '../admin/users.controller';
@@ -88,6 +89,11 @@ router.get('/view-as/:grantId/templates', requirePermission('viewas'), sa.viewAs
 router.get('/view-as/:grantId/exports', requirePermission('viewas'), sa.viewAsList('exports'));
 router.get('/view-as/:grantId/favourites', requirePermission('viewas'), sa.viewAsList('favourites'));
 router.delete('/view-as/:grantId', requirePermission('viewas'), sa.endViewAs);
+// usage limits and system status
+router.get('/limits', requirePermission('limits.manage'), limits.getLimits);
+router.put('/limits', requirePermission('limits.manage'), limits.updateLimits);
+router.patch('/users/:id/ai-limit', requirePermission('limits.manage'), limits.setUserAiLimit);
+router.get('/system/status', requirePermission('system.view'), limits.systemStatus);
 
 router.get('/stamps/stats', requirePermission('stamps.view'), stampStats);
 router.get('/stamps', requirePermission('stamps.view'), listStamps);
