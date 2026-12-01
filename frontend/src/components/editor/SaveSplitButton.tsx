@@ -59,14 +59,15 @@ export const SaveSplitButton: React.FC<{ layout?: 'toolbar' | 'menu' }> = ({ lay
   return (
     <div ref={wrapRef} className={inMenu ? 'relative w-full' : 'relative shrink-0 ml-1.5'}>
       <div className={`flex items-stretch rounded-lg border ${inMenu ? 'h-11 w-full' : 'h-8'} ${tone}`}>
-        <Tooltip content={isSaving ? 'Saving…' : needsSave ? 'Save to your account' : 'Saved to your account'} shortcut="Ctrl+S" side="bottom">
+        {/* in the ⋯ menu the Save part fills the width (the tooltip wrapper must stretch too) */}
+        <Tooltip content={isSaving ? 'Saving…' : needsSave ? 'Save to your account' : 'Saved to your account'} shortcut="Ctrl+S" side="bottom" className={inMenu ? 'flex-1 self-stretch' : 'self-stretch'}>
           <button
             data-tour="save"
             type="button"
             onClick={() => saveProjectToCloud()}
             disabled={isSaving}
             aria-label="Save"
-            className={`hit44 relative h-full pl-2.5 pr-2 rounded-l-lg flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${inMenu ? 'flex-1 justify-center text-[14px]' : 'text-[12px]'} ${hover}`}
+            className={`hit44 relative h-full pl-2.5 pr-2 rounded-l-lg flex items-center gap-1.5 font-semibold transition-colors cursor-pointer ${inMenu ? 'w-full justify-center text-[14px]' : 'text-[12px]'} ${hover}`}
           >
             {isSaving ? (
               <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />
