@@ -541,6 +541,18 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   const touchTapTargetRef = useRef<string | null>(null); // item under the finger, selected if it was only a tap
   const touchDownAtRef = useRef<{ x: number; y: number } | null>(null);
   const lastClientRef = useRef<{ x: number; y: number } | null>(null);
+  // The item the finger pressed (before the selection may take over the drag), for tap-to-type
+  const pressedElRef = useRef<{ id: string; touch: boolean } | null>(null);
+  // Always-present typing box. Phones open the keyboard only when a text box is focused inside
+  // the tap itself, so it must already exist (a box created after the tap gets no keyboard).
+  const textInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editingTextId && document.activeElement !== textInputRef.current) textInputRef.current?.focus({ preventScroll: true });
+  }, [editingTextId]);
+  const startTextEdit = (id: string) => {
+    setEditingTextId(id);
+    textInputRef.current?.focus({ preventScroll: true });
+  };
 
   const handleCanvasPointerDown = (e: React.PointerEvent) => {
     if (isSpacePressedRef.current || e.button === 1) return;
@@ -571,7 +583,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     if (isSpacePressedRef.current || e.button === 1) return;
     e.stopPropagation();
 
+    // touch: no imitation mouse events afterwards — their "mouse press" would take the focus away
+    // from the typing box (and close the keyboard) right after a tap on a text
+    if (isTouchPointer(e)) e.preventDefault();
     touchTapTargetRef.current = null;
+    pressedElRef.current = { id: el.id, touch: isTouchPointer(e) };
     touchDownAtRef.current = { x: e.clientX, y: e.clientY };
     lastClientRef.current = { x: e.clientX, y: e.clientY };
     if (isTouchPointer(e) && !e.shiftKey && !selectedIds.includes(el.id)) {
@@ -624,7 +640,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       now - lastClickRef.current.time < 420 &&
       (el.type === 'arc-text' || el.type === 'text')
     ) {
-      setEditingTextId(el.id);
+      startTextEdit(el.id);
       setIsDragging(false);
       lastClickRef.current = { id: '', time: 0 };
       return;
@@ -1107,6 +1123,22 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       }
     }
 
+    // Touch: a tap (no move) on a text → edit it, keyboard open (focused here, inside the tap)
+    const press = pressedElRef.current;
+    pressedElRef.current = null;
+    if (press?.touch) {
+      const a = touchDownAtRef.current, b = lastClientRef.current;
+      const moved = !!a && !!b && Math.hypot(b.x - a.x, b.y - a.y) > 8;
+      const t = elements.find((x) => x.id === press.id);
+      if (!moved && t && !t.locked && (t.type === 'text' || t.type === 'arc-text')) {
+        if (!t.groupId) {
+          setSelectedIds([t.id]);
+          setSelectedId(t.id);
+        }
+        startTextEdit(t.id);
+      }
+    }
+
     // Case 1: Group drag tap without movement — deselect the group
     if (isGroupDragging && !groupMovedRef.current) {
       setSelectedId(null);
@@ -1196,7 +1228,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
         const el = elements.find((x) => x.id === selectedId);
         if (el && (el.type === 'arc-text' || el.type === 'text')) {
           e.preventDefault();
-          setEditingTextId(selectedId);
+          startTextEdit(selectedId);
         }
       }
     };
@@ -1219,7 +1251,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       fontWeight: 'bold',
       letterSpacing: 0.2,
     });
-    setEditingTextId(id);
+    startTextEdit(id);
   };
 
   const handleAddBottomArc = () => {
@@ -1237,7 +1269,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       letterSpacing: 0.2,
       isReversed: true,
     });
-    setEditingTextId(id);
+    startTextEdit(id);
   };
 
   const handleAddStraightText = () => {
@@ -1251,7 +1283,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       fontWeight: 'bold',
       align: 'center',
     });
-    setEditingTextId(id);
+    startTextEdit(id);
   };
 
   // Borders inside the stamp that don't match its shape (e.g. square frames left in a round stamp)
@@ -1653,7 +1685,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       fontWeight: 'bold',
       align: 'center',
     } as any);
-    setEditingTextId(id);
+    startTextEdit(id);
   };
 
   // ── "?tool=…" from the homepage tool cards: once the saved work is back, use that tool ──
@@ -2238,7 +2270,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     onDoubleClick={() => {
                       if (el.type === 'arc-text' || el.type === 'text') {
                         setSelectedId(el.id);
-                        setEditingTextId(el.id);
+                        startTextEdit(el.id);
                       }
                     }}
                   />
@@ -2685,23 +2717,29 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           })()}
 
           {/* Invisible Keystroke Capture Input for Pure Direct On-Canvas Typing */}
-          {editingTextId && (() => {
-            const el = elements.find((e) => e.id === editingTextId);
-            if (!el || (el.type !== 'arc-text' && el.type !== 'text')) return null;
-
+          {(() => {
+            const el = editingTextId ? elements.find((e) => e.id === editingTextId) : null;
+            const editable = !!el && (el.type === 'arc-text' || el.type === 'text');
             return (
               <input
+                ref={textInputRef}
                 type="text"
-                value={(el as any).text || ''}
-                onChange={(e) => updateElement(el.id, { text: e.target.value })}
+                aria-label="Edit text"
+                tabIndex={-1}
+                enterKeyHint="done"
+                autoComplete="off"
+                value={editable ? (el as any).text || '' : ''}
+                onChange={(e) => {
+                  if (editable) updateElement(el!.id, { text: e.target.value });
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === 'Escape') {
                     setEditingTextId(null);
+                    e.currentTarget.blur();
                   }
                 }}
                 onBlur={() => setEditingTextId(null)}
-                autoFocus
-                className="opacity-0 fixed -top-[9999px] -left-[9999px] pointer-events-none w-1 h-1"
+                className="fixed top-0 left-0 w-px h-px opacity-0 pointer-events-none text-[16px] border-0 p-0"
               />
             );
           })()}
