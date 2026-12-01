@@ -9,6 +9,20 @@ import { normalizeMobile } from '../auth/schemas';
 import { syncAdminUserEdit, removeAuthUser } from '../auth/sync';
 import { isAdminRole } from './permissions';
 import { quotaFor, totalExports } from '../services/export-quota.service';
+import { can } from './permissions';
+import { audit } from '../services/audit';
+import { revokeAllSessions } from '../auth/accounts';
+
+/** what an admin (not super admin) may see of an account: the basics only */
+export const basicUserRow = (u: UserEntity) => ({
+  id: u.id,
+  name: u.name,
+  username: u.username || '',
+  email: u.email.endsWith('@users.stamiox.local') || u.email.endsWith('.invalid') ? '' : u.email,
+  status: (u.status || 'ACTIVE') as UserStatus,
+  createdAt: u.createdAt,
+  lastLoginAt: u.lastLoginAt || null,
+});
 
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,20}$/;
 
@@ -70,9 +84,15 @@ export const listUsers = async (req: AdminRequest, res: Response) => {
   };
   rows = sortBy(rows, getters[sort] || getters.createdAt, order);
   const all = platformUsers();
+  const full = can(req.admin?.role, 'users.details');
+  const page = paginate(rows, req.query);
+  if (!full) {
+    const byId = new Map(all.map((u) => [u.id, u]));
+    page.items = page.items.map((r: any) => basicUserRow(byId.get(r.id)!)) as any;
+  }
   return res.json({
     success: true,
-    ...paginate(rows, req.query),
+    ...page,
     summary: {
       total: all.length,
       active: all.filter((u) => (u.status || 'ACTIVE') === 'ACTIVE').length,
@@ -85,6 +105,8 @@ export const listUsers = async (req: AdminRequest, res: Response) => {
 export const getUser = async (req: AdminRequest, res: Response) => {
   const u = await db.findUserById(req.params.id);
   if (!u || isAdminRole(u.role)) return fail(res, 404, 'User not found');
+  if (!can(req.admin?.role, 'users.details')) return res.json({ success: true, user: basicUserRow(u), basic: true });
+  await audit(req, 'user.view', { targetUserId: u.id });
   const projects = (await db.getProjectsByUserId(u.id)).map((p) => ({
     id: p.id,
     title: p.title,
@@ -229,4 +251,28 @@ export const updateUserExports = async (req: AdminRequest, res: Response) => {
   const updated = await db.updateUser(u.id, patch, false);
   logActivity('admin.action', `${req.admin!.name} ${notes.join(' and ')} for ${u.name}`, req.admin!.id, { action: 'user.exports', targetUserId: u.id });
   return res.json({ success: true, user: userRow(updated!), exportQuota: quotaFor(updated!) });
+};
+
+/** enable / disable an account (admin and super admin). Disabling also signs it out everywhere. */
+export const setUserStatus = async (req: AdminRequest, res: Response) => {
+  const u = await db.findUserById(req.params.id);
+  if (!u || isAdminRole(u.role)) return fail(res, 404, 'User not found');
+  const status = str(req.body?.status, 20).toUpperCase();
+  if (!['ACTIVE', 'INACTIVE'].includes(status)) return fail(res, 400, 'Choose Active or Inactive', 'status');
+  const updated = await db.updateUser(u.id, { status: status as UserStatus });
+  await syncAdminUserEdit(u.id, { status: status as UserStatus });
+  if (status !== 'ACTIVE') await revokeAllSessions(u.id);
+  logActivity('admin.action', `${req.admin!.name} ${status === 'ACTIVE' ? 'enabled' : 'disabled'} ${u.name}'s account`, req.admin!.id, { action: 'user.status', targetUserId: u.id });
+  await audit(req, status === 'ACTIVE' ? 'user.enable' : 'user.disable', { targetUserId: u.id });
+  return res.json({ success: true, user: basicUserRow(updated!) });
+};
+
+/** signs an account out on every device (admin and super admin) */
+export const revokeUserSessions = async (req: AdminRequest, res: Response) => {
+  const u = await db.findUserById(req.params.id);
+  if (!u || isAdminRole(u.role)) return fail(res, 404, 'User not found');
+  const count = await revokeAllSessions(u.id);
+  logActivity('admin.action', `${req.admin!.name} signed ${u.name} out of all devices`, req.admin!.id, { action: 'user.sessions', targetUserId: u.id });
+  await audit(req, 'user.revoke_sessions', { targetUserId: u.id, meta: { sessions: count } });
+  return res.json({ success: true, signedOut: count });
 };

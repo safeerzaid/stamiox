@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { requireAdmin, requirePermission } from '../middleware/admin.middleware';
-import { adminLogin, adminLogout, adminMe, updateAdminProfile, changeAdminPassword } from '../admin/auth.controller';
+import { adminMe, updateAdminProfile, changeAdminPassword } from '../admin/auth.controller';
 import { getAnalytics } from '../admin/analytics.controller';
-import { listUsers, getUser, updateUser, deleteUser, updateUserExports } from '../admin/users.controller';
+import { listUsers, getUser, updateUser, deleteUser, updateUserExports, setUserStatus, revokeUserSessions } from '../admin/users.controller';
 import { stampStats, listStamps, getStamp, updateStamp, deleteStamp, savedStats, listSaved } from '../admin/stamps.controller';
 import {
   listTemplates,
@@ -44,14 +44,14 @@ import {
   listSupportTickets,
 } from '../admin/platform.controller';
 
-/** Every route below the sign-in requires an admin session and the matching permission. */
+/**
+ * Every admin route requires the normal login session of an admin account and the matching
+ * permission (sign-in / sign-out: the normal /api/auth endpoints).
+ */
 const router = Router();
-
-router.post('/auth/login', adminLogin);
 
 router.use(requireAdmin);
 
-router.post('/auth/logout', adminLogout);
 router.get('/auth/me', adminMe);
 router.put('/profile', updateAdminProfile);
 router.post('/profile/password', changeAdminPassword);
@@ -64,6 +64,8 @@ router.get('/users/:id', requirePermission('users.view'), getUser);
 router.patch('/users/:id', requirePermission('users.manage'), updateUser);
 router.delete('/users/:id', requirePermission('users.delete'), deleteUser);
 router.patch('/users/:id/exports', requirePermission('users.manage'), updateUserExports);
+router.patch('/users/:id/status', requirePermission('users.status'), setUserStatus);
+router.post('/users/:id/revoke-sessions', requirePermission('users.sessions'), revokeUserSessions);
 
 router.get('/stamps/stats', requirePermission('stamps.view'), stampStats);
 router.get('/stamps', requirePermission('stamps.view'), listStamps);

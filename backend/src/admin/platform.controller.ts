@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -8,6 +7,7 @@ import { AdminRequest } from '../middleware/admin.middleware';
 import { EMAIL_RE, fail, inRange, paginate, parseRange, safeUrl, sortBy, str } from './util';
 import { describeActivity, platformUsers } from './analytics.controller';
 import { logActivity } from '../services/activity.service';
+import { createLoginAccount, revokeAllSessions } from '../auth/accounts';
 import { ADMIN_ROLES, ROLE_LABELS, ROLE_PERMISSIONS, PERMISSIONS, isAdminRole } from './permissions';
 import { allCatalogTemplates } from '../services/catalog.service';
 import { adminProfile } from './auth.controller';
@@ -166,8 +166,9 @@ export const createAdmin = async (req: AdminRequest, res: Response) => {
   if (password.length < 10 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
     return fail(res, 400, 'Use a password of at least 10 characters with letters and numbers', 'password');
   }
-  const user = await db.createUser({ email, name, passwordHash: await bcrypt.hash(password, 12) });
-  const updated = await db.updateUser(user.id, { role });
+  const id = await createLoginAccount({ email, name, password });
+  const updated = await db.updateUser(id, { role });
+  const user = { id };
   logActivity('admin.action', `${req.admin!.name} created admin account for ${name}`, req.admin!.id, { action: 'admin.create', targetUserId: user.id });
   return res.status(201).json({ success: true, admin: adminRow(updated) });
 };
@@ -191,10 +192,7 @@ export const updateAdmin = async (req: AdminRequest, res: Response) => {
   const losesSuper = u.role === 'SUPER_ADMIN' && (patch.role && patch.role !== 'SUPER_ADMIN' || patch.status === 'INACTIVE');
   if (losesSuper && superAdmins.length <= 1) return fail(res, 400, 'At least one active Super Admin is required');
   const updated = await db.updateUser(u.id, patch);
-  if (patch.role === 'USER' || patch.status === 'INACTIVE') {
-    for (const [id, s] of Array.from(db.adminSessions)) if (s.userId === u.id) db.adminSessions.delete(id);
-    db.save();
-  }
+  if (patch.role === 'USER' || patch.status === 'INACTIVE') await revokeAllSessions(u.id);
   logActivity('admin.action', `${req.admin!.name} changed ${u.name}'s admin access (${Object.entries(patch).map(([k, v]) => `${k}: ${v}`).join(', ')})`, req.admin!.id, {
     action: 'admin.update',
     targetUserId: u.id,

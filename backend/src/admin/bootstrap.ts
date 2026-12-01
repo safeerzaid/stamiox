@@ -1,4 +1,5 @@
-import bcrypt from 'bcryptjs';
+import { createLoginAccount, markEmailConfirmed } from '../auth/accounts';
+import { authPrisma } from '../auth/auth';
 import { db } from '../services/db.service';
 import { isAdminRole } from './permissions';
 
@@ -25,6 +26,8 @@ export async function bootstrapAdmin() {
       await db.updateUser(existing.id, { role: 'SUPER_ADMIN', status: 'ACTIVE' });
       console.log(`🔐 ${email} is now a Super Admin`);
     }
+    // the owner's own email from .env is trusted, so admin login works without a confirmation mail
+    if (await authPrisma.user.findUnique({ where: { id: existing.id }, select: { id: true } })) await markEmailConfirmed(existing.id);
     return;
   }
   const password = process.env.ADMIN_PASSWORD || '';
@@ -32,11 +35,7 @@ export async function bootstrapAdmin() {
     console.warn('⚠️  ADMIN_PASSWORD must be at least 10 characters — admin account not created.');
     return;
   }
-  const user = await db.createUser({
-    email,
-    name: (process.env.ADMIN_NAME || 'StampDraw Admin').trim(),
-    passwordHash: await bcrypt.hash(password, 12),
-  });
-  await db.updateUser(user.id, { role: 'SUPER_ADMIN' });
+  const id = await createLoginAccount({ email, name: (process.env.ADMIN_NAME || 'StampDraw Admin').trim(), password });
+  await db.updateUser(id, { role: 'SUPER_ADMIN' });
   console.log(`🔐 Super Admin account created for ${email}`);
 }

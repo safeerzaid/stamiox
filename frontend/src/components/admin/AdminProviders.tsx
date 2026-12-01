@@ -3,7 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { AdminProfile, Permission, adminFetch, adminToken, setUnauthorizedHandler } from '@/lib/admin-api';
+import { AdminProfile, Permission, AdminApiError, adminFetch, clearLegacyAdminToken, setUnauthorizedHandler } from '@/lib/admin-api';
+import { authClient } from '@/lib/auth-client';
 
 /* ───────────── Toasts ───────────── */
 type ToastKind = 'success' | 'error' | 'info';
@@ -75,18 +76,12 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
   const [platform, setPlatform] = useState({ name: 'StampDraw', logoUrl: '' });
 
   const refresh = useCallback(async () => {
-    if (!adminToken.get()) {
-      setAdmin(null);
-      setLoading(false);
-      return;
-    }
     try {
       const res = await adminFetch<{ admin: AdminProfile; unreadNotifications: number; platform: { name: string; logoUrl: string } }>('/auth/me');
       setAdmin(res.admin);
       setUnread(res.unreadNotifications);
       setPlatform(res.platform);
     } catch {
-      adminToken.clear();
       setAdmin(null);
     } finally {
       setLoading(false);
@@ -94,13 +89,13 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    clearLegacyAdminToken();
     refresh();
   }, [refresh]);
 
   // session expired / revoked on the server → back to sign-in
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      adminToken.clear();
       dataCache.clear();
       setAdmin(null);
       toast('Your admin session has ended. Please sign in again.', 'info');
@@ -122,20 +117,36 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t);
   }, [admin]);
 
-  const login = useCallback(async (email: string, password: string, remember = true) => {
-    const res = await adminFetch<{ token: string; admin: AdminProfile }>('/auth/login', { method: 'POST', json: { email, password } });
-    adminToken.set(res.token, remember);
-    setAdmin(res.admin);
-    await refresh();
-  }, [refresh]);
+  // the normal StampDraw login (same rules, limits and login history), then: is this an admin?
+  const login = useCallback(async (identifier: string, password: string, remember = true) => {
+    const id = identifier.trim();
+    const res = id.includes('@')
+      ? await authClient.signIn.email({ email: id, password, rememberMe: remember })
+      : await authClient.signIn.username({ username: id, password, rememberMe: remember });
+    if (res.error) {
+      throw new Error(res.error.status === 429 ? 'Too many attempts. Please wait a minute and try again.' : 'Incorrect email or password, or this account has no admin access');
+    }
+    try {
+      const me = await adminFetch<{ admin: AdminProfile; unreadNotifications: number; platform: { name: string; logoUrl: string } }>('/auth/me');
+      setAdmin(me.admin);
+      setUnread(me.unreadNotifications);
+      setPlatform(me.platform);
+    } catch (e) {
+      // signed in, but not an admin (or the email is not confirmed): leave no session behind
+      if (e instanceof AdminApiError && e.code === 'EMAIL_NOT_VERIFIED') {
+        throw new Error('Confirm your email address first (check your inbox), then sign in again.');
+      }
+      await authClient.signOut().catch(() => {});
+      throw new Error('Incorrect email or password, or this account has no admin access');
+    }
+  }, []);
 
   const logout = useCallback(async () => {
     try {
-      await adminFetch('/auth/logout', { method: 'POST' });
+      await authClient.signOut();
     } catch {
-      /* the token is dropped either way */
+      /* the page forgets the admin either way */
     }
-    adminToken.clear();
     dataCache.clear();
     setAdmin(null);
     router.replace('/admin/login');
@@ -162,6 +173,8 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
     if (loading) return;
     const isLogin = pathname === '/admin/login';
     if (!admin && !isLogin) router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
+    // roles without the overview (e.g. admin: users only) start on the page they can use
+    if (admin && pathname === '/admin' && !admin.permissions.includes('dashboard.view')) router.replace('/admin/users');
   }, [admin, loading, pathname, router]);
 
   return (

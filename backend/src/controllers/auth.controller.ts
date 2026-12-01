@@ -20,6 +20,7 @@ const publicUser = (user: any) => ({
   mobile: user.mobile,
   company: user.company,
   role: user.role,
+  mustChangePassword: !!user.mustChangePassword,
 });
 
 /**

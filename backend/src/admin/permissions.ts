@@ -7,9 +7,18 @@ export type AdminRole = (typeof ADMIN_ROLES)[number];
 
 export const PERMISSIONS = [
   'dashboard.view',
-  'users.view',
+  'users.view', // the user list and basic details
+  'users.status', // enable / disable an account
+  'users.sessions', // sign an account out everywhere
+  'users.details', // a user's designs, templates, exports, AI use, storage and logins (audited)
+  'users.security', // send a reset link, force a password change
   'users.manage',
   'users.delete',
+  'logins.view',
+  'audit.view',
+  'viewas', // read-only "view as user"
+  'limits.manage',
+  'system.view',
   'stamps.view',
   'stamps.manage',
   'templates.manage',
@@ -23,8 +32,10 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
   SUPER_ADMIN: [...PERMISSIONS],
-  ADMIN: PERMISSIONS.filter((p) => p !== 'admins.manage'),
-  EDITOR: ['dashboard.view', 'blogs.manage', 'templates.manage', 'stamps.view', 'notifications.view'],
+  // admin: the user list with basic details, enable / disable and signing an account out — nothing more
+  ADMIN: ['users.view', 'users.status', 'users.sessions'],
+  // editor: content only (no access to anyone's designs or account details)
+  EDITOR: ['dashboard.view', 'blogs.manage', 'templates.manage', 'notifications.view'],
 };
 
 export const ROLE_LABELS: Record<AdminRole, { label: string; description: string }> = {

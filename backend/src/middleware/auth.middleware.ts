@@ -15,6 +15,16 @@ export interface AuthRequest extends Request {
 type SessionUser = { id: string; email: string; emailVerified: boolean };
 
 /** The signed-in user from the session cookie (checked in the database), or null. */
+/** the full session (user + session row) for this request, or null */
+export async function getSession(req: Request): Promise<{ user: SessionUser; session: { id: string } } | null> {
+  try {
+    const s = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    return s?.user ? { user: s.user as SessionUser, session: { id: s.session.id } } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getSessionUser(req: Request): Promise<SessionUser | null> {
   try {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
@@ -38,6 +48,10 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   // no profile = the account was removed; a status other than ACTIVE = deactivated / blocked
   if (!profile || (profile.status && profile.status !== 'ACTIVE')) {
     return res.status(401).json({ success: false, message: 'This account is not active. Please contact support.' });
+  }
+  // a super admin asked for a new password: nothing else until it is changed
+  if (profile.mustChangePassword) {
+    return res.status(403).json({ success: false, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Please choose a new password first.' });
   }
   touchUserActivity(user.id);
   req.user = { id: user.id, email: user.email, role: profile.role || 'USER' };

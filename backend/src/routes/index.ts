@@ -64,8 +64,8 @@ router.delete('/projects/:id', authenticateToken, deleteProject);
 router.get('/cliparts', getCliparts);
 
 // --- Export & Laser Utilities ---
-router.post('/export/pdf', exportStampPdf);
-router.post('/export/validate', sanitizeAndValidateSvg);
+router.post('/export/pdf', authenticateToken, exportStampPdf);
+router.post('/export/validate', authenticateToken, sanitizeAndValidateSvg);
 
 // --- Support, Requirements & Suggestions ---
 router.post('/support', submitSupportTicket);

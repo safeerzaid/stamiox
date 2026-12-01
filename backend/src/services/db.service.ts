@@ -40,6 +40,10 @@ export interface UserEntity {
   status?: UserStatus;
   avatarUrl?: string;
   lastLoginAt?: Date;
+  /** set by a super admin: the user must choose a new password before using the site */
+  mustChangePassword?: boolean;
+  /** AI design requests per day for this account (empty = the platform default) */
+  aiDailyLimit?: number | null;
   lastActiveAt?: Date;
   /** admin override of the export allowance for this account (undefined = platform default) */
   exportLimitOverride?: number;

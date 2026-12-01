@@ -163,7 +163,8 @@ export const auth = betterAuth({
   },
 
   // no "is this username free?" lookups for anonymous visitors
-  disabledPaths: ['/is-username-available'],
+  // /list-sessions would hand the session tokens to the page — the account page uses /api/me/sessions (no tokens)
+  disabledPaths: ['/is-username-available', '/list-sessions'],
 
   plugins: [
     username({ minUsernameLength: 3, maxUsernameLength: 20 }),
@@ -299,6 +300,12 @@ export const auth = betterAuth({
         const info = key ? attemptInfo.get(key) : undefined;
         const failed = ctx.context.returned instanceof APIError || (ctx.context.returned instanceof Response && !ctx.context.returned.ok);
         await recordLoginEvent({ userId: info?.resetUserId ?? null, result: failed ? 'error' : 'success', method: 'password_reset', headers: ctx.headers });
+        // a forced password change is done once the password was reset
+        if (!failed && info?.resetUserId) await db.updateUser(info.resetUserId, { mustChangePassword: false }, false);
+      }
+      if (ctx.path === '/change-password' && !(ctx.context.returned instanceof APIError)) {
+        const s = ctx.context.session ?? (await getSessionFromCtx(ctx).catch(() => null));
+        if (s?.user?.id) await db.updateUser(s.user.id, { mustChangePassword: false }, false);
       }
 
       // an old bcrypt password → re-save it as Argon2id right after the first successful login

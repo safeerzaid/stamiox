@@ -1,12 +1,11 @@
 /**
- * Client for the admin dashboard API (/api/admin/*). The admin session token is kept apart
- * from the site's user token. Every call is authorised again on the server — this client only
- * carries the token and turns failures into readable errors.
+ * Client for the admin dashboard API (/api/admin/*). Admins sign in with the normal StampDraw login:
+ * the session is an HttpOnly cookie of this website (nothing is kept in localStorage). Every call is
+ * authorised again on the server — this client only turns failures into readable errors.
  */
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-const TOKEN_KEY = 'stamiox_admin_token';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
-/** origin of the backend, for /uploads/... image paths */
+/** origin of the backend, for /uploads/... image paths ('' = this website, which forwards /uploads) */
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export const assetUrl = (u?: string | null) => (!u ? '' : u.startsWith('/uploads/') ? `${API_ORIGIN}${u}` : u);
@@ -14,39 +13,24 @@ export const assetUrl = (u?: string | null) => (!u ? '' : u.startsWith('/uploads
 export class AdminApiError extends Error {
   status: number;
   field?: string;
-  constructor(message: string, status: number, field?: string) {
+  code?: string;
+  constructor(message: string, status: number, field?: string, code?: string) {
     super(message);
     this.status = status;
     this.field = field;
+    this.code = code;
   }
 }
 
-/** "Remember me" keeps the token across browser restarts; otherwise it lasts until the tab closes */
-export const adminToken = {
-  get(): string | null {
-    try {
-      return typeof window === 'undefined' ? null : sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  },
-  set(t: string, remember = true) {
-    try {
-      adminToken.clear();
-      (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
-    } catch {
-      /* storage blocked */
-    }
-  },
-  clear() {
-    try {
-      localStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(TOKEN_KEY);
-    } catch {
-      /* storage blocked */
-    }
-  },
-};
+/** the old token-based admin login kept a token here — removed on load */
+export function clearLegacyAdminToken() {
+  try {
+    localStorage.removeItem('stamiox_admin_token');
+    sessionStorage.removeItem('stamiox_admin_token');
+  } catch {
+    /* storage blocked */
+  }
+}
 
 /** called when the server says the session is gone (set by the auth provider) */
 let onUnauthorized: (() => void) | null = null;
@@ -56,11 +40,9 @@ export async function adminFetch<T = any>(path: string, options: RequestInit & {
   const { json, ...init } = options;
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (json !== undefined) headers['Content-Type'] = 'application/json';
-  const token = adminToken.get();
-  if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}/admin${path}`, { ...init, headers, body: json !== undefined ? JSON.stringify(json) : init.body });
+    res = await fetch(`${API_BASE_URL}/admin${path}`, { ...init, headers, credentials: 'same-origin', body: json !== undefined ? JSON.stringify(json) : init.body });
   } catch {
     throw new AdminApiError('Cannot reach the StampDraw server. Check that the backend is running.', 0);
   }
@@ -71,8 +53,8 @@ export async function adminFetch<T = any>(path: string, options: RequestInit & {
     data = null;
   }
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth/login')) onUnauthorized?.();
-    throw new AdminApiError(data?.message || `Request failed (${res.status})`, res.status, data?.field);
+    if (res.status === 401) onUnauthorized?.();
+    throw new AdminApiError(data?.message || `Request failed (${res.status})`, res.status, data?.field, data?.code);
   }
   return data as T;
 }
