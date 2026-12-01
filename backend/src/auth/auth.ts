@@ -128,7 +128,8 @@ export const auth = betterAuth({
   },
 
   rateLimit: {
-    enabled: true, // also in development and tests
+    // off only in local development (NODE_ENV=development); on in production, tests and when NODE_ENV is not set
+    enabled: process.env.NODE_ENV !== 'development',
     storage: 'database', // shared, not in memory
     window: 60,
     max: 100,
