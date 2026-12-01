@@ -64,9 +64,6 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col lg:flex-row justify-between items-start gap-10 lg:gap-16 mb-10 sm:mb-14">
           <div className="max-w-sm">
             <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight !text-white">Design your stamp online</h3>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#c8d3f5]">
-              Company seals, address, notary and doctor stamps — start from a ready design or make your own, then download it ready for printing.
-            </p>
           </div>
 
           <nav aria-label="Footer" className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-8 sm:gap-x-16">
