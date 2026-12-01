@@ -1478,6 +1478,22 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewRestored, widthMm, heightMm]);
 
+  // A design was opened (template, saved design, page, new design): start fitted to the screen.
+  // A zoom chosen by hand applies to the design it was chosen on, not to every design opened later.
+  const firstDesignLoad = useRef(true);
+  useEffect(() => {
+    if (firstDesignLoad.current) {
+      firstDesignLoad.current = false;
+      return;
+    }
+    userZoomedRef.current = false;
+    setPanOffset({ x: 0, y: 0 });
+    // after the new design (and its size) has rendered
+    const t = window.setTimeout(() => fitStampRef.current(true), 60);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [designLoadKey]);
+
   // the arrow opened / closed the "more tools" row → make room for it at once (one smooth move)
   useEffect(() => {
     if (viewRestored) fitStampRef.current();
