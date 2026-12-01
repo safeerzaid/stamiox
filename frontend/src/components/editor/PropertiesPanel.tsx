@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useEditor } from '../../context/EditorContext';
 import { FONT_OPTIONS, STAMP_INK_COLORS, STAMP_MOUNT_PRESETS } from '../../lib/units';
 import { ensureFont } from '../../lib/font-loader';
+import { ARABIC_FONT_NAMES } from '../../lib/fonts-extra';
 import { useCustomFonts, addCustomFont, removeCustomFont, toFontOption, getCustomFonts } from '../../lib/custom-fonts';
 import { assessLogoQuality, vectorizeLogoMask, type LogoQuality } from '../../lib/vectorize';
 
@@ -27,11 +28,11 @@ const LazyFontName: React.FC<{ name: string; value: string; sample?: string }> =
   // fonts for another script (e.g. Arabic) may have no English letters: name in the normal font + a sample in the font
   if (sample) {
     return (
-      <span ref={ref} className="min-w-0 flex items-baseline gap-2 truncate">
-        <span className="text-[13px] truncate">{name}</span>
-        <span dir="rtl" lang="ar" className="text-[15px] leading-none shrink-0" style={shown ? { fontFamily: value } : undefined}>
+      <span ref={ref} className="min-w-0 flex items-baseline gap-2">
+        <span dir="rtl" lang="ar" className="text-[16px] leading-tight shrink-0" style={shown ? { fontFamily: value } : undefined}>
           {sample}
         </span>
+        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal truncate">{name}</span>
       </span>
     );
   }
@@ -1316,7 +1317,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                                 : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-transparent'
                             }`}
                           >
-                            <LazyFontName name={f.name} value={f.value} sample={f.category === 'arabic' ? 'ختم رسمي' : undefined} />
+                            <LazyFontName name={f.name} value={f.value} sample={f.category === 'arabic' ? ARABIC_FONT_NAMES[f.name] || 'ختم رسمي' : undefined} />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="text-[9px] font-mono text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-950/60 px-1.5 py-0.5 rounded">
                                 {f.tag}
