@@ -12,23 +12,37 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
       subtitle="To StampDraw Studio"
       text="Design rubber stamps, company seals and notary stamps in minutes — with ready-made templates and laser-ready exports."
       sealText="★ STAMPDRAW ★"
-      topLeft={<BackHome />}
+      topLeft={<BackButton />}
     >
       <div className="w-full">{children}</div>
     </StampAuthLayout>
   );
 }
 
-function BackHome() {
+/** pages that would just send the visitor back here (login, the account pages, the design tools) */
+const LOOPS_BACK = /^\/(login|forgot-password|reset-password|verify-email|add-email|editor|dashboard|interactive|ai-stamp-maker|ar-preview)(\/|$)/;
+
+/** Back to the previous page of this site; to the home page when there is none, or it would only redirect here again. */
+function BackButton() {
   const router = useRouter();
+  const goBack = () => {
+    let prev: URL | null = null;
+    try {
+      prev = document.referrer ? new URL(document.referrer) : null;
+    } catch {
+      prev = null;
+    }
+    if (prev && prev.origin === window.location.origin && !LOOPS_BACK.test(prev.pathname) && window.history.length > 1) router.back();
+    else router.push('/');
+  };
   return (
     <button
       type="button"
-      onClick={() => router.push('/login?tab=login')}
+      onClick={goBack}
       className="h-9 pl-2.5 pr-3.5 rounded-full flex items-center gap-1.5 bg-white/80 dark:bg-slate-900/80 backdrop-blur border border-slate-200/80 dark:border-slate-700 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 shadow-sm transition-colors cursor-pointer"
     >
       <ArrowLeft className="w-4 h-4" aria-hidden />
-      Log in
+      Back
     </button>
   );
 }
