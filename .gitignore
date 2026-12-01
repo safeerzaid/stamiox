@@ -7,6 +7,7 @@ node_modules/
 frontend/.next/
 frontend/.next-prod/
 frontend/.next-e2e/
+frontend/.next-e2e-prod/
 frontend/out/
 
 # Backend build output

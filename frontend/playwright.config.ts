@@ -49,13 +49,14 @@ export default defineConfig({
       },
     },
     {
-      command: `npx next dev -p ${WEB_PORT}`,
+      // E2E_PROD=1: the production build (for speed measurements); otherwise the dev server
+      command: process.env.E2E_PROD ? `npx next build && npx next start -p ${WEB_PORT}` : `npx next dev -p ${WEB_PORT}`,
       url: `http://localhost:${WEB_PORT}/login`,
-      timeout: 240_000,
+      timeout: process.env.E2E_PROD ? 600_000 : 240_000,
       reuseExistingServer: false,
       env: {
         BACKEND_ORIGIN: `http://localhost:${BACKEND_PORT}`,
-        NEXT_DIST_DIR: '.next-e2e',
+        NEXT_DIST_DIR: process.env.E2E_PROD ? '.next-e2e-prod' : '.next-e2e',
       },
     },
   ],
