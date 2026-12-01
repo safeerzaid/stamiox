@@ -59,10 +59,10 @@ export const TOURS: Record<TourPageKey, PageTourConfig> = {
     version: 1,
     steps: [
       { title: 'Make your stamp', body: 'You can make your stamp in a few steps. This guide shows you where everything is.' },
-      { target: '[data-tour="tool-ring"]', title: 'Add a border', body: 'Press Circle to add a round border. Square and Oval are next to it.', placement: 'top' },
+      { target: '[data-tour="tool-ring"]', title: 'Add a border', body: 'Press Circle to add a round border. Square, Oval and Rectangle are next to it.', placement: 'top' },
       { target: '[data-tour="tool-text"]', title: 'Add text', body: 'Press Text to add a straight line of words.', placement: 'top' },
       { target: '[data-tour="tool-top"]', title: 'Curved text', body: 'Press Curved top or Curved bottom to add words that follow the circle.', placement: 'top' },
-      { target: '[data-tour="tool-logo"]', title: 'Add your logo', body: 'Press Logo to add a picture or logo from your computer.', placement: 'top' },
+      { target: '[data-tour="more-tools"]', title: 'More to add', body: 'Press here for more: your logo, symbols, lines, a QR code and the date.', placement: 'top' },
       { target: '[data-tour="settings-panel"]', fallbackTarget: '[data-tour="settings-toggle"]', title: 'Settings', body: 'Here you change the size, the letters and other settings of what you selected.', placement: 'left' },
       { target: '[data-tour="undo"]', title: 'Undo', body: 'Made a mistake? Press Undo to go one step back.', placement: 'bottom' },
       { target: '[data-tour="save"]', title: 'Save', body: 'Press Save to keep your work in your account.', placement: 'bottom' },

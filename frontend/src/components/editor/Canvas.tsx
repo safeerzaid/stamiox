@@ -3055,7 +3055,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               { key: 'ring', label: 'Circle', tip: 'Add a circle (inside the selected shape, if one is selected)', onClick: handleAddRing, icon: <Circle className="w-4 h-4" /> },
               { key: 'box', label: 'Square', tip: 'Add a square (inside the selected shape, if one is selected)', shortcut: 'R', onClick: handleAddRect, icon: <Square className="w-4 h-4" /> },
               { key: 'oval', label: 'Oval', tip: 'Add an oval (inside the selected shape, if one is selected)', onClick: handleAddOval, icon: <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.6"><ellipse cx="8" cy="8" rx="6.5" ry="4.2" /></svg> },
-              { key: 'logo', label: 'Logo', tip: 'Add your logo or a picture from your computer', onClick: () => logoInputRef.current?.click(), icon: <ImagePlus className="w-4 h-4" /> },
+              // all the shapes side by side
+              { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle (inside the selected shape, if one is selected)', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
             ] as any[];
             return (
               <>
@@ -3161,6 +3162,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                     onClick={() => triggerToolClick('more', () => setIsMoreToolsOpen((v) => !v))}
                     aria-expanded={isMoreToolsOpen}
                     aria-controls="more-tools-bar"
+                    data-tour="more-tools"
                     className={`relative ${isMobile ? 'h-14 w-11' : 'h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11'} rounded-lg flex items-center justify-center shrink-0 cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.08] active:scale-[0.88] overflow-hidden ${
                       isMoreToolsOpen || activeClickedTool === 'more'
                         ? 'bg-[#e5f2ff] dark:bg-blue-950/60 text-[#0d99ff]'
@@ -3191,7 +3193,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
             <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">Add to your stamp</p>
             <div className="grid grid-cols-5 gap-1">
               {([
-                { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle (inside the selected shape, if one is selected)', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
+                { key: 'logo', label: 'Logo', tip: 'Add your logo or a picture from your computer', onClick: () => logoInputRef.current?.click(), icon: <ImagePlus className="w-4 h-4" /> },
                 { key: 'clipart', label: 'Symbols', tip: 'Add a symbol: stars, ticks and small pictures', onClick: onOpenClipartModal, icon: <Star className="w-4 h-4" /> },
                 { key: 'line', label: 'Line', tip: 'Add a straight line', onClick: handleAddLine, icon: <Minus className="w-4 h-4" /> },
                 { key: 'qr', label: 'QR code', tip: 'Add a QR code picture from your computer', onClick: () => qrInputRef.current?.click(), icon: <QrCode className="w-4 h-4" /> },
@@ -3201,6 +3203,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 <div key={t.key} className="w-full">
                   <button
                     title={t.tip}
+                    data-tour={`tool-${t.key}`}
                     onClick={() => triggerToolClick(t.key, t.onClick)}
                     style={{
                       transitionDelay: isMoreToolsOpen ? `${idx * 60}ms` : '0ms',
