@@ -525,6 +525,23 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   hoverInSelRef.current = hoverInSelection;
   const handCursorClass = isDragging ? 'fx-hand-grabbing' : hoverInSelection && !editingTextId ? 'fx-hand-grab' : '';
 
+  // ── Touch: a finger is not a mouse pointer ──
+  // With something selected, a finger that lands NEAR it (not only exactly on a thin line or small
+  // letters) grabs it, and a drag that starts on another item inside that area moves the selection;
+  // a tap without moving still selects the item under the finger.
+  const TOUCH_GRAB_PX = 28;
+  const isTouchPointer = (e: React.PointerEvent) => e.pointerType === 'touch' || e.pointerType === 'pen';
+  /** the selection, when this press is on it or (touch) within a finger's reach of it */
+  const selectionUnderPress = (e: React.PointerEvent, posMm: { x: number; y: number }) => {
+    const box = getSelectionBox();
+    if (!box) return null;
+    const m = isTouchPointer(e) ? pxToMm(TOUCH_GRAB_PX, viewZoom) : 0;
+    return posMm.x >= box.minX - m && posMm.x <= box.maxX + m && posMm.y >= box.minY - m && posMm.y <= box.maxY + m ? box : null;
+  };
+  const touchTapTargetRef = useRef<string | null>(null); // item under the finger, selected if it was only a tap
+  const touchDownAtRef = useRef<{ x: number; y: number } | null>(null);
+  const lastClientRef = useRef<{ x: number; y: number } | null>(null);
+
   const handleCanvasPointerDown = (e: React.PointerEvent) => {
     if (isSpacePressedRef.current || e.button === 1) return;
 
@@ -532,11 +549,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     const posMm = screenToCanvasMm(e.clientX, e.clientY, isDragging || isResizing || isSlidingArc);
 
     // Figma-style: pressing anywhere inside the current selection's box (even on empty space,
-    // e.g. the middle of a ring) grabs the selection and moves it. Other elements inside the box
-    // still get their own clicks first, so they stay selectable.
+    // e.g. the middle of a ring) grabs the selection and moves it — on touch also just outside it.
+    // Other elements inside the box still get their own clicks first, so they stay selectable.
     if (!e.shiftKey) {
-      const box = getSelectionBox();
-      if (box && posMm.x >= box.minX && posMm.x <= box.maxX && posMm.y >= box.minY && posMm.y <= box.maxY) {
+      const box = selectionUnderPress(e, posMm);
+      if (box) {
         handlePointerDown(e, box.sel[0]);
         return;
       }
@@ -553,6 +570,18 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   const handlePointerDown = (e: React.PointerEvent, el: StampElement) => {
     if (isSpacePressedRef.current || e.button === 1) return;
     e.stopPropagation();
+
+    touchTapTargetRef.current = null;
+    touchDownAtRef.current = { x: e.clientX, y: e.clientY };
+    lastClientRef.current = { x: e.clientX, y: e.clientY };
+    if (isTouchPointer(e) && !e.shiftKey && !selectedIds.includes(el.id)) {
+      const box = selectionUnderPress(e, screenToCanvasMm(e.clientX, e.clientY, false));
+      if (box) {
+        // remember what was under the finger; decide on release (tap → select it, drag → selection moved)
+        touchTapTargetRef.current = el.locked ? null : el.id;
+        el = box.sel[0];
+      }
+    }
     if (el.locked) return;
 
     // Cancel any active marquee when clicking an element directly
@@ -690,6 +719,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
 
   // Coalesce pointer moves: keep only the latest position and process it once per frame
   const handlePointerMove = (e: React.PointerEvent) => {
+    lastClientRef.current = { x: e.clientX, y: e.clientY };
     pendingMoveRef.current = { clientX: e.clientX, clientY: e.clientY, altKey: e.altKey, shiftKey: e.shiftKey };
     if (moveRafRef.current !== null) return;
     moveRafRef.current = requestAnimationFrame(() => {
@@ -1060,6 +1090,22 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     }
     commitLiveEdits();
     canvasRectCacheRef.current = null;
+
+    // Touch: the finger started on another item near the selection. Only a tap → select that item.
+    const tapId = touchTapTargetRef.current;
+    touchTapTargetRef.current = null;
+    if (tapId) {
+      const a = touchDownAtRef.current, b = lastClientRef.current;
+      const moved = !!a && !!b && Math.hypot(b.x - a.x, b.y - a.y) > 8;
+      if (!moved) {
+        const tapped = elements.find((x) => x.id === tapId);
+        const ids = tapped?.groupId
+          ? elements.filter((x) => x.groupId === tapped.groupId && x.visible !== false).map((x) => x.id)
+          : [tapId];
+        setSelectedIds(ids);
+        setSelectedId(ids.length === 1 ? ids[0] : null);
+      }
+    }
 
     // Case 1: Group drag tap without movement — deselect the group
     if (isGroupDragging && !groupMovedRef.current) {
