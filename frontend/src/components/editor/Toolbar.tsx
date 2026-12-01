@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useEditor } from '../../context/EditorContext';
 import { STAMP_MOUNT_PRESETS } from '../../lib/units';
 import { Tooltip } from '../common/Tooltip';
@@ -10,6 +9,8 @@ import { ThemeToggle } from '../common/ThemeToggle';
 import { HelpTourButton } from '../tour/HelpTourButton';
 import { MyDesignsModal } from './MyDesignsModal';
 import { SaveSplitButton } from './SaveSplitButton';
+import { LeaveEditorDialog } from './LeaveEditorDialog';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useTour } from '../tour/TourProvider';
@@ -87,6 +88,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     editingA4InstanceId,
     stopEditingA4Instance,
     projectId,
+    elements,
   } = useEditor();
 
   const [isMountOpen, setIsMountOpen] = useState(false);
@@ -96,6 +98,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   // "Saved" only once the design really is on the account
   const needsSave = hasUnsavedChanges || !projectId;
   const [mountShapeFilter, setMountShapeFilter] = useState<string>('ALL');
+
+  // Back arrow: a design with unsaved changes asks first (save and leave / leave / keep designing)
+  const router = useRouter();
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const goHome = () => router.push('/');
+  const handleBack = () => {
+    if (needsSave && elements.length > 0) setLeaveOpen(true);
+    else goHome();
+  };
 
   // ⋯ menu (below desktop): the controls that do not fit in the one-row header
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -151,14 +162,25 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         )}
 
         <Tooltip content="Back to home" side="bottom">
-          <Link
-            href="/"
+          <button
+            type="button"
+            onClick={handleBack}
             aria-label="Back to home"
-            className="tap44 h-8 w-8 rounded-md flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 group"
+            className="tap44 h-8 w-8 rounded-md flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 group cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          </Link>
+          </button>
         </Tooltip>
+        <LeaveEditorDialog
+          open={leaveOpen}
+          designName={projectTitle}
+          onSave={async () => !!(await saveProjectToCloud())}
+          onLeave={() => {
+            setLeaveOpen(false);
+            goHome();
+          }}
+          onStay={() => setLeaveOpen(false)}
+        />
 
         <span aria-hidden className="max-md:hidden h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1.5 shrink-0" />
 
