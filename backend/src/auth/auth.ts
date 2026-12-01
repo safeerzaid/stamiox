@@ -4,7 +4,8 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { username } from 'better-auth/plugins';
 import { isPasswordCompromised } from 'better-auth/plugins/haveibeenpwned';
 import { createAuthMiddleware, APIError, getSessionFromCtx } from 'better-auth/api';
-import { PrismaClient } from '../generated/auth-prisma';
+import { authPrisma } from './auth-prisma';
+import { recordLoginEvent, type LoginMethod } from './login-events';
 import { db } from '../services/db.service';
 import { hashPassword, verifyPassword, isLegacyBcryptHash } from './password';
 import { sendEmail, simpleEmail, isUndeliverable } from './email';
@@ -49,7 +50,11 @@ const extraOrigins = (process.env.TRUSTED_ORIGINS || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
-export const authPrisma = new PrismaClient();
+export { authPrisma };
+
+/** facts about one auth request, noted before it runs and read after it (for login activity) */
+const attemptInfo = new WeakMap<object, { method?: LoginMethod; resetUserId?: string | null }>();
+const attemptKey = (ctx: { request?: unknown; headers?: unknown }) => (ctx.request ?? ctx.headers ?? null) as object | null;
 
 /** placeholder for accounts without an email: reserved .invalid domain, never sent to */
 export const placeholderEmail = (userId: string) => `${userId}@no-email.invalid`;
@@ -168,6 +173,18 @@ export const auth = betterAuth({
 
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // login activity: sign-outs, and facts the after-hook needs
+      const key = attemptKey(ctx);
+      if (ctx.path === '/sign-out') {
+        const current = await getSessionFromCtx(ctx).catch(() => null);
+        if (current) await recordLoginEvent({ userId: current.user.id, result: 'success', method: 'sign_out', headers: ctx.headers });
+      }
+      if (ctx.path === '/reset-password' && key) {
+        const token = String((ctx.body as { token?: unknown } | undefined)?.token ?? '');
+        const v = token ? await authPrisma.verification.findFirst({ where: { identifier: `reset-password:${token}` }, select: { value: true } }) : null;
+        attemptInfo.set(key, { method: 'password_reset', resetUserId: v?.value ?? null });
+      }
+
       // passwords known from data breaches are refused (sign-up, reset, change)
       const body = (ctx.body ?? {}) as { password?: unknown; newPassword?: unknown };
       if (ctx.path === '/sign-up/email' && typeof body.password === 'string') await rejectIfBreached(body.password);
@@ -201,6 +218,8 @@ export const auth = betterAuth({
           // a mobile number typed in the username box → that account's username (same errors,
           // same rate limit and same password check as a username login)
           if (looksLikeMobile(id) && !/[a-z]/i.test(id)) {
+            const k = attemptKey(ctx);
+            if (k) attemptInfo.set(k, { method: 'mobile' });
             const mobile = normalizeMobile(id);
             let match = mobile ? await authPrisma.user.findUnique({ where: { mobile }, select: { username: true } }) : null;
             if (!match) {
@@ -256,6 +275,32 @@ export const auth = betterAuth({
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
+      // login activity (recorded here, on the server only — the visitor's answer is unchanged)
+      if (ctx.path === '/sign-in/email' || ctx.path === '/sign-in/username') {
+        const key = attemptKey(ctx);
+        const method: LoginMethod = (key && attemptInfo.get(key)?.method) || (ctx.path === '/sign-in/email' ? 'email' : 'username');
+        const ok = ctx.context.newSession;
+        let userId: string | null = ok ? ok.user.id : null;
+        let result: 'success' | 'wrong_password' | 'unknown_account' | 'disabled' = 'success';
+        if (!ok) {
+          const b = (ctx.body ?? {}) as { email?: unknown; username?: unknown };
+          const found =
+            ctx.path === '/sign-in/email'
+              ? typeof b.email === 'string' && (await authPrisma.user.findUnique({ where: { email: b.email.trim().toLowerCase() }, select: { id: true } }))
+              : typeof b.username === 'string' && (await authPrisma.user.findUnique({ where: { username: b.username.trim().toLowerCase() }, select: { id: true } }));
+          userId = found ? found.id : null;
+          const profile = userId ? await db.findUserById(userId) : null;
+          result = !userId ? 'unknown_account' : profile?.status && profile.status !== 'ACTIVE' ? 'disabled' : 'wrong_password';
+        }
+        await recordLoginEvent({ userId, result, method, headers: ctx.headers });
+      }
+      if (ctx.path === '/reset-password') {
+        const key = attemptKey(ctx);
+        const info = key ? attemptInfo.get(key) : undefined;
+        const failed = ctx.context.returned instanceof APIError || (ctx.context.returned instanceof Response && !ctx.context.returned.ok);
+        await recordLoginEvent({ userId: info?.resetUserId ?? null, result: failed ? 'error' : 'success', method: 'password_reset', headers: ctx.headers });
+      }
+
       // an old bcrypt password → re-save it as Argon2id right after the first successful login
       if ((ctx.path === '/sign-in/email' || ctx.path === '/sign-in/username') && ctx.context.newSession) {
         const userId = ctx.context.newSession.user.id;

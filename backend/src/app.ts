@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
+import { recordLoginEvent } from './auth/login-events';
 import { config } from './config';
 import { auth } from './auth/auth';
 import apiRoutes from './routes';
@@ -21,6 +22,14 @@ export function createApp() {
 
   // Authentication (Better Auth). Mounted BEFORE the JSON body parser, which would otherwise
   // consume the request body (Better Auth docs, Express integration).
+  // login activity: attempts refused for "too many tries" never reach the login hooks — record them here
+  app.use('/api/auth/sign-in', (req, res, next) => {
+    res.on('finish', () => {
+      if (res.statusCode !== 429) return;
+      recordLoginEvent({ result: 'rate_limited', method: req.path.startsWith('/email') ? 'email' : 'username', headers: req.headers, ipFallback: req.socket.remoteAddress }).catch(() => {});
+    });
+    next();
+  });
   app.all('/api/auth/*', toNodeHandler(auth));
 
   app.use(express.json({ limit: '50mb' }));

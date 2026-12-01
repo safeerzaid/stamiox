@@ -15,7 +15,9 @@ export async function startServer() {
 /** Empties the auth tables of the TEST database (setup.ts guarantees it is local *test*). */
 export async function resetAuthTables() {
   const { authPrisma } = await import('../src/auth/auth');
-  await authPrisma.$executeRawUnsafe('TRUNCATE TABLE "session", "account", "verification", "rateLimit", "user" CASCADE');
+  await authPrisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "session", "account", "verification", "rateLimit", "user", "login_event", "design", "favourite", "export_record", "activity", "audit_log", "view_as_grant", "ai_usage", "app_meta" CASCADE'
+  );
 }
 
 let ipCounter = 1;

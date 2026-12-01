@@ -126,7 +126,7 @@ export const Footer: React.FC = () => {
             <Link href="/templates" className="hover:text-white transition-colors">
               Products & Features
             </Link>
-            <Link href="/resources" className="hover:text-white transition-colors">
+            <Link href="/privacy" className="hover:text-white transition-colors">
               Privacy Policy
             </Link>
             <Link href="/resources" className="hover:text-white transition-colors">

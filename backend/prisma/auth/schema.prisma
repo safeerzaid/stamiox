@@ -90,3 +90,143 @@ model RateLimit {
 
   @@map("rateLimit")
 }
+
+// ───────────────────────── App data (dashboards) ─────────────────────────
+// Same database. Designs, favourites, exports and the activity feed move here from db.json
+// (scripts/migrate-content.ts, run with a backup, a dry run and approval). Until that migration
+// has run (AppMeta "content_migrated_at"), the app keeps using db.json for them.
+
+// one row per sign-in attempt, sign-out and password reset — kept 90 days (daily cleanup).
+// Never holds a password, a typed identifier, a token or a code.
+model LoginEvent {
+  id        String   @id
+  userId    String?  // empty when no account matched
+  result    String   // success | wrong_password | unknown_account | rate_limited | disabled | error
+  method    String   // email | username | mobile | sign_out | password_reset
+  ip        String?
+  userAgent String?
+  device    String?  // Desktop | Mobile | Tablet
+  browser   String?  // e.g. Chrome 131
+  os        String?  // e.g. Android 14
+  country   String?  // from the hosting provider's headers when present (approximate)
+  region    String?
+  city      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("login_event")
+}
+
+model Design {
+  id          String   @id
+  userId      String
+  title       String
+  description String?
+  category    String   @default("custom")
+  shape       String
+  widthMm     Float
+  heightMm    Float
+  inkColor    String
+  elements    Json
+  thumbnailSvg String?
+  isTemplate  Boolean  @default(false)
+  isPublic    Boolean  @default(false)
+  sizeBytes   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+  @@map("design")
+}
+
+model Favourite {
+  id         String   @id
+  userId     String
+  templateId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, templateId])
+  @@map("favourite")
+}
+
+model ExportRecord {
+  id        String   @id
+  userId    String
+  format    String
+  title     String?
+  designId  String?  // the saved design it came from (newer exports)
+  kind      String?  // single | a4
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("export_record")
+}
+
+model Activity {
+  id          String   @id
+  type        String
+  userId      String?  // empty for guests and the system
+  description String
+  meta        Json?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("activity")
+}
+
+// who did what in the admin dashboard, incl. every super-admin look at a user's data. Insert-only.
+model AuditLog {
+  id           String   @id
+  actorId      String
+  actorRole    String
+  action       String
+  targetUserId String?
+  reason       String?
+  meta         Json?
+  ip           String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetUserId, createdAt])
+  @@map("audit_log")
+}
+
+// "View as user": read-only, a reason, 15 minutes, never another super_admin
+model ViewAsGrant {
+  id           String    @id
+  adminId      String
+  targetUserId String
+  reason       String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  endedAt      DateTime?
+
+  @@index([adminId, expiresAt])
+  @@map("view_as_grant")
+}
+
+model AiUsage {
+  id           String   @id
+  userId       String
+  kind         String   // generate | refine
+  status       String   // ok | error | limited
+  model        String?
+  inputTokens  Int?
+  outputTokens Int?
+  ms           Int?
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("ai_usage")
+}
+
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("app_meta")
+}
