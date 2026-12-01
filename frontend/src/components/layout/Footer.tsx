@@ -70,14 +70,15 @@ export const Footer: React.FC = () => {
           </div>
 
           <nav aria-label="Footer" className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-8 sm:gap-x-16">
-            {FOOTER_COLUMNS.map((col) => (
-              <div key={col.title}>
+            {FOOTER_COLUMNS.map((col, i) => (
+              // phones: 2 columns side by side, the third one full width (its longer links stay on one line)
+              <div key={col.title} className={i === FOOTER_COLUMNS.length - 1 ? 'col-span-2 sm:col-span-1' : undefined}>
                 <h4 className="font-semibold text-[#a9c1ff] mb-2 text-xs uppercase tracking-wider">{col.title}</h4>
                 {/* each link is a 48 px tap target (site-theme.css), so no extra gap between them */}
                 <ul className="font-medium text-[#e6edff] text-sm">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      <Link href={l.href} className="hover:text-white hover:underline transition-colors">
+                      <Link href={l.href} className="whitespace-nowrap hover:text-white hover:underline transition-colors">
                         {l.label}
                       </Link>
                     </li>
