@@ -157,8 +157,14 @@ export const STAMP_MOUNT_PRESETS: StampMountPreset[] = [
 ];
 
 // Standard Rubber Stamp Inks (Official Black Only)
+/** The usual stamp-pad ink colours (any other colour can be picked with "Custom"). */
 export const STAMP_INK_COLORS = [
   { id: 'stamp-black', name: 'Stamp Black (Official)', hex: '#111827', label: 'Black' },
+  { id: 'stamp-blue', name: 'Stamp Blue', hex: '#1e3a8a', label: 'Blue' },
+  { id: 'stamp-violet', name: 'Stamp Violet (Office)', hex: '#5b21b6', label: 'Violet' },
+  { id: 'stamp-red', name: 'Stamp Red', hex: '#b91c1c', label: 'Red' },
+  { id: 'stamp-green', name: 'Stamp Green', hex: '#15803d', label: 'Green' },
+  { id: 'stamp-brown', name: 'Stamp Brown', hex: '#78350f', label: 'Brown' },
 ];
 
 export interface FontOption {

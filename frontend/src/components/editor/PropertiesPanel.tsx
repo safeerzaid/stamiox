@@ -1950,7 +1950,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
               </div>
             );
           })()}
-          <div className="flex items-center gap-2" role="radiogroup" aria-label="Ink color">
+          <div className="flex flex-wrap items-center gap-2.5 p-0.5" role="radiogroup" aria-label="Ink color">
             {STAMP_INK_COLORS.map((c) => {
               const active = c.hex.toLowerCase() === (inkColor || '').toLowerCase();
               return (
@@ -1969,6 +1969,31 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                 />
               );
             })}
+            {/* any other colour */}
+            {(() => {
+              const isCustom = !STAMP_INK_COLORS.some((c) => c.hex.toLowerCase() === (inkColor || '').toLowerCase());
+              return (
+                <label
+                  title="Custom colour"
+                  className={`relative w-7 h-7 rounded-full cursor-pointer transition-transform hover:scale-110 ${
+                    isCustom ? 'ring-2 ring-offset-2 ring-[#0d99ff]' : 'ring-1 ring-black/10 dark:ring-white/10'
+                  }`}
+                  style={{
+                    background: isCustom
+                      ? inkColor
+                      : 'conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
+                  }}
+                >
+                  <span className="sr-only">Custom ink colour</span>
+                  <input
+                    type="color"
+                    value={/^#[0-9a-f]{6}$/i.test(inkColor || '') ? inkColor : '#111827'}
+                    onChange={(e) => setInkColor(e.target.value)}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </label>
+              );
+            })()}
           </div>
         </section>
 
