@@ -324,7 +324,7 @@ export const Header: React.FC = () => {
             <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
             <Link
               href="/editor"
-              className="inline-flex items-center gap-1.5 h-9 !min-h-[36px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] whitespace-nowrap font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
+              className="inline-flex items-center gap-1.5 h-11 !min-h-[44px] px-3 min-[360px]:px-4 sm:px-5 rounded-full bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] whitespace-nowrap font-semibold transition-all duration-200 hover:scale-[1.02] shadow-sm hover:shadow"
             >
               <Plus className="hidden sm:block w-4 h-4" strokeWidth={2.4} aria-hidden />
               Start Designing
@@ -334,7 +334,7 @@ export const Header: React.FC = () => {
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                 aria-label="Account menu"
                 aria-expanded={isUserMenuOpen}
-                className="flex items-center gap-2 min-h-[48px] p-1.5 pl-3.5 pr-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 text-sm font-semibold text-slate-800 shadow-2xs cursor-pointer select-none click-pulse"
+                className="flex items-center gap-2 h-11 !min-h-[44px] py-0 pl-3.5 pr-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-102 active:scale-95 active:duration-100 text-sm font-semibold text-slate-800 shadow-2xs cursor-pointer select-none click-pulse"
               >
                 <span className="hidden sm:inline max-w-[110px] truncate text-[16px] font-semibold text-slate-700">
                   {user.name?.split(' ')[0]}
