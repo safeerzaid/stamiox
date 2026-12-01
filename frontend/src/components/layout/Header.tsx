@@ -209,8 +209,9 @@ export const Header: React.FC = () => {
   }, []);
 
   // Hide global header on full-screen Studio editor page
-  // full-screen pages: Studio and the sign-in page
-  if (pathname === '/editor' || pathname === '/login' || pathname === '/ar-preview' || pathname.startsWith('/admin')) {
+  // full-screen pages: Studio, the sign-in page and the other account pages
+  const FULL_SCREEN = ['/editor', '/login', '/forgot-password', '/reset-password', '/verify-email', '/add-email', '/ar-preview'];
+  if (FULL_SCREEN.includes(pathname) || pathname.startsWith('/admin')) {
     return null;
   }
 

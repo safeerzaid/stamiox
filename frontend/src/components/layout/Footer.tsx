@@ -10,9 +10,10 @@ import { StampSeal } from '../common/StampSeal';
 export const Footer: React.FC = () => {
   const pathname = usePathname();
 
-  // full-screen pages: Studio and the sign-in page
+  // full-screen pages: Studio, the sign-in page and the other account pages
   // the admin dashboard has its own shell
-  if (pathname === '/editor' || pathname === '/login' || pathname === '/ar-preview' || pathname.startsWith('/admin')) {
+  const FULL_SCREEN = ['/editor', '/login', '/forgot-password', '/reset-password', '/verify-email', '/add-email', '/ar-preview'];
+  if (FULL_SCREEN.includes(pathname) || pathname.startsWith('/admin')) {
     return null;
   }
 
