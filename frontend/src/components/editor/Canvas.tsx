@@ -2879,15 +2879,18 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               </div>
           )}
 
-          {/* 1. Canvas Quick Actions Bar */}
+          {/* 1. Canvas Quick Actions Bar — the frame stays whole; only the buttons inside scroll (and fade at the edges) */}
           <div
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
+          className="pointer-events-auto max-w-full min-w-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg shadow-slate-900/5 transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] animate-in fade-in"
+        >
+          <div
           ref={quickBarRef}
           onScroll={(e) => syncFade(e.currentTarget)}
           data-fade-l="false"
           data-fade-r="false"
-          className="edge-fade no-scrollbar pointer-events-auto max-w-full overflow-x-auto overscroll-x-contain flex items-center gap-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 max-md:px-1.5 rounded-xl shadow-lg shadow-slate-900/5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] animate-in fade-in"
+          className="edge-fade no-scrollbar max-w-full overflow-x-auto overscroll-x-contain flex items-center gap-0.5 p-1 max-md:px-1.5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap"
         >
 
           {(() => {
@@ -2911,8 +2914,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
 
                 {/* Stamp shape: the whole design (borders, inner rings, curved text) changes with it */}
-                <div role="radiogroup" aria-label="Stamp shape" className="flex items-center gap-0.5 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-50/80 dark:bg-slate-800/50 pl-1.5 pr-0.5 py-0.5">
-                  <span aria-hidden className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 mr-0.5 whitespace-nowrap">Stamp shape</span>
+                <div role="radiogroup" aria-label="Stamp shape" className="shrink-0 flex items-center gap-0.5 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-50/80 dark:bg-slate-800/50 pl-1.5 max-md:pl-0.5 pr-0.5 py-0.5">
+                  <span aria-hidden className="max-md:hidden text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 mr-0.5 whitespace-nowrap">Stamp shape</span>
                   {([
                     { s: 'ROUND', label: 'Round stamp', icon: <circle cx="8" cy="8" r="6" /> },
                     { s: 'OVAL', label: 'Oval stamp', icon: <ellipse cx="8" cy="8" rx="7" ry="4.6" /> },
@@ -3016,6 +3019,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
               </>
             );
           })()}
+          </div>
         </div>
 
         {/* 2. Primary Stamp Design Bottom Dock */}
