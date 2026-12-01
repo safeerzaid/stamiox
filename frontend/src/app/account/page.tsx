@@ -83,7 +83,7 @@ function Preview({ shape, widthMm, heightMm, inkColor, elements }: { shape: stri
       return '';
     }
   }, [shape, widthMm, heightMm, inkColor, elements]);
-  return <div className="w-full aspect-square p-4 flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="w-full aspect-square p-3 flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /* ───────────── add a template: upload a file, or design a new one ───────────── */
@@ -209,7 +209,7 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
           {msg}
         </p>
       )}
-      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
         {data.items.map((d) => (
           <Card key={d.id} className="overflow-hidden flex flex-col">
             <button
@@ -223,15 +223,14 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
             >
               <Preview shape={d.shape} widthMm={d.widthMm} heightMm={d.heightMm} inkColor={d.inkColor} elements={d.elementsJson} />
             </button>
-            <div className="p-4 flex-1 flex flex-col gap-1">
-              <p className="font-semibold text-[16px] text-slate-900 dark:text-white truncate" title={d.title}>
+            <div className="p-3 flex-1 flex flex-col gap-0.5">
+              <p className="font-semibold text-[14.5px] text-slate-900 dark:text-white truncate" title={d.title}>
                 {d.title}
               </p>
-              <p className="text-[14px] text-slate-500 dark:text-slate-400">
-                {d.shape === 'ROUND' ? `Ø ${d.widthMm} mm` : `${d.widthMm} × ${d.heightMm} mm`} · {formatBytes(d.sizeBytes)}
+              <p className="text-[13px] text-slate-500 dark:text-slate-400 truncate">
+                {d.shape === 'ROUND' ? `Ø ${d.widthMm} mm` : `${d.widthMm} × ${d.heightMm} mm`} · {day(d.updatedAt)}
               </p>
-              <p className="text-[14px] text-slate-500 dark:text-slate-400">Changed {day(d.updatedAt)}</p>
-              <div className="mt-3 grid grid-cols-2 gap-1.5">
+              <div className="mt-2 grid grid-cols-2 xl:grid-cols-4 gap-1">
                 <button
                   type="button"
                   disabled={busyId === d.id}
@@ -239,26 +238,32 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
                     const title = window.prompt('New name', d.title)?.trim();
                     if (title && title !== d.title) act(d.id, () => meFetch(`/me/designs/${d.id}`, { method: 'PATCH', json: { title } }), `Renamed to “${title}”.`);
                   }}
-                  className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 text-[14px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                  aria-label="Rename"
+                  title="Rename"
+                  className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 hover:text-[#1a47b0] dark:hover:bg-slate-800"
                 >
-                  <Pencil className="w-4 h-4" aria-hidden /> Rename
+                  <Pencil className="w-4 h-4" aria-hidden />
                 </button>
                 <button
                   type="button"
                   disabled={busyId === d.id}
                   onClick={() => act(d.id, () => meFetch(`/me/designs/${d.id}/duplicate`, { method: 'POST' }), `Copied “${d.title}”.`)}
-                  className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 text-[14px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                  aria-label="Copy"
+                  title="Make a copy"
+                  className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 hover:text-[#1a47b0] dark:hover:bg-slate-800"
                 >
-                  <Copy className="w-4 h-4" aria-hidden /> Copy
+                  <Copy className="w-4 h-4" aria-hidden />
                 </button>
                 {!templates && (
                   <button
                     type="button"
                     disabled={busyId === d.id}
                     onClick={() => act(d.id, () => meFetch(`/me/designs/${d.id}/template`, { method: 'POST' }), `“${d.title}” was added to your templates.`)}
-                    className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 text-[14px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                    aria-label="Make template"
+                    title="Save as a template to reuse"
+                    className="h-9 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 hover:text-[#1a47b0] dark:hover:bg-slate-800"
                   >
-                    <BookmarkPlus className="w-4 h-4" aria-hidden /> Make template
+                    <BookmarkPlus className="w-4 h-4" aria-hidden />
                   </button>
                 )}
                 <button
@@ -267,9 +272,11 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
                   onClick={() => {
                     if (window.confirm(`Delete “${d.title}”? This cannot be undone.`)) act(d.id, () => meFetch(`/me/designs/${d.id}`, { method: 'DELETE' }), `Deleted “${d.title}”.`);
                   }}
-                  className="h-11 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 flex items-center justify-center gap-1 text-[14px] cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                  aria-label="Delete"
+                  title="Delete"
+                  className="h-9 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 flex items-center justify-center cursor-pointer hover:bg-rose-50 dark:hover:bg-rose-950/40"
                 >
-                  <Trash2 className="w-4 h-4" aria-hidden /> Delete
+                  <Trash2 className="w-4 h-4" aria-hidden />
                 </button>
               </div>
             </div>
@@ -338,7 +345,7 @@ function Favourites() {
   if (!data.items.length) return <Empty>No favourites yet. Tap the ♡ on any ready design to keep it here.</Empty>;
   return (
     <>
-      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
         {data.items.map((f) => (
           <Card key={f.templateId} className="overflow-hidden flex flex-col">
             <button
@@ -354,15 +361,15 @@ function Favourites() {
             >
               {f.defaultData ? <Preview shape={f.shape} widthMm={f.widthMm} heightMm={f.heightMm} inkColor={f.defaultData.inkColor} elements={f.defaultData.elements} /> : <div className="aspect-square" />}
             </button>
-            <div className="p-4 flex items-center gap-2">
-              <p className="flex-1 min-w-0 font-semibold text-[16px] truncate text-slate-900 dark:text-white">{f.title}</p>
+            <div className="p-3 flex items-center gap-2">
+              <p className="flex-1 min-w-0 font-semibold text-[14.5px] truncate text-slate-900 dark:text-white">{f.title}</p>
               <button
                 type="button"
                 onClick={() => {
                   toggleFavourite(f.templateId);
                   setTimeout(() => setReload((n) => n + 1), 400);
                 }}
-                className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-[14px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[13px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Remove
               </button>
