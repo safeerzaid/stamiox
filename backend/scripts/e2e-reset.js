@@ -25,9 +25,18 @@ if (!onlyLimits) for (const dir of [path.join(root, 'data-store-test', 'e2e'), p
 
 const { PrismaClient } = require('../src/generated/auth-prisma');
 const prisma = new PrismaClient();
-prisma
-  .$executeRawUnsafe(onlyLimits ? 'TRUNCATE TABLE "rateLimit"' : 'TRUNCATE TABLE "session", "account", "verification", "rateLimit", "user" CASCADE')
-  .then(() => console.log(onlyLimits ? 'e2e-reset: rate-limit counters cleared' : 'e2e-reset: test auth tables and e2e folders emptied'))
+// the browser tests' own super admin (created from ADMIN_EMAIL when the test backend starts) is kept
+const keep = (process.env.E2E_ADMIN_EMAIL || '').toLowerCase();
+const APP_TABLES = '"verification", "rateLimit", "login_event", "design", "favourite", "export_record", "activity", "audit_log", "view_as_grant", "ai_usage", "app_meta"';
+const job = onlyLimits
+  ? prisma.$executeRawUnsafe('TRUNCATE TABLE "rateLimit"')
+  : prisma.$transaction([
+      prisma.$executeRawUnsafe('DELETE FROM "user" WHERE email <> $1', keep),
+      prisma.$executeRawUnsafe('DELETE FROM "session"'),
+      prisma.$executeRawUnsafe(`TRUNCATE TABLE ${APP_TABLES}`),
+    ]);
+job
+  .then(() => console.log(onlyLimits ? 'e2e-reset: rate-limit counters cleared' : 'e2e-reset: test accounts and data emptied'))
   .catch((e) => {
     console.error('e2e-reset failed:', e.message);
     process.exitCode = 1;

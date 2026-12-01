@@ -117,3 +117,28 @@ describe('protected routes', () => {
     expect((await v.get('/api/projects')).status).toBe(200);
   });
 });
+
+describe('start-up admin from .env', () => {
+  it('restores a missing login account for the admin profile, with the same id', async () => {
+    const email = `owner-${Date.now()}@example.com`;
+    const profile = await db.createUser({ email, name: 'Owner', passwordHash: '' });
+    await db.updateUser(profile.id, { role: 'SUPER_ADMIN' });
+    const env = { e: process.env.ADMIN_EMAIL, p: process.env.ADMIN_PASSWORD };
+    process.env.ADMIN_EMAIL = email;
+    process.env.ADMIN_PASSWORD = 'Owner-Lantern-Harbor-2026';
+    try {
+      const { bootstrapAdmin } = await import('../src/admin/bootstrap');
+      await bootstrapAdmin();
+      const login = await prisma.user.findUnique({ where: { email } });
+      expect(login?.id).toBe(profile.id);
+      expect(login?.emailVerified).toBe(true);
+      expect((await db.findUserById(profile.id)).role).toBe('SUPER_ADMIN');
+      const v = new Visitor(base);
+      expect((await v.post('/api/auth/sign-in/email', { email, password: 'Owner-Lantern-Harbor-2026' })).status).toBe(200);
+      expect((await v.get('/api/admin/auth/me')).status).toBe(200);
+    } finally {
+      process.env.ADMIN_EMAIL = env.e;
+      process.env.ADMIN_PASSWORD = env.p;
+    }
+  });
+});

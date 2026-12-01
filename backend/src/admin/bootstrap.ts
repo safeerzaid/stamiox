@@ -27,7 +27,28 @@ export async function bootstrapAdmin() {
       console.log(`🔐 ${email} is now a Super Admin`);
     }
     // the owner's own email from .env is trusted, so admin login works without a confirmation mail
-    if (await authPrisma.user.findUnique({ where: { id: existing.id }, select: { id: true } })) await markEmailConfirmed(existing.id);
+    if (await authPrisma.user.findUnique({ where: { id: existing.id }, select: { id: true } })) {
+      await markEmailConfirmed(existing.id);
+    } else {
+      // the site profile exists but its login account is missing (e.g. the login database was reset):
+      // create the login account again, with the same id so designs and history stay linked
+      const password = process.env.ADMIN_PASSWORD || '';
+      if (password.length < 10) {
+        console.warn('⚠️  The admin has no login account and ADMIN_PASSWORD is not set (10+ characters) — admin login is not possible.');
+        return;
+      }
+      await createLoginAccount({ id: existing.id, email, name: existing.name || 'StampDraw Admin', password });
+      console.log(`🔐 Login account restored for the Super Admin ${email}`);
+    }
+    return;
+  }
+  // the login account exists but its site profile is missing (e.g. the data folder was reset): re-create the profile
+  const login = await authPrisma.user.findUnique({ where: { email }, select: { id: true, name: true } });
+  if (login) {
+    await db.createUser({ id: login.id, email, name: login.name || 'StampDraw Admin', passwordHash: '' });
+    await db.updateUser(login.id, { role: 'SUPER_ADMIN', status: 'ACTIVE' });
+    await markEmailConfirmed(login.id);
+    console.log(`🔐 ${email} is a Super Admin (profile restored)`);
     return;
   }
   const password = process.env.ADMIN_PASSWORD || '';

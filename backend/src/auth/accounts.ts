@@ -6,9 +6,11 @@
 import { auth, authPrisma } from './auth';
 import { hashPassword } from './password';
 
-export async function createLoginAccount(input: { email: string; name: string; password: string }): Promise<string> {
+/** id: keep an existing site profile's id, so its designs and history stay linked */
+export async function createLoginAccount(input: { email: string; name: string; password: string; id?: string }): Promise<string> {
   const ctx = await auth.$context;
   const user = await ctx.internalAdapter.createUser({
+    ...(input.id ? { id: input.id } : {}),
     email: input.email.trim().toLowerCase(),
     name: input.name.trim(),
     emailVerified: true,

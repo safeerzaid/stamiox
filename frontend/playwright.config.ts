@@ -8,6 +8,10 @@ import path from 'path';
  *   website  → http://localhost:3055, built into .next-e2e
  * global-setup empties the test auth tables and the e2e data/email folders first.
  */
+/** the browser tests' own super admin, created by the test backend at start (never used anywhere else) */
+export const E2E_ADMIN = { email: 'e2e-superadmin@example.com', password: 'E2e-Lantern-Admin-2026' };
+process.env.E2E_ADMIN_EMAIL = E2E_ADMIN.email; // the reset keeps this account
+
 const BACKEND_PORT = 5055;
 const WEB_PORT = 3055;
 const backendDir = path.join(__dirname, '..', 'backend');
@@ -43,9 +47,10 @@ export default defineConfig({
         BETTER_AUTH_URL: `http://localhost:${WEB_PORT}`,
         DATA_STORE_DIR: path.join(backendDir, 'data-store-test', 'e2e'),
         EMAIL_CAPTURE_DIR: path.join(backendDir, '.mail-outbox', 'e2e'),
-        // no admin account is created in the test data folder
-        ADMIN_EMAIL: '',
-        ADMIN_PASSWORD: '',
+        // the test super admin (test database only)
+        ADMIN_EMAIL: E2E_ADMIN.email,
+        ADMIN_PASSWORD: E2E_ADMIN.password,
+        ADMIN_NAME: 'E2E Super Admin',
       },
     },
     {
