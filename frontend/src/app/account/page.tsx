@@ -3,14 +3,14 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Copy, Download, FileText, Heart, KeyRound, LayoutGrid, Loader2, LogOut, Pencil, ShieldCheck, Smartphone, Monitor, Trash2, User, Stamp } from 'lucide-react';
+import { Copy, Download, FileText, Heart, KeyRound, LayoutGrid, Loader2, LogOut, Pencil, ShieldCheck, Smartphone, Monitor, Trash2, User, Stamp, Upload, Plus, BookmarkPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useEditor } from '../../context/EditorContext';
 import { authClient } from '../../lib/auth-client';
 import { generateStampSvg } from '../../lib/svg-generator';
 import { meFetch, formatBytes, type MyDesign, type MyExport, type MyFavourite, type MyLogin, type MyProfile, type MySession, type MySummary, type Paged } from '../../lib/account-api';
 import { localOnlyFavourites, addLocalFavouritesToAccount, useFavouriteTemplates } from '../../lib/favourite-templates';
-import { loadMyTemplates } from '../../lib/template-io';
+import { loadMyTemplates, importTemplateFile } from '../../lib/template-io';
 
 type Tab = 'overview' | 'designs' | 'templates' | 'exports' | 'favourites' | 'profile' | 'security';
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
@@ -86,6 +86,83 @@ function Preview({ shape, widthMm, heightMm, inkColor, elements }: { shape: stri
   return <div className="w-full aspect-square p-4 flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
+/* ───────────── add a template: upload a file, or design a new one ───────────── */
+function TemplateTools({ onAdded }: { onAdded: () => void }) {
+  const router = useRouter();
+  const { resetToBlank } = useEditor();
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const found = [];
+      for (const f of Array.from(files).slice(0, 20)) found.push(...(await importTemplateFile(f, { shape: 'ROUND', widthMm: 40, heightMm: 40 })));
+      if (!found.length) throw new Error('No stamp design was found in that file.');
+      const r = await meFetch<{ added: number; skipped: string[] }>('/me/templates/import', {
+        method: 'POST',
+        json: { templates: found.map((t) => ({ title: t.title, shape: t.shape, widthMm: t.widthMm, heightMm: t.heightMm, inkColor: t.defaultData?.inkColor, elements: t.defaultData?.elements })) },
+      });
+      setMsg({ ok: r.added > 0, text: r.added ? `Added ${r.added} template${r.added > 1 ? 's' : ''}.` : 'These templates are already in your account.' });
+      onAdded();
+    } catch (e: any) {
+      setMsg({ ok: false, text: e.message || 'This file could not be added.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mb-5">
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          className="h-12 px-5 rounded-xl bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[16px] font-semibold flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+        >
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Upload className="w-4 h-4" aria-hidden />}
+          Upload template
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            resetToBlank();
+            router.push('/editor');
+          }}
+          className="h-12 px-5 rounded-xl border border-slate-300 dark:border-slate-700 text-[16px] font-medium flex items-center gap-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+        >
+          <Plus className="w-4 h-4" aria-hidden />
+          Design a new one
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          accept=".json,application/json,image/png,image/jpeg,image/webp,image/svg+xml"
+          className="hidden"
+          aria-label="Choose template files"
+          onChange={(e) => {
+            upload(e.target.files);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      <p className="mt-2 text-[14px] text-slate-500 dark:text-slate-400">
+        Upload a StampDraw template file (.json) or a picture of a stamp. You can also turn any saved design into a template with “Make template”.
+      </p>
+      {msg && (
+        <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-[15px] ${msg.ok ? 'text-emerald-600' : 'text-rose-600'}`}>
+          {msg.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ───────────── designs / templates ───────────── */
 function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: () => void }) {
   const router = useRouter();
@@ -114,11 +191,19 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
     }
   };
 
+  const tools = templates ? <TemplateTools onAdded={refresh} /> : null;
   if (error) return <Failed text={error} />;
   if (!data) return <Busy />;
-  if (!data.items.length) return <Empty>{templates ? 'No templates saved yet. In the Studio, use Save ▸ “Save a copy to reuse”.' : 'No saved designs yet.'}</Empty>;
+  if (!data.items.length)
+    return (
+      <>
+        {tools}
+        <Empty>{templates ? 'No templates yet. Upload one, design a new one, or use “Make template” on a saved design.' : 'No saved designs yet.'}</Empty>
+      </>
+    );
   return (
     <>
+      {tools}
       {msg && (
         <p role="status" className="mb-4 text-[15px] text-slate-600 dark:text-slate-300">
           {msg}
@@ -146,7 +231,7 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
                 {d.shape === 'ROUND' ? `Ø ${d.widthMm} mm` : `${d.widthMm} × ${d.heightMm} mm`} · {formatBytes(d.sizeBytes)}
               </p>
               <p className="text-[14px] text-slate-500 dark:text-slate-400">Changed {day(d.updatedAt)}</p>
-              <div className="mt-3 grid grid-cols-3 gap-1.5">
+              <div className="mt-3 grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   disabled={busyId === d.id}
@@ -166,6 +251,16 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
                 >
                   <Copy className="w-4 h-4" aria-hidden /> Copy
                 </button>
+                {!templates && (
+                  <button
+                    type="button"
+                    disabled={busyId === d.id}
+                    onClick={() => act(d.id, () => meFetch(`/me/designs/${d.id}/template`, { method: 'POST' }), `“${d.title}” was added to your templates.`)}
+                    className="h-11 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 text-[14px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <BookmarkPlus className="w-4 h-4" aria-hidden /> Make template
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busyId === d.id}
@@ -691,8 +786,8 @@ function AccountPage() {
             )}
           </div>
         ))}
-      {tab === 'designs' && <DesignGrid templates={false} onChanged={refreshSummary} />}
-      {tab === 'templates' && <DesignGrid templates onChanged={refreshSummary} />}
+      {tab === 'designs' && <DesignGrid key="designs" templates={false} onChanged={refreshSummary} />}
+      {tab === 'templates' && <DesignGrid key="templates" templates onChanged={refreshSummary} />}
       {tab === 'exports' && <Exports />}
       {tab === 'favourites' && <Favourites />}
       {tab === 'profile' && <Profile />}

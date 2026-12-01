@@ -35,6 +35,7 @@ router.get('/me/designs', authenticateToken, me.listMyDesigns);
 router.get('/me/templates', authenticateToken, me.listMyTemplates);
 router.patch('/me/designs/:id', authenticateToken, me.renameMyDesign);
 router.post('/me/designs/:id/duplicate', authenticateToken, me.duplicateMyDesign);
+router.post('/me/designs/:id/template', authenticateToken, me.templateFromMyDesign);
 router.delete('/me/designs/:id', authenticateToken, me.deleteMyDesign);
 router.post('/me/templates/import', authenticateToken, me.importMyTemplates);
 router.get('/me/exports', authenticateToken, me.listMyExports);

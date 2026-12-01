@@ -73,6 +73,17 @@ export const duplicateMyDesign = async (req: AuthRequest, res: Response) => {
   return res.status(201).json({ success: true, item: designItem(copy) });
 };
 
+/** a copy of my design, saved as a reusable template */
+export const templateFromMyDesign = async (req: AuthRequest, res: Response) => {
+  const p = await own(req);
+  if (!p) return res.status(404).json({ success: false, message: 'Design not found' });
+  if (ownDesigns(req.user!.id).length >= 500) return res.status(400).json({ success: false, message: 'You have reached 500 saved designs. Delete some first.' });
+  const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = p;
+  const title = str(req.body?.title, 120) || p.title;
+  const t = await db.createProject({ ...rest, title, category: 'my-templates', isTemplate: true, isPublic: false, isFeatured: undefined });
+  return res.status(201).json({ success: true, item: designItem(t) });
+};
+
 export const deleteMyDesign = async (req: AuthRequest, res: Response) => {
   const p = await own(req);
   if (!p) return res.status(404).json({ success: false, message: 'Design not found' });

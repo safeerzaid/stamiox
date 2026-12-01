@@ -138,13 +138,23 @@ describe('My account API', () => {
     expect((await prisma.design.findUnique({ where: { id: bDesignId } })).title).toBe('B private');
   });
 
+  it('make a template from my own design (someone else’s is “not found”)', async () => {
+    const r = await A.v.post(`/api/me/designs/${designIds[0]}/template`, { title: 'Seal template' });
+    expect(r.status).toBe(201);
+    expect(r.json.item).toMatchObject({ title: 'Seal template', isTemplate: true });
+    expect((await A.v.get('/api/me/templates')).json.items.map((t: any) => t.title)).toContain('Seal template');
+    expect((await A.v.post(`/api/me/designs/${bDesignId}/template`, {})).status).toBe(404);
+    // the original design is unchanged
+    expect((await A.v.get('/api/me/designs')).json.items.some((d: any) => d.id === designIds[0])).toBe(true);
+  });
+
   it('exports, favourites, summary and profile', async () => {
     const ex = await A.v.get('/api/me/exports');
     expect(ex.json.items[0]).toMatchObject({ format: 'png', title: 'Office seal', kind: 'single', designId: designIds[0] });
     const fav = await A.v.get('/api/me/favourites');
     expect(fav.json.items[0].templateId).toBe('template-round-10mm');
     const sum = await A.v.get('/api/me/summary');
-    expect(sum.json.counts.templates).toBe(1);
+    expect(sum.json.counts.templates).toBe(2);
     expect(sum.json.storageBytes).toBeGreaterThan(0);
     expect((await A.v.req('PATCH', '/api/me/profile', { name: 'Anna', company: 'Stamp Co' })).status).toBe(200);
     expect((await A.v.get('/api/me/profile')).json.profile).toMatchObject({ name: 'Anna', company: 'Stamp Co' });

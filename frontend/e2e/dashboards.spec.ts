@@ -58,6 +58,34 @@ test('My account: designs, security and profile', async ({ page }) => {
   await expect(page.getByText('Saved.')).toBeVisible();
 });
 
+test('My account: add templates — from a design and by uploading a file', async ({ page }) => {
+  await verifiedUser(page);
+  await saveDesign(page, 'Clinic seal');
+  await page.goto('/account?tab=designs');
+  await skipGuide(page);
+  await page.getByRole('button', { name: 'Make template' }).first().click();
+  await expect(page.getByRole('status')).toContainText('added to your templates');
+
+  const nav = page.getByRole('navigation', { name: 'Account sections' });
+  await nav.getByRole('button', { name: 'Templates' }).click();
+  await expect(page.getByRole('button', { name: 'Upload template' })).toBeVisible();
+  await expect(page.getByText('Clinic seal', { exact: true })).toBeVisible();
+  await expect(page.getByText('was added to your templates')).toHaveCount(0); // the Designs tab message does not carry over
+  await expect(page.getByRole('button', { name: 'Make template' })).toHaveCount(0); // not on templates themselves
+
+  const file = {
+    name: 'office-stamp.stampdraw.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ title: 'Uploaded office stamp', shape: 'ROUND', widthMm: 38, heightMm: 38, defaultData: { inkColor: '#111827', elements: [{ id: 'r1', type: 'ring', cx: 19, cy: 19, radius: 17, strokeWidth: 0.8 }] } })),
+  };
+  await page.getByLabel('Choose template files').setInputFiles(file);
+  await expect(page.getByText('Added 1 template.')).toBeVisible();
+  await expect(page.getByText('Uploaded office stamp')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Design a new one' }).click();
+  await page.waitForURL('**/editor**');
+});
+
 test('super admin: user page, view as user (read-only, banner, audited), logins, audit, limits, system', async ({ page, browser }) => {
   // a normal user with one design
   const userPage = await (await browser.newContext()).newPage();
