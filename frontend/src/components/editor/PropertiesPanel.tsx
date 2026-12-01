@@ -743,7 +743,15 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
   const [isFontDropdownOpen, setIsFontDropdownOpen] = useState(false);
   // the user's own uploaded fonts (.ttf / .otf / .woff), listed first
   const customFonts = useCustomFonts();
-  const allFonts = React.useMemo(() => [...customFonts.map(toFontOption), ...FONT_OPTIONS], [customFonts]);
+  // order in the picker: your uploaded fonts, then Arabic, then the rest (FONT_OPTIONS itself is unchanged — its first font is the default)
+  const allFonts = React.useMemo(
+    () => [
+      ...customFonts.map(toFontOption),
+      ...FONT_OPTIONS.filter((f) => f.category === 'arabic'),
+      ...FONT_OPTIONS.filter((f) => f.category !== 'arabic'),
+    ],
+    [customFonts]
+  );
   const fontFileRef = React.useRef<HTMLInputElement>(null);
   const [fontUploadMsg, setFontUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
@@ -1257,6 +1265,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                       {[
                         { id: 'ALL', label: 'All' },
                         ...(customFonts.length ? [{ id: 'custom', label: 'My fonts' }] : []),
+                        { id: 'arabic', label: 'Arabic' },
                         { id: 'sans', label: 'Sans' },
                         { id: 'serif', label: 'Serif' },
                         { id: 'bold', label: 'Bold' },
@@ -1264,7 +1273,6 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                         { id: 'mono', label: 'Dater' },
                         { id: 'vintage', label: 'Vintage' },
                         { id: 'indian', label: 'Indian' },
-                        { id: 'arabic', label: 'Arabic' },
                       ].map((cat) => (
                         <button
                           key={cat.id}
