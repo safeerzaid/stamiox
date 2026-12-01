@@ -9,6 +9,9 @@ import { useCustomFonts, addCustomFont, removeCustomFont, toFontOption, getCusto
 import { assessLogoQuality, vectorizeLogoMask, type LogoQuality } from '../../lib/vectorize';
 
 /** Font name drawn in its own font — the font is only downloaded once the row scrolls into view. */
+/** Clixio AI is not open to users yet: its tab shows "Coming soon" and does not open. Set to false to turn it on. */
+const AI_COMING_SOON = true;
+
 const LazyFontName: React.FC<{ name: string; value: string; sample?: string }> = ({ name, value, sample }) => {
   const ref = React.useRef<HTMLSpanElement>(null);
   const [shown, setShown] = React.useState(false);
@@ -742,6 +745,13 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
   } = useEditor();
 
   const [isFontDropdownOpen, setIsFontDropdownOpen] = useState(false);
+  // short "coming soon" note after pressing the Clixio AI tab
+  const [aiSoonNote, setAiSoonNote] = useState(false);
+  React.useEffect(() => {
+    if (!aiSoonNote) return;
+    const t = setTimeout(() => setAiSoonNote(false), 2800);
+    return () => clearTimeout(t);
+  }, [aiSoonNote]);
   // the user's own uploaded fonts (.ttf / .otf / .woff), listed first
   const customFonts = useCustomFonts();
   // order in the picker: your uploaded fonts, then Arabic, then the rest (FONT_OPTIONS itself is unchanged — its first font is the default)
@@ -963,11 +973,12 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
               {/* Clixio AI – glossy liquid pill with flowing rainbow waves */}
               <button
                 type="button"
-                onClick={() => setActiveRightTab('AI')}
+                onClick={() => (AI_COMING_SOON ? setAiSoonNote(true) : setActiveRightTab('AI'))}
                 role="tab"
                 aria-selected={activeRightTab === 'AI'}
+                aria-disabled={AI_COMING_SOON || undefined}
                 data-active={activeRightTab === 'AI'}
-                title="Design with Clixio AI"
+                title={AI_COMING_SOON ? 'Clixio AI is coming soon' : 'Design with Clixio AI'}
                 className={`clx-ai-btn relative z-10 h-8 rounded-full overflow-hidden cursor-pointer select-none transition-all duration-300 hover:-translate-y-px active:scale-[0.97] ${
                   activeRightTab === 'AI'
                     ? 'shadow-[0_4px_12px_-4px_rgba(13,153,255,0.6)]'
@@ -1017,13 +1028,23 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                 <span className={`relative flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white ${activeRightTab === 'AI' ? '' : '[text-shadow:0_1px_3px_rgba(0,0,0,0.6)]'}`}>
                   <Sparkles className="w-3.5 h-3.5 clx-twinkle" />
                   Clixio AI
+                  {AI_COMING_SOON && (
+                    <span className="ml-0.5 px-1.5 py-px rounded-full bg-white/90 text-[9px] font-bold uppercase tracking-wide text-indigo-700 [text-shadow:none]">
+                      Soon
+                    </span>
+                  )}
                 </span>
               </button>
             </div>
+            {AI_COMING_SOON && aiSoonNote && (
+              <p role="status" className="fx-tab-in mt-2 px-1 text-[12px] text-slate-500 dark:text-slate-400 text-center">
+                Clixio AI is coming soon. Design your stamp with Settings for now.
+              </p>
+            )}
           </div>
         </div>
 
-      {activeRightTab === 'AI' ? (
+      {activeRightTab === 'AI' && !AI_COMING_SOON ? (
         <div key="tab-ai" className="fx-tab-in flex-1 min-h-0 flex flex-col">
           <AiStudioCopilot />
         </div>
