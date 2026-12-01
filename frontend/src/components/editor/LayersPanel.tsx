@@ -458,7 +458,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
               }`}
             >
               <LayoutGrid className={`w-3.5 h-3.5 ${activeTab === 'templates' ? 'text-white' : ''}`} />
-              <span>Designs</span>
+              <span>Templates</span>
             </button>
           </div>
 
