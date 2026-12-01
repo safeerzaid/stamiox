@@ -63,7 +63,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose, def
     setErrorMsg(null);
     const email = (accountContact || contact).trim() || undefined;
     try {
-      const res = await fetch('http://localhost:5000/api/support', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || '/api'}/support`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,156 +1,116 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { UserProfile, UserSubscription } from '../types/stamp';
-import { ApiService } from '../lib/api';
+import { ApiService, ApiError } from '../lib/api';
+import { authClient, LOGIN_FAILED, TOO_MANY } from '../lib/auth-client';
+import { setSignedInVerified } from '../lib/session-state';
+
+/** The signed-in user, with whether their email is confirmed and whether they have one at all. */
+export type AuthUser = UserProfile & { emailVerified?: boolean; hasEmail?: boolean };
+
+export interface RegisterInput {
+  mobile: string;
+  countryCode?: string;
+  username: string;
+  email: string;
+  password: string;
+}
 
 interface AuthContextType {
-  user: UserProfile | null;
+  user: AuthUser | null;
   subscription: UserSubscription | null;
-  token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, company?: string) => Promise<void>;
-  demoLogin: () => Promise<void>;
-  /** mobile number + username + password */
-  registerAccount: (mobile: string, username: string, password: string, countryCode?: string) => Promise<void>;
-  /** mobile number or username + password */
-  loginAccount: (identifier: string, password: string) => Promise<void>;
-  logout: () => void;
-  refreshUser: () => Promise<void>;
+  /** email, mobile number or username + password. Throws an Error with a friendly message. */
+  loginAccount: (identifier: string, password: string) => Promise<AuthUser | null>;
+  /** creates the account and sends the confirmation email (does not log in). Throws on failure. */
+  registerAccount: (input: RegisterInput) => Promise<void>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** keys the old token-based login kept in localStorage — removed on load */
+const LEGACY_KEYS = ['stamiox_auth_token'];
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const initAuth = async () => {
-    try {
-      const savedToken = localStorage.getItem('stamiox_auth_token');
-      if (savedToken) {
-        setToken(savedToken);
-        const res = await ApiService.getMe();
-        if (res.success && res.user) {
-          setUser(res.user);
-          setSubscription(res.subscription);
-          try { localStorage.setItem('stamiox_has_account', '1'); } catch { /* ignore */ }
-        }
-      }
-    } catch (err) {
-      console.warn('Auth auto-login failed:', err);
-      ApiService.removeToken();
-      setToken(null);
-      setUser(null);
-      setSubscription(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    initAuth();
-  }, []);
-
-  const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const res = await ApiService.login({ email, password });
-      if (res.success && res.token) {
-        ApiService.setToken(res.token);
-        setToken(res.token);
-        setUser(res.user);
-        setSubscription(res.subscription);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const register = async (email: string, password: string, name: string, company?: string) => {
-    setIsLoading(true);
-    try {
-      const res = await ApiService.register({ email, password, name, company });
-      if (res.success && res.token) {
-        ApiService.setToken(res.token);
-        setToken(res.token);
-        setUser(res.user);
-        setSubscription(res.subscription);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const applySession = (res: { success: boolean; token: string; user: any; subscription: any }) => {
-    if (res.success && res.token) {
-      ApiService.setToken(res.token);
-      try { localStorage.setItem('stamiox_has_account', '1'); } catch { /* ignore */ }
-      setToken(res.token);
-      setUser(res.user);
-      setSubscription(res.subscription);
-    }
-  };
-  const registerAccount = async (mobile: string, username: string, password: string, countryCode = '+91') => {
-    applySession(await ApiService.registerAccount({ mobile, username, password, countryCode }));
-  };
-  const loginAccount = async (identifier: string, password: string) => {
-    applySession(await ApiService.loginAccount({ identifier, password }));
-  };
-
-  const demoLogin = async () => {
-    setIsLoading(true);
-    try {
-      const res = await ApiService.demoLogin();
-      if (res.success && res.token) {
-        ApiService.setToken(res.token);
-        setToken(res.token);
-        setUser(res.user);
-        setSubscription(res.subscription);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const logout = () => {
-    ApiService.removeToken();
-    setToken(null);
-    setUser(null);
-    setSubscription(null);
-  };
-
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
       const res = await ApiService.getMe();
-      if (res.success) {
+      if (res.success && res.user) {
+        setSignedInVerified(!!res.user.emailVerified);
         setUser(res.user);
         setSubscription(res.subscription);
+        try {
+          localStorage.setItem('stamiox_has_account', '1');
+        } catch {
+          /* ignore */
+        }
+        return res.user;
       }
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) console.warn('Could not load the account:', err instanceof Error ? err.message : err);
+    }
+    setSignedInVerified(false);
+    setUser(null);
+    setSubscription(null);
+    return null;
+  }, []);
+
+  useEffect(() => {
+    try {
+      LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignore */
+    }
+    refreshUser().finally(() => setIsLoading(false));
+  }, [refreshUser]);
+
+  const loginAccount = async (identifier: string, password: string) => {
+    const id = identifier.trim();
+    const result = id.includes('@')
+      ? await authClient.signIn.email({ email: id, password })
+      : await authClient.signIn.username({ username: id, password });
+    if (result.error) {
+      throw new Error(result.error.status === 429 ? TOO_MANY : LOGIN_FAILED);
+    }
+    return refreshUser();
+  };
+
+  const registerAccount = async (input: RegisterInput) => {
+    const result = await authClient.signUp.email({
+      email: input.email.trim(),
+      password: input.password,
+      name: input.username.trim(),
+      username: input.username.trim(),
+      mobile: input.mobile.trim(),
+      // the backend combines the number with the chosen country
+      ...({ countryCode: input.countryCode || '+91' } as Record<string, string>),
+      callbackURL: '/verify-email?verified=1',
+    });
+    if (result.error) {
+      if (result.error.status === 429) throw new Error(TOO_MANY);
+      throw new Error(result.error.message || 'Sign-up did not work. Please check the details and try again.');
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authClient.signOut();
+    } finally {
+      setSignedInVerified(false);
+      setUser(null);
+      setSubscription(null);
     }
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        subscription,
-        token,
-        isLoading,
-        login,
-        register,
-        demoLogin,
-        registerAccount,
-        loginAccount,
-        logout,
-        refreshUser,
-      }}
-    >
+    <AuthContext.Provider value={{ user, subscription, isLoading, loginAccount, registerAccount, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -158,8 +118,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };

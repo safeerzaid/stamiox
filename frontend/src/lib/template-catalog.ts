@@ -67,10 +67,11 @@ export function useHiddenTemplateIds() {
 /** count a template being opened in the Studio or the quick customizer (fire-and-forget) */
 export function trackTemplateUse(id: string, action: 'open' | 'customize') {
   try {
-    const token = localStorage.getItem('stamiox_auth_token');
+    // the session cookie (if any) goes with this same-origin request by itself
     fetch(`${API}/templates/${encodeURIComponent(id)}/use`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
       keepalive: true,
     }).catch(() => {});

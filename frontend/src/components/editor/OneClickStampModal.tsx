@@ -1,5 +1,6 @@
 'use client';
 
+import { isSignedIn } from '../../lib/session-state';
 import { requireLogin } from '../../lib/require-login';
 import { claimExport } from '../../lib/export-quota';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -104,8 +105,7 @@ export const OneClickStampModal: React.FC<OneClickStampModalProps> = ({
   const handlePrintOne = async (variation: GeneratedStampVariation, e: React.MouseEvent) => {
     e.stopPropagation();
     // printing is an export — guests log in first
-    let signedIn = false;
-    try { signedIn = !!localStorage.getItem('stamiox_auth_token'); } catch { /* ignore */ }
+    const signedIn = isSignedIn();
     if (!requireLogin(signedIn, 'export')) return;
     // the print window opens during the click (popup blockers), then the export is counted
     const printWin = window.open('', '_blank');

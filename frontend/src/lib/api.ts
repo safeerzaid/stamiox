@@ -1,94 +1,37 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+// Same-origin API: the website forwards /api/* to the backend (see next.config.mjs).
+// The login session is an HttpOnly cookie the browser sends by itself — no tokens in localStorage.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
+
+/** An API error with its HTTP status and (when given) the server's error code. */
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string) {
+    super(message);
+  }
+}
 
 export class ApiService {
-  private static getToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('stamiox_auth_token');
-  }
-
-  static setToken(token: string) {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('stamiox_auth_token', token);
-    }
-  }
-
-  static removeToken() {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('stamiox_auth_token');
-    }
-  }
-
   private static async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const token = this.getToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(options.headers as Record<string, string>),
     };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers, credentials: 'same-origin' });
+    let data: any = null;
     try {
-      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || `Request failed with status ${res.status}`);
-      }
-
-      return data as T;
-    } catch (err: any) {
-      console.error(`API Error on ${endpoint}:`, err);
-      throw err;
+      data = await res.json();
+    } catch {
+      data = null;
     }
+    if (!res.ok) throw new ApiError(data?.message || `Request failed with status ${res.status}`, res.status, data?.code);
+    return data as T;
   }
 
-  // --- Auth ---
-  static async register(data: { email: string; password: string; name: string; company?: string }) {
-    return this.request<{ success: boolean; token: string; user: any; subscription: any }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  static async login(data: { email: string; password: string }) {
-    return this.request<{ success: boolean; token: string; user: any; subscription: any }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  /** Register with mobile number + username + password */
-  static async registerAccount(data: { mobile: string; username: string; password: string; countryCode?: string }) {
-    return this.request<{ success: boolean; token: string; user: any; subscription: any }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  /** Log in with a mobile number or username + password */
-  static async loginAccount(data: { identifier: string; password: string }) {
-    return this.request<{ success: boolean; token: string; user: any; subscription: any }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  static async demoLogin() {
-    return this.request<{ success: boolean; token: string; user: any; subscription: any }>('/auth/demo-login', {
-      method: 'POST',
-    });
-  }
-
+  // --- Account (sign-up / login / logout are in lib/auth-client.ts) ---
+  /** The signed-in user's profile (also for users whose email is not confirmed yet). */
   static async getMe() {
-    return this.request<{ success: boolean; user: any; subscription: any }>('/auth/me');
+    return this.request<{ success: boolean; user: any; subscription: any }>('/account/me');
   }
 
-  // --- Templates ---
   static async getTemplates(params?: { category?: string; shape?: string; search?: string }) {
     const query = new URLSearchParams();
     if (params?.category) query.set('category', params.category);

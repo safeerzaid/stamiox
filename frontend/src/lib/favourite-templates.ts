@@ -1,5 +1,6 @@
 'use client';
 
+import { isSignedIn } from './session-state';
 import { useCallback, useEffect, useState } from 'react';
 
 /**
@@ -12,20 +13,16 @@ const KEY = 'stamiox_fav_templates';
 const EVENT = 'stamiox:fav-templates';
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
-const authToken = () => {
-  try {
-    return localStorage.getItem('stamiox_auth_token');
-  } catch {
-    return null;
-  }
-};
+// signed in? the session itself is an HttpOnly cookie sent with same-origin requests
+const authToken = () => (isSignedIn() ? 'cookie' : null);
 
 function remote(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<any> {
   const token = authToken();
   if (!token) return Promise.resolve(null);
   return fetch(`${API}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    credentials: 'same-origin',
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
     .then((r) => (r.ok ? r.json() : null))

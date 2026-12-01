@@ -1,5 +1,6 @@
 'use client';
 
+import { isSignedIn } from './session-state';
 import { useCallback, useEffect, useState } from 'react';
 import { requireLogin } from './require-login';
 
@@ -24,13 +25,8 @@ export interface ExportQuota {
   custom: boolean;
 }
 
-const token = () => {
-  try {
-    return localStorage.getItem('stamiox_auth_token');
-  } catch {
-    return null;
-  }
-};
+// signed in? the session itself is an HttpOnly cookie sent with same-origin requests
+const token = () => (isSignedIn() ? 'cookie' : null);
 
 const announce = (q: ExportQuota | null) => {
   if (q) window.dispatchEvent(new CustomEvent(QUOTA_EVENT, { detail: q }));
@@ -40,7 +36,7 @@ export async function fetchExportQuota(): Promise<ExportQuota | null> {
   const t = token();
   if (!t) return null;
   try {
-    const r = await fetch(`${API}/exports/quota`, { headers: { Authorization: `Bearer ${t}` } });
+    const r = await fetch(`${API}/exports/quota`, { credentials: 'same-origin' });
     const d = await r.json();
     if (d?.success) {
       announce(d.quota);
@@ -71,7 +67,8 @@ export async function claimExport(user: unknown, kind: ExportKind, title?: strin
   try {
     const r = await fetch(`${API}/exports/consume`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ format: kind, title }),
     });
     const d = await r.json().catch(() => null);
@@ -100,7 +97,7 @@ export async function releaseExport(exportId?: string) {
   const t = token();
   if (!exportId || !t) return;
   try {
-    const r = await fetch(`${API}/exports/${encodeURIComponent(exportId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+    const r = await fetch(`${API}/exports/${encodeURIComponent(exportId)}`, { method: 'DELETE', credentials: 'same-origin' });
     const d = await r.json().catch(() => null);
     if (d?.quota) announce(d.quota);
   } catch {

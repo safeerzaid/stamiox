@@ -21,15 +21,10 @@ import { morphBetweenShapeFamilies, hasEdgeBorder, makeEdgeBorder, edgeBorderIns
 import { ApiService } from '../lib/api';
 import { storeGet, storeSet } from '../lib/local-store';
 import { requireLogin } from '../lib/require-login';
+import { isSignedIn } from '../lib/session-state';
 
-/** Signed in? (the auth token is kept in localStorage by AuthContext) */
-const hasAuthToken = () => {
-  try {
-    return !!localStorage.getItem('stamiox_auth_token');
-  } catch {
-    return false;
-  }
-};
+/** Signed in with a confirmed email? (kept up to date by AuthContext; the session is an HttpOnly cookie) */
+const hasAuthToken = () => isSignedIn();
 import { ensureFontsFor } from '../lib/font-loader';
 import { STAMP_TEMPLATES } from '../../../backend/src/data/templates';
 import { hasFixedFrame, FIXED_FRAME_SHAPE_NOTE } from '../lib/template-art-registry';
