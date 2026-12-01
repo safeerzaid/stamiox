@@ -65,6 +65,13 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
     ungroupElements,
     pages,
   } = useEditor();
+  const { switchCanvasShape, saveAsTemplate, projectTitle, widthMm, heightMm, shape } = useEditor();
+  // stable handlers for the memoized Templates picker (the editor recreates its functions on every change)
+  const latest = React.useRef({ loadTemplate, switchCanvasShape, saveAsTemplate });
+  latest.current = { loadTemplate, switchCanvasShape, saveAsTemplate };
+  const pickTemplate = React.useCallback((tmpl: any) => latest.current.loadTemplate(tmpl as any), []);
+  const switchShapeStable = React.useCallback((s: any) => latest.current.switchCanvasShape(s), []);
+  const saveAsTemplateStable = React.useCallback((name: string) => latest.current.saveAsTemplate(name), []);
 
   const [activeTab, setActiveTab] = useState<'layers' | 'templates'>('layers');
   const [searchQuery, setSearchQuery] = useState('');
@@ -525,9 +532,14 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
         {/* PAGE 2: TEMPLATES */}
         <div className="w-1/2 h-full flex flex-col overflow-hidden min-h-0 border-l border-slate-100 dark:border-slate-800">
           <TemplatePicker
-            onPick={(tmpl) => {
-              loadTemplate(tmpl as any);
-            }}
+            onPick={pickTemplate}
+            hasElements={elements.length > 0}
+            projectTitle={projectTitle}
+            widthMm={widthMm}
+            heightMm={heightMm}
+            shape={shape}
+            switchCanvasShape={switchShapeStable}
+            saveAsTemplate={saveAsTemplateStable}
           />
         </div>
       </div>
@@ -569,14 +581,103 @@ const TEMPLATE_SHAPES = [
   { id: 'OVAL', label: 'Oval' },
 ];
 
-const TemplatePicker: React.FC<{
+/**
+ * One template in the Templates panel. Memoized: selecting or moving things on the stamp re-draws the
+ * panel, and re-drawing hundreds of cards each time made clicks on the stamp slow. A card now re-draws
+ * only when its own data changes (preview, highlight, favourite, "Applied!").
+ */
+const TemplateCard = React.memo(function TemplateCard({
+  t,
+  html,
+  isApplying,
+  isCurrent,
+  isFav,
+  onPick,
+  onToggleFav,
+}: {
+  t: any;
+  html: { __html: string } | undefined;
+  isApplying: boolean;
+  isCurrent: boolean;
+  isFav: boolean;
+  onPick: (t: any) => void;
+  onToggleFav: (id: string) => void;
+}) {
+  return (
+      <div key={t.id} className="group relative">
+        <button
+          onClick={() => onPick(t)}
+          disabled={isApplying}
+          title={`${t.title} — ${t.widthMm}×${t.heightMm} mm`}
+          className={`w-full relative text-left rounded-xl border overflow-hidden transition-all duration-200 cursor-pointer ${
+            isApplying || isCurrent
+              ? 'ring-2 ring-[#0d99ff] border-[#0d99ff] bg-[#f0f7ff] dark:bg-blue-950/40 shadow-sm'
+              : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#0d99ff] dark:hover:border-[#0d99ff] hover:shadow-md active:scale-[0.96]'
+          }`}
+        >
+          <div className="aspect-square bg-slate-50 dark:bg-slate-950/50 group-hover:bg-[#f0f7ff] dark:group-hover:bg-slate-800/70 flex items-center justify-center p-2.5 transition-colors relative">
+            <div
+              className="ink-preview w-full h-full flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full transition-transform duration-300 group-hover:scale-105"
+              dangerouslySetInnerHTML={html}
+            />
+            {isApplying && (
+              <div className="absolute inset-0 bg-[#0d99ff]/15 backdrop-blur-[1px] flex items-center justify-center">
+                <div className="px-2.5 py-1 rounded-full bg-[#0d99ff] text-white text-[11px] font-bold shadow-lg flex items-center gap-1 fx-pop-in">
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                  Applied!
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="px-2 py-1.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div
+              className={`text-[11px] font-semibold truncate transition-colors ${
+                isCurrent
+                  ? 'text-[#0d99ff] dark:text-[#38bdf8]'
+                  : 'text-slate-800 dark:text-slate-100 group-hover:text-[#0d99ff] dark:group-hover:text-[#38bdf8]'
+              }`}
+            >
+              {t.title}
+            </div>
+            <div className="text-[10px] text-slate-400 dark:text-slate-400 tabular-nums">
+              {t.shape === 'ROUND' ? `Ø ${t.widthMm} mm` : `${t.widthMm} × ${t.heightMm} mm`}
+            </div>
+          </div>
+        </button>
+        <FavStar active={isFav} title={t.title} onToggle={() => onToggleFav(t.id)} />
+      </div>
+  );
+});
+
+type TemplatePickerProps = {
   onPick: (tmpl: any) => void;
-}> = ({ onPick }) => {
+  hasElements: boolean;
+  projectTitle: string;
+  widthMm: number;
+  heightMm: number;
+  shape: any;
+  switchCanvasShape: (s: any) => void;
+  saveAsTemplate: (name: string) => Promise<boolean> | boolean | Promise<any>;
+};
+/**
+ * Templates panel. It is always in the page (it slides beside the Items list) and is memoized:
+ * it gets only the few values it needs, so selecting or moving things on the stamp does not
+ * re-draw it.
+ */
+const TemplatePickerImpl: React.FC<TemplatePickerProps> = ({
+  onPick,
+  hasElements,
+  projectTitle,
+  widthMm,
+  heightMm,
+  shape,
+  switchCanvasShape,
+  saveAsTemplate,
+}) => {
   const [query, setQuery] = useState('');
   const [shapeFilter, setShapeFilter] = useState('ALL');
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const { favouriteIds, isFavourite, toggleFavourite } = useFavouriteTemplates();
-  const { switchCanvasShape, projectTitle, elements, widthMm, heightMm, shape, saveAsTemplate } = useEditor();
 
   // ── Templates saved to the account (server) — shown with the imported ones under "My templates" ──
   const [accountTemplates, setAccountTemplates] = useState<(UserTemplate & { cloud?: boolean })[]>([]);
@@ -612,7 +713,7 @@ const TemplatePicker: React.FC<{
   const [tplName, setTplName] = useState('');
   const [savingTpl, setSavingTpl] = useState(false);
   const doSaveTemplate = async () => {
-    if (!elements.length) {
+    if (!hasElements) {
       setIoMsg({ tone: 'err', text: 'Add something to the stamp first.' });
       return;
     }
@@ -765,54 +866,26 @@ const TemplatePicker: React.FC<{
     .filter((t: any) => t && (matches(t) && (shapeFilter === 'ALL' || shaped?.byId.has(t.id) || t.shape === shapeFilter)))
     .map(inShape) as any[];
 
-  const renderCard = (t: any) => {
-    const isApplying = applyingId === t.id;
-    const isCurrent = projectTitle === t.title;
-    return (
-      <div key={t.id} className="group relative">
-        <button
-          onClick={() => handlePick(t)}
-          disabled={applyingId === t.id}
-          title={`${t.title} — ${t.widthMm}×${t.heightMm} mm`}
-          className={`w-full relative text-left rounded-xl border overflow-hidden transition-all duration-200 cursor-pointer ${
-            isApplying || isCurrent
-              ? 'ring-2 ring-[#0d99ff] border-[#0d99ff] bg-[#f0f7ff] dark:bg-blue-950/40 shadow-sm'
-              : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#0d99ff] dark:hover:border-[#0d99ff] hover:shadow-md active:scale-[0.96]'
-          }`}
-        >
-          <div className="aspect-square bg-slate-50 dark:bg-slate-950/50 group-hover:bg-[#f0f7ff] dark:group-hover:bg-slate-800/70 flex items-center justify-center p-2.5 transition-colors relative">
-            <div
-              className="ink-preview w-full h-full flex items-center justify-center [&>svg]:max-w-full [&>svg]:max-h-full transition-transform duration-300 group-hover:scale-105"
-              dangerouslySetInnerHTML={previewOf(t.id)}
-            />
-            {isApplying && (
-              <div className="absolute inset-0 bg-[#0d99ff]/15 backdrop-blur-[1px] flex items-center justify-center">
-                <div className="px-2.5 py-1 rounded-full bg-[#0d99ff] text-white text-[11px] font-bold shadow-lg flex items-center gap-1 fx-pop-in">
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                  Applied!
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="px-2 py-1.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <div
-              className={`text-[11px] font-semibold truncate transition-colors ${
-                isCurrent
-                  ? 'text-[#0d99ff] dark:text-[#38bdf8]'
-                  : 'text-slate-800 dark:text-slate-100 group-hover:text-[#0d99ff] dark:group-hover:text-[#38bdf8]'
-              }`}
-            >
-              {t.title}
-            </div>
-            <div className="text-[10px] text-slate-400 dark:text-slate-400 tabular-nums">
-              {t.shape === 'ROUND' ? `Ø ${t.widthMm} mm` : `${t.widthMm} × ${t.heightMm} mm`}
-            </div>
-          </div>
-        </button>
-        <FavStar active={isFavourite(t.id)} title={t.title} onToggle={() => toggleFavourite(t.id)} />
-      </div>
-    );
-  };
+  // handlers that never change, so the memoized cards are not re-drawn because of a new function
+  const pickRef = React.useRef(handlePick);
+  pickRef.current = handlePick;
+  const stablePick = React.useCallback((t: any) => pickRef.current(t), []);
+  const favRef = React.useRef(toggleFavourite);
+  favRef.current = toggleFavourite;
+  const stableToggleFav = React.useCallback((id: string) => favRef.current(id), []);
+
+  const renderCard = (t: any) => (
+    <TemplateCard
+      key={t.id}
+      t={t}
+      html={previewOf(t.id)}
+      isApplying={applyingId === t.id}
+      isCurrent={projectTitle === t.title}
+      isFav={isFavourite(t.id)}
+      onPick={stablePick}
+      onToggleFav={stableToggleFav}
+    />
+  );
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -938,3 +1011,4 @@ const TemplatePicker: React.FC<{
     </div>
   );
 };
+const TemplatePicker = React.memo(TemplatePickerImpl);

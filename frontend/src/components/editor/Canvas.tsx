@@ -206,7 +206,14 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   const [initialElementData, setInitialElementData] = useState<any>(null);
   const [dragStart, setDragStart] = useState<{ xMm: number; yMm: number } | null>(null);
   const [initialElPos, setInitialElPos] = useState<{ x: number; y: number } | null>(null);
-  const [mousePosMm, setMousePosMm] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Pointer position in mm. Kept in a ref: storing it in state re-drew the whole canvas (every item,
+  // toolbar and tooltip) on each mouse move. The X/Y readout is updated directly, and the canvas
+  // re-draws only when the pointer crosses into / out of the selection (the hand cursor changes).
+  const mousePosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const readoutXRef = useRef<HTMLElement>(null);
+  const readoutYRef = useRef<HTMLElement>(null);
+  const hoverInSelRef = useRef(false);
+  const [, bumpHoverCursor] = React.useReducer((n: number) => n + 1, 0);
   const [activeDockTool, setActiveDockTool] = useState<string>('select');
   const [activeClickedTool, setActiveClickedTool] = useState<string | null>(null);
   const clickToolTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -512,8 +519,10 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
 
   // Hand cursor: open hand over the selected element(s), closed hand while moving them
   const selBox = getSelectionBox();
-  const hoverInSelection =
-    !!selBox && mousePosMm.x >= selBox.minX && mousePosMm.x <= selBox.maxX && mousePosMm.y >= selBox.minY && mousePosMm.y <= selBox.maxY;
+  const isInSelBox = (p: { x: number; y: number }, b: ReturnType<typeof getSelectionBox>) =>
+    !!b && p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+  const hoverInSelection = isInSelBox(mousePosRef.current, selBox);
+  hoverInSelRef.current = hoverInSelection;
   const handCursorClass = isDragging ? 'fx-hand-grabbing' : hoverInSelection && !editingTextId ? 'fx-hand-grab' : '';
 
   const handleCanvasPointerDown = (e: React.PointerEvent) => {
@@ -695,7 +704,11 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     if (isPanningRef.current) return;
 
     const posMm = screenToCanvasMm(e.clientX, e.clientY, isDragging || isResizing || isSlidingArc);
-    setMousePosMm(posMm);
+    mousePosRef.current = posMm;
+    if (readoutXRef.current) readoutXRef.current.textContent = `${posMm.x.toFixed(1)} mm`;
+    if (readoutYRef.current) readoutYRef.current.textContent = `${posMm.y.toFixed(1)} mm`;
+    // re-draw only when the hand cursor has to change
+    if (isInSelBox(posMm, getSelectionBox()) !== hoverInSelRef.current) bumpHoverCursor();
 
     // 0. Handle Figma Marquee Drag Selection
     if (isMarqueeSelecting && marqueeStart) {
@@ -1828,8 +1841,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
       {/* Top Precision Status Bar */}
       <div className="absolute top-0 left-0 right-0 h-7 max-md:h-9 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[11px] max-md:text-[12px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2 md:gap-3 px-2.5 md:px-4 z-[35] shadow-2xs font-medium whitespace-nowrap">
         <div className="flex items-center gap-4 min-w-0">
-          <span className="hidden xl:inline">X: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.x.toFixed(1)} mm</strong></span>
-          <span className="hidden xl:inline">Y: <strong className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosMm.y.toFixed(1)} mm</strong></span>
+          <span className="hidden xl:inline">X: <strong ref={readoutXRef} className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosRef.current.x.toFixed(1)} mm</strong></span>
+          <span className="hidden xl:inline">Y: <strong ref={readoutYRef} className="font-mono text-slate-900 dark:text-slate-100 font-semibold">{mousePosRef.current.y.toFixed(1)} mm</strong></span>
           <span className="flex items-center gap-1">Size: <strong className="text-[#0d99ff] font-semibold"><ShapeSizeBadge shape={shape} widthMm={widthMm} heightMm={heightMm} /></strong></span>
         </div>
         <div className="flex items-center gap-1.5 md:gap-2 shrink-0 text-[11px] max-md:text-[12px] text-slate-500 dark:text-slate-400 font-medium">
@@ -3260,7 +3273,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           <button
             type="button"
             onClick={async () => {
-              const pos = { x: mousePosMm.x, y: mousePosMm.y };
+              const pos = { ...mousePosRef.current };
               setContextMenu(null);
               if (await pasteFromSystemClipboard()) return;
               if (canPaste) pasteElement(pos);

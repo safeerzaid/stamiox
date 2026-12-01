@@ -198,10 +198,12 @@ function EditorPage() {
       />
 
       {/* Real-World AR Camera & Document Impression Preview */}
-      <ARRealWorldModal
-        isOpen={isARModalOpen}
-        onClose={() => setIsARModalOpen(false)}
-      />
+      {isARModalOpen && (
+        <ARRealWorldModal
+          isOpen={isARModalOpen}
+          onClose={() => setIsARModalOpen(false)}
+        />
+      )}
 
       {/* Recent designs — shown when the Studio is opened, to continue a previous design */}
       {user && <RecentDesignsModal />}

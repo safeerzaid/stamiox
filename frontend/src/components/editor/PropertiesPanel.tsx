@@ -946,6 +946,8 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
             .clx-ai-btn[data-active=true] .clx-wave-glow { opacity: .3; }
             .clx-ai-btn[data-active=true] .clx-twinkle { animation-duration: 1.4s; }
             @media (prefers-reduced-motion: reduce) { .clx-wave, .clx-hue, .clx-twinkle { animation: none !important; } }
+            /* the waves move only while pointed at: running all the time they re-styled the page ~60× a second */
+            .clx-ai-btn:not(:hover) .clx-wave, .clx-ai-btn:not(:hover) .clx-hue, .clx-ai-btn:not(:hover) .clx-twinkle { animation-play-state: paused; }
           `}</style>
           <div className="px-3 pb-3">
             <div role="tablist" className="relative grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-800">
