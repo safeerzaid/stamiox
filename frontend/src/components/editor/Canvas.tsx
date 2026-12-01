@@ -1400,6 +1400,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   };
   const quickBarRef = useRef<HTMLDivElement>(null);
   const dockBoxRef = useRef<HTMLDivElement>(null);
+  const moreBarRef = useRef<HTMLDivElement>(null); // the "more tools" row (opens / closes with an animation)
+  const moreInnerRef = useRef<HTMLDivElement>(null);
   const dockScrollRef = useRef<HTMLDivElement>(null);
 
   // ── Fit the stamp into the free space (not under the tool bars or buttons) ──
@@ -1420,7 +1422,17 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     if (!main) return;
     const overlay = window.innerWidth < 1280; // below desktop the panels float, the bars must not cover the stamp
     const narrow = window.innerWidth < 768;
-    const qh = quickBarRef.current?.offsetHeight || 0, dh = dockBoxRef.current?.offsetHeight || 0;
+    const qh = quickBarRef.current?.offsetHeight || 0;
+    let dh = dockBoxRef.current?.offsetHeight || 0;
+    // the "more tools" row may still be opening / closing: use the height it is going to have
+    const moreBar = moreBarRef.current, moreInner = moreInnerRef.current;
+    if (moreBar && moreInner) {
+      const nowH = moreBar.offsetHeight + (parseFloat(getComputedStyle(moreBar).marginTop) || 0);
+      // content height from its parts (scrollHeight would include the buttons' slide-in offset)
+      const contentH = Array.from(moreInner.children).reduce((h, c) => h + (c as HTMLElement).offsetHeight, 0);
+      const finalH = isMoreToolsOpen ? contentH + 6 + 6 + 1 : 0; // + pt-1.5, mt-1.5, border
+      dh = dh - nowH + finalH;
+    }
     // short wide screens (a phone held sideways) put the two bars side by side
     const sideBySide = !!dockWrapRef.current && getComputedStyle(dockWrapRef.current).flexDirection === 'row';
     const bars = sideBySide ? Math.max(qh, dh) : qh + dh;
@@ -1465,6 +1477,12 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewRestored, widthMm, heightMm]);
+
+  // the arrow opened / closed the "more tools" row → make room for it at once (one smooth move)
+  useEffect(() => {
+    if (viewRestored) fitStampRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMoreToolsOpen]);
 
   // ── Dock labels: shown only when every tool fits; otherwise icons with tooltips.
   //    Phones always show icon + short label in a row that scrolls sideways.
@@ -1900,7 +1918,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     <main
       ref={canvasMainRef}
       style={dockSpace ? { paddingBottom: dockSpace, paddingTop: topSpace } : undefined}
-      className={`relative flex-1 flex flex-col items-center justify-center p-8 max-md:px-3 overflow-hidden select-none touch-none bg-[#f8fafc] dark:bg-[#080b11] transition-colors ${
+      className={`relative flex-1 flex flex-col items-center justify-center p-8 max-md:px-3 overflow-hidden select-none touch-none bg-[#f8fafc] dark:bg-[#080b11] transition-[padding,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isPanning ? 'cursor-grabbing' : isSpacePressed ? 'cursor-grab' : handCursorClass
       }`}
       onPointerDown={handleCanvasPointerDown}
@@ -2148,7 +2166,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
         {/* SVG Viewport Stage */}
         <div
           ref={containerRef}
-          className={`relative transition-[width,height,border-radius,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isPanning || liveZoom !== null ? '!transition-none' : ''} ${
+          className={`relative transition-[width,height,border-radius,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isPanning || liveZoom !== null ? '!transition-none' : ''} ${
             shape === 'ROUND'
               ? 'rounded-full'
               : shape === 'OVAL'
@@ -3331,13 +3349,14 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
         {/* 3. More tools bar — smoothly expands/collapses below the dock */}
         <div
           id="more-tools-bar"
-          className={`grid transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          ref={moreBarRef}
+          className={`grid transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             isMoreToolsOpen
               ? 'grid-rows-[1fr] opacity-100 mt-1.5 pt-1.5 border-t border-slate-100'
               : 'grid-rows-[0fr] opacity-0 mt-0 pt-0 border-t-0 pointer-events-none'
           }`}
         >
-          <div className="overflow-hidden">
+          <div ref={moreInnerRef} className="overflow-hidden">
             <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">Add to your stamp</p>
             <div className="grid grid-cols-5 gap-1">
               {([
