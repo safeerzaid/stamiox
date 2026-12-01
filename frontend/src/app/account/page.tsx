@@ -209,7 +209,7 @@ function DesignGrid({ templates, onChanged }: { templates: boolean; onChanged: (
           {msg}
         </p>
       )}
-      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {data.items.map((d) => (
           <Card key={d.id} className="overflow-hidden flex flex-col">
             <button
@@ -338,7 +338,7 @@ function Favourites() {
   if (!data.items.length) return <Empty>No favourites yet. Tap the ♡ on any ready design to keep it here.</Empty>;
   return (
     <>
-      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {data.items.map((f) => (
           <Card key={f.templateId} className="overflow-hidden flex flex-col">
             <button
@@ -729,69 +729,140 @@ function AccountPage() {
     meFetch<MySummary>('/me/summary').then(setSummary).catch(() => setSummary(null));
   }, [sumKey, forced]);
   const go = (t: Tab) => router.replace(`/account?tab=${t}`, { scroll: false });
+  const { logout } = useAuth();
+  const current = TABS.find((t) => t.id === tab)!;
+  const initial = (user?.name || user?.username || '?').trim().charAt(0).toUpperCase();
+
+  const STATS = summary
+    ? [
+        { label: 'Designs', value: summary.counts.designs, tab: 'designs' as Tab, icon: Stamp, tone: 'bg-[#eaf0ff] text-[#1a47b0] dark:bg-blue-950/60 dark:text-blue-300' },
+        { label: 'Templates', value: summary.counts.templates, tab: 'templates' as Tab, icon: FileText, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300' },
+        { label: 'Downloads', value: summary.counts.exports, tab: 'exports' as Tab, icon: Download, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300' },
+        { label: 'Favourites', value: summary.counts.favourites, tab: 'favourites' as Tab, icon: Heart, tone: 'bg-rose-50 text-rose-500 dark:bg-rose-950/50 dark:text-rose-300' },
+      ]
+    : [];
 
   return (
-    <main className="site-container py-8 sm:py-12">
-      <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-slate-900 dark:text-white">My account</h1>
-      <p className="mt-1 mb-6 text-[16px] text-slate-500 dark:text-slate-400">{user?.name ? `Signed in as ${user.name}` : ''}</p>
+    <main>
+      {/* title band */}
+      <div className="relative overflow-hidden bg-[#f1f4fa] dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800">
+        <div aria-hidden className="absolute inset-0 opacity-60 bg-[radial-gradient(#c9d6f5_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,black,transparent_30%,transparent_70%,black)]" />
+        <div className="relative site-container py-8 sm:py-10 text-center">
+          <h1 className="text-[30px] sm:text-[36px] font-bold tracking-tight text-slate-900 dark:text-white">My account</h1>
+          <nav aria-label="Breadcrumb" className="mt-1.5 text-[15px] text-slate-500 dark:text-slate-400">
+            <Link href="/" className="hover:text-[#1a47b0] hover:underline">
+              Home
+            </Link>
+            <span className="mx-2" aria-hidden>
+              /
+            </span>
+            <span className="text-slate-700 dark:text-slate-200">My account</span>
+          </nav>
+        </div>
+      </div>
 
-      {!forced && <BrowserDataPrompt onAdded={refreshSummary} />}
+      <div className="site-container py-8 sm:py-10">
+        {!forced && <BrowserDataPrompt onAdded={refreshSummary} />}
 
-      <nav aria-label="Account sections" className="-mx-1 mb-6 flex gap-1 overflow-x-auto no-scrollbar">
-        {TABS.filter((t) => !forced || t.id === 'security').map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => go(t.id)}
-            aria-current={tab === t.id ? 'page' : undefined}
-            className={`shrink-0 h-12 px-4 rounded-xl flex items-center gap-2 text-[16px] font-medium cursor-pointer ${
-              tab === t.id ? 'bg-[#1a47b0] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <t.icon className="w-4 h-4" aria-hidden />
-            {t.label}
-          </button>
-        ))}
-      </nav>
+        <div className="lg:grid lg:grid-cols-[260px_1fr] lg:gap-8 items-start">
+          {/* sidebar: who you are + the sections */}
+          <aside className="lg:sticky lg:top-28 mb-6 lg:mb-0">
+            <div className="hidden lg:flex items-center gap-3 mb-4 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <span className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-[#3a76ff] to-[#1a47b0] text-white text-[20px] font-bold flex items-center justify-center shadow-sm">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-[16px] text-slate-900 dark:text-white truncate">{user?.name || 'Your account'}</p>
+                {user?.username && <p className="text-[14px] text-slate-500 dark:text-slate-400 truncate">@{user.username}</p>}
+              </div>
+            </div>
 
-      {tab === 'overview' &&
-        (!summary ? (
-          <Busy />
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { label: 'Designs', value: summary.counts.designs, tab: 'designs' as Tab },
-              { label: 'Templates', value: summary.counts.templates, tab: 'templates' as Tab },
-              { label: 'Downloads', value: summary.counts.exports, tab: 'exports' as Tab },
-              { label: 'Favourites', value: summary.counts.favourites, tab: 'favourites' as Tab },
-            ].map((c) => (
-              <button key={c.label} type="button" onClick={() => go(c.tab)} className="text-left cursor-pointer">
-                <Card className="p-5 hover:border-[#1a47b0]">
-                  <p className="text-[15px] text-slate-500 dark:text-slate-400">{c.label}</p>
-                  <p className="mt-1 text-[30px] font-bold tabular-nums text-slate-900 dark:text-white">{c.value}</p>
-                </Card>
+            <nav aria-label="Account sections" className="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 lg:mx-0 lg:px-0">
+              {TABS.filter((t) => !forced || t.id === 'security').map((t) => {
+                const on = tab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => go(t.id)}
+                    aria-current={on ? 'page' : undefined}
+                    className={`shrink-0 h-12 px-4 rounded-xl border flex items-center gap-2.5 text-[16px] font-medium text-left transition-colors cursor-pointer ${
+                      on
+                        ? 'bg-[#1a47b0] border-[#1a47b0] text-white shadow-[0_8px_20px_-10px_rgba(26,71,176,0.8)]'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#1a47b0]/50 hover:text-[#1a47b0]'
+                    }`}
+                  >
+                    <t.icon className="w-4 h-4" aria-hidden />
+                    {t.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => logout().then(() => router.replace('/login?tab=login'))}
+                className="shrink-0 h-12 px-4 rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-rose-300 hover:text-rose-600 flex items-center gap-2.5 text-[16px] font-medium text-left transition-colors cursor-pointer lg:mt-2"
+              >
+                <LogOut className="w-4 h-4" aria-hidden />
+                Log out
               </button>
-            ))}
-            <Card className="p-5 col-span-2">
-              <p className="text-[15px] text-slate-500 dark:text-slate-400">Storage used by your designs</p>
-              <p className="mt-1 text-[24px] font-bold text-slate-900 dark:text-white">{formatBytes(summary.storageBytes)}</p>
-            </Card>
-            {summary.exportQuota && (
-              <Card className="p-5 col-span-2">
-                <p className="text-[15px] text-slate-500 dark:text-slate-400">Free downloads left</p>
-                <p className="mt-1 text-[24px] font-bold text-slate-900 dark:text-white tabular-nums">
-                  {summary.exportQuota.remaining} of {summary.exportQuota.limit}
-                </p>
-              </Card>
-            )}
-          </div>
-        ))}
-      {tab === 'designs' && <DesignGrid key="designs" templates={false} onChanged={refreshSummary} />}
-      {tab === 'templates' && <DesignGrid key="templates" templates onChanged={refreshSummary} />}
-      {tab === 'exports' && <Exports />}
-      {tab === 'favourites' && <Favourites />}
-      {tab === 'profile' && <Profile />}
-      {tab === 'security' && <Security forced={forced} />}
+            </nav>
+          </aside>
+
+          {/* the chosen section */}
+          <section aria-labelledby="account-section-title" className="min-w-0">
+            <h2 id="account-section-title" className="mb-5 text-[22px] font-bold tracking-tight text-slate-900 dark:text-white">
+              {current.label}
+            </h2>
+
+            {tab === 'overview' &&
+              (!summary ? (
+                <Busy />
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                    {STATS.map((c) => (
+                      <button key={c.label} type="button" onClick={() => go(c.tab)} className="group text-left cursor-pointer">
+                        <Card className="p-5 h-full transition-all group-hover:border-[#1a47b0]/50 group-hover:shadow-[0_12px_28px_-18px_rgba(26,71,176,0.6)] group-hover:-translate-y-0.5">
+                          <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${c.tone}`}>
+                            <c.icon className="w-5 h-5" aria-hidden />
+                          </span>
+                          <p className="mt-4 text-[15px] text-slate-500 dark:text-slate-400">{c.label}</p>
+                          <p className="text-[30px] leading-tight font-bold tabular-nums text-slate-900 dark:text-white">{c.value}</p>
+                        </Card>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <Card className="p-5">
+                      <p className="text-[15px] text-slate-500 dark:text-slate-400">Storage used by your designs</p>
+                      <p className="mt-1 text-[26px] font-bold text-slate-900 dark:text-white">{formatBytes(summary.storageBytes)}</p>
+                    </Card>
+                    {summary.exportQuota && (
+                      <Card className="p-5">
+                        <p className="text-[15px] text-slate-500 dark:text-slate-400">Free downloads left</p>
+                        <p className="mt-1 text-[26px] font-bold text-slate-900 dark:text-white tabular-nums">
+                          {summary.exportQuota.remaining} of {summary.exportQuota.limit}
+                        </p>
+                        <div className="mt-3 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden>
+                          <div
+                            className="h-full rounded-full bg-[#1a47b0]"
+                            style={{ width: `${summary.exportQuota.limit ? Math.max(0, Math.min(100, (summary.exportQuota.remaining / summary.exportQuota.limit) * 100)) : 0}%` }}
+                          />
+                        </div>
+                      </Card>
+                    )}
+                  </div>
+                </div>
+              ))}
+            {tab === 'designs' && <DesignGrid key="designs" templates={false} onChanged={refreshSummary} />}
+            {tab === 'templates' && <DesignGrid key="templates" templates onChanged={refreshSummary} />}
+            {tab === 'exports' && <Exports />}
+            {tab === 'favourites' && <Favourites />}
+            {tab === 'profile' && <Profile />}
+            {tab === 'security' && <Security forced={forced} />}
+          </section>
+        </div>
+      </div>
     </main>
   );
 }
