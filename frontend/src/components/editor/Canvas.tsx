@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useEditor } from '../../context/EditorContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
@@ -547,8 +548,22 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
   // the tap itself, so it must already exist (a box created after the tap gets no keyboard).
   const textInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (editingTextId && document.activeElement !== textInputRef.current) textInputRef.current?.focus({ preventScroll: true });
+    if (!editingTextId) return;
+    const input = textInputRef.current;
+    if (!input) return;
+    if (document.activeElement !== input) input.focus({ preventScroll: true });
+    // cursor at the end; from there letters can be selected / deleted anywhere in the field
+    requestAnimationFrame(() => {
+      const n = input.value.length;
+      try {
+        input.setSelectionRange(n, n);
+      } catch {
+        /* ignore */
+      }
+    });
   }, [editingTextId]);
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => setPortalReady(true), []);
   const startTextEdit = (id: string) => {
     setEditingTextId(id);
     textInputRef.current?.focus({ preventScroll: true });
@@ -2716,33 +2731,69 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
             );
           })()}
 
-          {/* Invisible Keystroke Capture Input for Pure Direct On-Canvas Typing */}
-          {(() => {
-            const el = editingTextId ? elements.find((e) => e.id === editingTextId) : null;
-            const editable = !!el && (el.type === 'arc-text' || el.type === 'text');
-            return (
-              <input
-                ref={textInputRef}
-                type="text"
-                aria-label="Edit text"
-                tabIndex={-1}
-                enterKeyHint="done"
-                autoComplete="off"
-                value={editable ? (el as any).text || '' : ''}
-                onChange={(e) => {
-                  if (editable) updateElement(el!.id, { text: e.target.value });
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === 'Escape') {
-                    setEditingTextId(null);
-                    e.currentTarget.blur();
-                  }
-                }}
-                onBlur={() => setEditingTextId(null)}
-                className="fixed top-0 left-0 w-px h-px opacity-0 pointer-events-none text-[16px] border-0 p-0"
-              />
-            );
-          })()}
+          {/* Text editing bar: the always-present typing box (phones open the keyboard only when it is
+              focused inside the tap). While a text is edited it is shown as a real field, so letters can be
+              selected and deleted anywhere; otherwise it is invisible. */}
+          {portalReady &&
+            createPortal(
+              (() => {
+                const el = editingTextId ? elements.find((e) => e.id === editingTextId) : null;
+                const editable = !!el && (el.type === 'arc-text' || el.type === 'text');
+                const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+                const finish = () => {
+                  setEditingTextId(null);
+                  textInputRef.current?.blur();
+                };
+                return (
+                  <div
+                    onPointerDown={stop}
+                    onPointerMove={stop}
+                    onPointerUp={stop}
+                    onClick={stop}
+                    className={`fixed z-[60] left-1/2 -translate-x-1/2 top-[92px] md:top-[104px] w-[min(92vw,440px)] select-text transition-opacity duration-150 ${
+                      editable ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 p-1.5 pl-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg shadow-slate-900/10">
+                      <label htmlFor="stamp-text-edit" className="shrink-0 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">
+                        Text
+                      </label>
+                      <input
+                        id="stamp-text-edit"
+                        ref={textInputRef}
+                        type="text"
+                        aria-label="Edit text"
+                        tabIndex={editable ? 0 : -1}
+                        enterKeyHint="done"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={editable ? (el as any).text || '' : ''}
+                        onChange={(e) => {
+                          if (editable) updateElement(el!.id, { text: e.target.value });
+                        }}
+                        onKeyDown={(e) => {
+                          e.stopPropagation(); // Delete / Backspace / arrows edit the letters, not the stamp items
+                          if (e.key === 'Enter' || e.key === 'Escape') finish();
+                        }}
+                        onBlur={() => setEditingTextId(null)}
+                        className="flex-1 min-w-0 h-9 px-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-[16px] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#0d99ff]/40 select-text"
+                      />
+                      <button
+                        type="button"
+                        tabIndex={editable ? 0 : -1}
+                        onPointerDown={(e) => e.preventDefault() /* keep the keyboard until Done is pressed */}
+                        onClick={finish}
+                        className="shrink-0 h-9 px-3.5 rounded-lg bg-[#0d99ff] hover:bg-[#0b87e0] text-white text-[13px] font-semibold cursor-pointer"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                );
+              })(),
+              document.body
+            )}
         </div>
       </div>
 
@@ -3540,8 +3591,8 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
               {g.char}
             </text>
           ))}
-          {/* Live Blinking Caret Bar directly on the curve (like native keyboard typing) */}
-          {isEditing && (
+          {/* (no on-canvas cursor: the Text field shows where the cursor is) */}
+          {false && isEditing && (
             <line
               x1={caretX}
               y1={caretY - arc.fontSize * 0.55}
@@ -3615,8 +3666,8 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
                   </tspan>
                 ))}
           </text>
-          {/* Live Blinking Caret for Straight Text */}
-          {isEditing && (
+          {/* (no on-canvas cursor: the Text field shows where the cursor is) */}
+          {false && isEditing && (
             <line
               x1={txt.x + (txt.text ? txt.text.length * (txt.fontSize * 0.32) : 0)}
               y1={txt.y - txt.fontSize * 0.55}
