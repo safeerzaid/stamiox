@@ -15,6 +15,7 @@ const FALLBACK: Record<Cat, string> = {
   mono: 'monospace',
   vintage: 'serif',
   indian: 'sans-serif',
+  arabic: 'sans-serif',
   custom: 'sans-serif',
 };
 
@@ -86,8 +87,21 @@ const GROUPS: [Cat, string, string[]][] = [
     // Bengali / Gujarati / Punjabi
     'Hind Siliguri', 'Noto Sans Bengali', 'Galada', 'Baloo Da 2', 'Tiro Bangla', 'Noto Sans Gujarati', 'Hind Vadodara',
     'Shrikhand', 'Rasa', 'Baloo Paaji 2', 'Noto Sans Gurmukhi', 'Mukta Mahee',
-    // Urdu / Arabic
-    'Noto Nastaliq Urdu', 'Amiri', 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Reem Kufi', 'Lateef',
+  ]],
+  ['arabic', 'Arabic', [
+    // Naskh: classic book / official seal style
+    'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', 'Lateef', 'Markazi Text', 'Harmattan', 'Mirza',
+    // modern sans: clean company stamps
+    'Noto Sans Arabic', 'Cairo', 'Tajawal', 'Almarai', 'IBM Plex Sans Arabic', 'Alexandria', 'Vazirmatn',
+    'Changa', 'Mada', 'El Messiri', 'Baloo Bhaijaan 2', 'Beiruti', 'Zain', 'Lemonada', 'Playpen Sans Arabic',
+    // Kufi: geometric, strong seals
+    'Noto Kufi Arabic', 'Reem Kufi', 'Kufam', 'Qahiri',
+    // display: bold headlines
+    'Lalezar', 'Rakkas', 'Jomhuria', 'Katibeh', 'Marhey', 'Blaka', 'Badeen Display', 'Vibes',
+    // calligraphic: Ruqaa, Diwani-like, Quranic
+    'Aref Ruqaa', 'Ruwudu', 'Alkalami', 'Amiri Quran',
+    // Urdu (Nastaliq)
+    'Noto Nastaliq Urdu', 'Gulzar',
   ]],
 ];
 

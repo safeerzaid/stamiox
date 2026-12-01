@@ -8,7 +8,7 @@ import { useCustomFonts, addCustomFont, removeCustomFont, toFontOption, getCusto
 import { assessLogoQuality, vectorizeLogoMask, type LogoQuality } from '../../lib/vectorize';
 
 /** Font name drawn in its own font — the font is only downloaded once the row scrolls into view. */
-const LazyFontName: React.FC<{ name: string; value: string }> = ({ name, value }) => {
+const LazyFontName: React.FC<{ name: string; value: string; sample?: string }> = ({ name, value, sample }) => {
   const ref = React.useRef<HTMLSpanElement>(null);
   const [shown, setShown] = React.useState(false);
   React.useEffect(() => {
@@ -24,6 +24,17 @@ const LazyFontName: React.FC<{ name: string; value: string }> = ({ name, value }
     io.observe(el);
     return () => io.disconnect();
   }, [value, shown]);
+  // fonts for another script (e.g. Arabic) may have no English letters: name in the normal font + a sample in the font
+  if (sample) {
+    return (
+      <span ref={ref} className="min-w-0 flex items-baseline gap-2 truncate">
+        <span className="text-[13px] truncate">{name}</span>
+        <span dir="rtl" lang="ar" className="text-[15px] leading-none shrink-0" style={shown ? { fontFamily: value } : undefined}>
+          {sample}
+        </span>
+      </span>
+    );
+  }
   return (
     <span ref={ref} className="text-[13px] truncate" style={shown ? { fontFamily: value } : undefined}>
       {name}
@@ -1253,6 +1264,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                         { id: 'mono', label: 'Dater' },
                         { id: 'vintage', label: 'Vintage' },
                         { id: 'indian', label: 'Indian' },
+                        { id: 'arabic', label: 'Arabic' },
                       ].map((cat) => (
                         <button
                           key={cat.id}
@@ -1296,7 +1308,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                                 : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-transparent'
                             }`}
                           >
-                            <LazyFontName name={f.name} value={f.value} />
+                            <LazyFontName name={f.name} value={f.value} sample={f.category === 'arabic' ? 'ختم رسمي' : undefined} />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span className="text-[9px] font-mono text-slate-400 dark:text-slate-400 bg-slate-100 dark:bg-slate-950/60 px-1.5 py-0.5 rounded">
                                 {f.tag}
