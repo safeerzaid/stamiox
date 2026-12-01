@@ -7,6 +7,39 @@ import { usePathname } from 'next/navigation';
 import { ExpandingCtaBanner } from '../landing/ExpandingCtaBanner';
 import { StampSeal } from '../common/StampSeal';
 
+const FOOTER_COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Stamp Studio', href: '/editor' },
+      { label: 'Ready designs', href: '/templates' },
+      { label: 'Interactive Studio', href: '/interactive' },
+      { label: 'AI Stamp Maker', href: '/ai-stamp-maker' },
+      { label: 'Enterprise', href: '/enterprise' },
+    ],
+  },
+  {
+    title: 'Stamps for',
+    links: [
+      { label: 'Companies', href: '/use-cases/corporate' },
+      { label: 'Notaries & lawyers', href: '/use-cases/notary' },
+      { label: 'Doctors & clinics', href: '/use-cases/medical' },
+      { label: 'Shipping & logistics', href: '/use-cases/logistics' },
+      { label: 'Stamp makers', href: '/use-cases/stamp-makers' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { label: 'How to design a stamp', href: '/resources/studio-guide' },
+      { label: 'Which size do I need?', href: '/resources/mount-matrix' },
+      { label: 'File types', href: '/resources/export-formats' },
+      { label: 'Help center', href: '/resources/help-center' },
+      { label: 'Blog', href: '/blogs' },
+    ],
+  },
+];
+
 export const Footer: React.FC = () => {
   const pathname = usePathname();
 
@@ -27,66 +60,32 @@ export const Footer: React.FC = () => {
       <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#fff_1.2px,transparent_1.2px)] [background-size:26px_26px] pointer-events-none" />
       <StampSeal top="★ STAMPDRAW ★" className="absolute -top-32 -right-24 w-[440px] h-[440px] text-white/[0.07] -rotate-12 pointer-events-none" />
       <div className="relative site-container">
-        {/* --- TOP ROW: HEADLINE + LINK COLUMNS --- */}
-        <div className="flex flex-col lg:flex-row justify-between items-start gap-10 mb-16">
-          {/* Left Headline */}
-          <div className="max-w-md">
-            <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight !text-white">
-              Experience liftoff
-            </h3>
+        {/* --- TOP ROW: WHAT STAMPDRAW IS + LINK COLUMNS (real pages only) --- */}
+        <div className="flex flex-col lg:flex-row justify-between items-start gap-10 lg:gap-16 mb-10 sm:mb-14">
+          <div className="max-w-sm">
+            <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight !text-white">Design your stamp online</h3>
+            <p className="mt-3 text-[15px] leading-relaxed text-[#c8d3f5]">
+              Company seals, address, notary and doctor stamps — start from a ready design or make your own, then download it ready for printing.
+            </p>
           </div>
 
-          {/* Right Navigation Columns */}
-          <div className="grid grid-cols-2 gap-12 sm:gap-24 text-sm">
-            {/* Product Column */}
-            <div>
-              <h4 className="font-semibold text-[#a9c1ff] mb-4 text-xs uppercase tracking-wider">Product</h4>
-              <ul className="space-y-2.5 font-medium text-[#e6edff] text-xs sm:text-sm">
-                <li>
-                  <Link href="/editor" className="hover:text-white hover:underline transition-colors">
-                    Download
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/editor" className="hover:text-white hover:underline transition-colors">
-                    Product
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/templates" className="hover:text-white hover:underline transition-colors">
-                    Docs
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/resources" className="hover:text-white hover:underline transition-colors">
-                    Changelog
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/resources" className="hover:text-white hover:underline transition-colors">
-                    Press
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/resources" className="hover:text-white hover:underline transition-colors">
-                    Releases
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Resources Column */}
-            <div>
-              <h4 className="font-semibold text-[#a9c1ff] mb-4 text-xs uppercase tracking-wider">Resources</h4>
-              <ul className="space-y-2.5 font-medium text-[#e6edff] text-xs sm:text-sm">
-                <li>
-                  <Link href="/blogs" className="hover:text-white hover:underline transition-colors">
-                    Blog
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
+          <nav aria-label="Footer" className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-8 sm:gap-x-16">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h4 className="font-semibold text-[#a9c1ff] mb-2 text-xs uppercase tracking-wider">{col.title}</h4>
+                {/* each link is a 48 px tap target (site-theme.css), so no extra gap between them */}
+                <ul className="font-medium text-[#e6edff] text-sm">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <Link href={l.href} className="hover:text-white hover:underline transition-colors">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
         {/* --- MASSIVE DISPLAY BRAND TYPOGRAPHY (ANTIGRAVITY FULL-WIDTH STYLE) --- */}
