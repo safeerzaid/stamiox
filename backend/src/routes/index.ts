@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, login, demoLogin, getMe } from '../controllers/auth.controller';
+import { getMe } from '../controllers/auth.controller';
 import { getExportQuota, consumeExport, refundExport } from '../controllers/export-quota.controller';
 import { getTemplates, getTemplateById } from '../controllers/template.controller';
 import {
@@ -13,7 +13,7 @@ import {
 import { getCliparts } from '../controllers/clipart.controller';
 import { exportStampPdf, sanitizeAndValidateSvg } from '../controllers/export.controller';
 import { submitSupportTicket, getSupportTickets } from '../controllers/support.controller';
-import { authenticateToken, optionalAuth } from '../middleware/auth.middleware';
+import { authenticateToken, optionalAuth, requireSignedIn } from '../middleware/auth.middleware';
 import aiRoutes from './ai.routes';
 import adminRoutes from './admin.routes';
 import { requireAdmin, requirePermission } from '../middleware/admin.middleware';
@@ -23,11 +23,10 @@ import { publicSettings } from '../admin/platform.controller';
 
 const router = Router();
 
-// --- Auth Routes ---
-router.post('/auth/register', register);
-router.post('/auth/login', login);
-router.post('/auth/demo-login', demoLogin);
-router.get('/auth/me', authenticateToken, getMe);
+// --- Account ---
+// Sign-up, login, logout, email verification and password reset: Better Auth at /api/auth/*
+// (mounted in app.ts). The old JWT register / login / demo-login endpoints were removed.
+router.get('/account/me', requireSignedIn, getMe);
 
 // --- Export allowance (StampDraw is free; only exports are limited) ---
 // The old paid-plan routes (plans / upgrade / cancel) were removed with pricing.

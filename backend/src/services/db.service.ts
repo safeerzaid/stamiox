@@ -338,8 +338,9 @@ class DatabaseService {
     return ok;
   }
 
-  async createUser(data: { email: string; passwordHash: string; name: string; company?: string; mobile?: string; username?: string }): Promise<UserEntity> {
-    const id = 'user_' + Math.random().toString(36).substring(2, 11);
+  async createUser(data: { id?: string; email: string; passwordHash: string; name: string; company?: string; mobile?: string; username?: string }): Promise<UserEntity> {
+    // accounts created by the login system pass their own id so both records match
+    const id = data.id || 'user_' + Math.random().toString(36).substring(2, 11);
     const now = new Date();
     const newUser: UserEntity = {
       id,

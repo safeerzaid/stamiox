@@ -5,7 +5,8 @@ import { EMAIL_RE, fail, paginate, sortBy, str } from './util';
 import { platformUsers, describeActivity } from './analytics.controller';
 import { allCatalogTemplates } from '../services/catalog.service';
 import { logActivity } from '../services/activity.service';
-import { normalizeMobile } from '../controllers/auth.controller';
+import { normalizeMobile } from '../auth/schemas';
+import { syncAdminUserEdit, removeAuthUser } from '../auth/sync';
 import { isAdminRole } from './permissions';
 import { quotaFor, totalExports } from '../services/export-quota.service';
 
@@ -173,6 +174,7 @@ export const updateUser = async (req: AdminRequest, res: Response) => {
   if (!Object.keys(patch).length) return fail(res, 400, 'Nothing to update');
 
   const updated = await db.updateUser(u.id, patch);
+  await syncAdminUserEdit(u.id, patch); // logins follow the change (and blocked users are signed out)
   const what = patch.status && Object.keys(patch).length === 1
     ? { ACTIVE: 'activated', INACTIVE: 'deactivated', BLOCKED: 'blocked' }[patch.status]
     : 'edited';
@@ -191,6 +193,7 @@ export const deleteUser = async (req: AdminRequest, res: Response) => {
   if (req.body?.confirm !== u.id) return fail(res, 400, 'Deletion was not confirmed');
   const stamps = db.allProjects().filter((p) => p.userId === u.id).length;
   await db.deleteUserCascade(u.id);
+  await removeAuthUser(u.id); // the login goes too
   logActivity('admin.action', `${req.admin!.name} deleted user ${u.name} and ${stamps} stamp design(s)`, req.admin!.id, {
     action: 'user.delete',
     targetUserId: u.id,
