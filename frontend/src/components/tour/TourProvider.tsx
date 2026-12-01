@@ -8,9 +8,10 @@ import { PageTour } from './PageTour';
 import { availableSteps, findStepTarget, otherPopupOpen } from './tour-dom';
 
 /**
- * Page guides: starts a page's guide on the first visit to that page and lets the Help button
- * replay it. Each page is tracked on its own:  localStorage  tour_seen:<user or guest>:<page>:<version>.
- * (The user record has no place for settings, so "seen" is kept in this browser.)
+ * Page guides. A guide opens BY ITSELF only once per browser: the first time the site is opened
+ * (on whichever page that is). After that no guide opens by itself — not on other pages and not
+ * after logging in. The Help button still replays the current page's guide at any time.
+ * Kept in this browser:  localStorage  tour_auto_shown = 1  (older per-page keys tour_seen:… count too).
  */
 
 type TourContextValue = {
@@ -38,6 +39,18 @@ const writeSeen = (key: string) => {
   } catch {
     /* storage unavailable: the guide may show again next time */
   }
+};
+
+/** the one guide that opens by itself has been shown in this browser (or an older per-page guide was seen) */
+const AUTO_SHOWN_KEY = 'tour_auto_shown';
+const autoGuideShown = () => {
+  try {
+    if (localStorage.getItem(AUTO_SHOWN_KEY) === '1') return true;
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i)?.startsWith('tour_seen:')) return true;
+  } catch {
+    return true; // storage unavailable: better no guide than one on every visit
+  }
+  return false;
 };
 
 /* ---------- provider ---------- */
@@ -74,7 +87,7 @@ export const TourProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // first visit to a page: start its guide once the page, its data and its targets are there
   useEffect(() => {
     if (!pageKey || isLoading) return;
-    if (readSeen(tourSeenKey(userId, pageKey))) return;
+    if (autoGuideShown() || readSeen(tourSeenKey(userId, pageKey))) return;
     let cancelled = false;
     let tries = 0;
     let timer: number;
@@ -86,6 +99,8 @@ export const TourProvider: React.FC<{ children: React.ReactNode }> = ({ children
         !otherPopupOpen() &&
         TOURS[pageKey].steps.some((s) => s.target && findStepTarget(s));
       if (ready) {
+        // counts as shown as soon as it opens, so it never opens by itself again (any page, any account)
+        writeSeen(AUTO_SHOWN_KEY);
         start(pageKey);
         return;
       }
