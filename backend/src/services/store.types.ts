@@ -152,6 +152,10 @@ export interface ExportEntity {
   userId: string;
   format: string;
   title?: string;
+  /** the saved design it came from (exports made after the dashboards were added) */
+  designId?: string;
+  /** one stamp or an A4 sheet of stamps */
+  kind?: 'single' | 'a4';
   createdAt: Date;
 }
 

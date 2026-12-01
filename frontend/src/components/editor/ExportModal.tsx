@@ -37,6 +37,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
     projectTitle,
     laserInvert,
     laserMirror,
+    projectId,
   } = useEditor();
   // StampDraw is free; each export (download, print, copy) uses one from the account's allowance
   const { user } = useAuth();
@@ -99,7 +100,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
 
   // 1. Direct 1:1 Physical Scale Print Sheet
   const handlePrint = async () => {
-    const claim = await claimExport(user, 'print', projectTitle);
+    const claim = await claimExport(user, 'print', projectTitle, { designId: projectId, sheet: 'single' });
     if (!claim.ok) return;
     setExportingKey('print');
     const svgWithFonts = await embedFontsInSvg(svgContent, elements as any);
@@ -273,7 +274,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, onOpe
   // 2–4. Downloads (shared with the AI's "export it as PDF")
   const exportDesign = { widthMm, heightMm, inkColor, elements, projectTitle, invert: exportInvert, mirror: exportMirror };
   const runExport = async (format: ExportFormat) => {
-    const claim = await claimExport(user, format, projectTitle);
+    const claim = await claimExport(user, format, projectTitle, { designId: projectId, sheet: 'single' });
     if (!claim.ok) return;
     setExportingKey(format);
     try {

@@ -5,8 +5,13 @@
  */
 let signedInVerified = false;
 
+export const SIGNED_IN_EVENT = 'stampdraw:signed-in';
+
 export const setSignedInVerified = (v: boolean) => {
+  const changed = v !== signedInVerified;
   signedInVerified = v;
+  // code that waits for the account (e.g. favourites) can react once it is known
+  if (changed && v && typeof window !== 'undefined') window.dispatchEvent(new Event(SIGNED_IN_EVENT));
 };
 
 export const isSignedIn = () => signedInVerified;

@@ -179,7 +179,7 @@ export const A4ProductionSheet: React.FC = () => {
   const exportSheet = async (kind: 'a4-print' | 'a4-svg' | 'a4-pdf') => {
     // the print window must open during the click, before the server answers
     const win = kind === 'a4-print' && user ? window.open('', '_blank') : null;
-    const claim = await claimExport(user, kind, projectTitle);
+    const claim = await claimExport(user, kind, projectTitle, { sheet: 'a4' });
     if (!claim.ok) {
       win?.close();
       return;

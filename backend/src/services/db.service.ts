@@ -1,8 +1,8 @@
 import { STAMP_TEMPLATES, StampTemplateSeed } from '../data/templates';
 import { CLIPARTS, ClipartSeed } from '../data/cliparts';
-import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
+import * as content from './content-store';
 import {
   ActivityEntity,
   AdminSessionEntity,
@@ -115,9 +115,77 @@ class DatabaseService {
   settings: PlatformSettings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   adminSessions: Map<string, AdminSessionEntity> = new Map();
 
+  /**
+   * Designs, favourites, exports and activity: in db.json until scripts/migrate-content.ts has
+   * copied them to PostgreSQL; from then on PostgreSQL is the stored copy (see content-store.ts).
+   */
+  contentInPostgres = false;
+  /** resolves once it is known where they are kept (and they are loaded) */
+  ready: Promise<void>;
+  /** db.json's own copy of those four, kept as it was once PostgreSQL holds them */
+  private frozenContent: { projects: unknown[]; favourites: unknown[]; activities: unknown[]; exports: unknown[] } = {
+    projects: [],
+    favourites: [],
+    activities: [],
+    exports: [],
+  };
+
   constructor() {
     this.initSeedData();
     this.loadStore();
+    this.ready = this.refreshContentSource().catch((e) => {
+      console.error('[db] could not check where designs are stored — using db.json:', e instanceof Error ? e.message : e);
+    });
+  }
+
+  /** after the content migration: load designs, favourites, exports and activity from PostgreSQL */
+  async refreshContentSource(): Promise<void> {
+    if (!process.env.DATABASE_URL) return;
+    if (!(await content.isContentMigrated())) {
+      this.contentInPostgres = false;
+      return;
+    }
+    const c = await content.loadContent(20000);
+    this.projects = new Map(c.projects.map((p) => [p.id, p]));
+    this.favourites = new Map(c.favourites.map((f) => [f.id, f]));
+    this.exports = c.exports;
+    this.activities = c.activities;
+    this.contentInPostgres = true;
+  }
+
+  /** writes to PostgreSQL never break the request; they are logged */
+  private persist(what: string, job: () => Promise<void>): Promise<void> {
+    if (!this.contentInPostgres) return Promise.resolve();
+    return job().catch((e) => console.error(`[db] could not save ${what} to PostgreSQL:`, e instanceof Error ? e.message : e));
+  }
+
+  // ── favourites / exports / activity (all writes go through here) ──
+  async addFavourite(f: FavouriteEntity): Promise<void> {
+    this.favourites.set(f.id, f);
+    this.scheduleSave();
+    await this.persist('a favourite', () => content.insertFavourite(f));
+  }
+  async removeFavourite(id: string): Promise<void> {
+    this.favourites.delete(id);
+    this.scheduleSave();
+    await this.persist('a favourite', () => content.deleteFavourite(id));
+  }
+  async addExport(e: ExportEntity): Promise<void> {
+    this.exports.push(e);
+    this.scheduleSave();
+    await this.persist('an export record', () => content.insertExport(e));
+  }
+  async removeExport(id: string): Promise<void> {
+    this.exports = this.exports.filter((e) => e.id !== id);
+    this.scheduleSave();
+    await this.persist('an export record', () => content.deleteExport(id));
+  }
+  /** activity is written in the background (logging must never slow a request down) */
+  addActivity(a: ActivityEntity, max: number): void {
+    this.activities.push(a);
+    if (this.activities.length > max) this.activities.splice(0, this.activities.length - max);
+    this.scheduleSave();
+    void this.persist('activity', () => content.insertActivity(a));
   }
 
   // ── persistence ──
@@ -136,6 +204,7 @@ class DatabaseService {
       });
       (raw.subscriptions || []).forEach((s: any) => this.subscriptions.set(s.userId, revive(s)));
       (raw.projects || []).forEach((p: any) => this.projects.set(p.id, revive(p)));
+      this.frozenContent = { projects: raw.projects || [], favourites: raw.favourites || [], activities: raw.activities || [], exports: raw.exports || [] };
       (raw.favourites || []).forEach((f: any) => this.favourites.set(f.id, revive(f)));
       this.activities = (raw.activities || []).map(revive);
       this.notifications = (raw.notifications || []).map(revive);
@@ -176,9 +245,9 @@ class DatabaseService {
         const data = {
           users: Array.from(this.users.values()),
           subscriptions: Array.from(this.subscriptions.values()),
-          projects: Array.from(this.projects.values()),
-          favourites: Array.from(this.favourites.values()),
-          activities: this.activities,
+          projects: this.contentInPostgres ? this.frozenContent.projects : Array.from(this.projects.values()),
+          favourites: this.contentInPostgres ? this.frozenContent.favourites : Array.from(this.favourites.values()),
+          activities: this.contentInPostgres ? this.frozenContent.activities : this.activities,
           notifications: this.notifications,
           blogs: Array.from(this.blogs.values()),
           blogCategories: Array.from(this.blogCategories.values()),
@@ -188,7 +257,7 @@ class DatabaseService {
           customTemplates: Array.from(this.customTemplates.values()),
           templateCategories: Array.from(this.templateCategories.values()),
           templateUsage: this.templateUsage,
-          exports: this.exports,
+          exports: this.contentInPostgres ? this.frozenContent.exports : this.exports,
           settings: this.settings,
           adminSessions: Array.from(this.adminSessions.values()),
         };
@@ -213,57 +282,7 @@ class DatabaseService {
       this.blogCategories.set(slug, { id: slug, name, slug, description: '', createdAt: seedAt });
     });
 
-    // Create default Demo User
-    const demoId = 'user-demo-stamiox-001';
-    const now = new Date();
-    const trialEnd = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 days = 3 months
-    const passwordHash = bcrypt.hashSync('password123', 10);
-
-    const demoUser: UserEntity = {
-      id: demoId,
-      email: 'demo@stamiox.com',
-      passwordHash,
-      name: 'Alex Mercer (Demo)',
-      company: 'Mercer Rubber Stamps & Engraving',
-      role: 'USER',
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.users.set(demoId, demoUser);
-
-    const demoSubscription: SubscriptionEntity = {
-      id: 'sub-demo-stamiox-001',
-      userId: demoId,
-      plan: 'FREE_TRIAL',
-      status: 'TRIALING',
-      trialStartDate: now,
-      trialEndDate: trialEnd,
-      currentPeriodStart: now,
-      currentPeriodEnd: trialEnd,
-      cancelAtPeriodEnd: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.subscriptions.set(demoId, demoSubscription);
-
-    // Initial demo project for the user
-    const demoTemplate = STAMP_TEMPLATES[0];
-    this.projects.set('project-demo-01', {
-      id: 'project-demo-01',
-      userId: demoId,
-      title: 'Official Company Round Seal 40mm',
-      description: 'Official seal design for Sample Global Enterprises',
-      category: 'company',
-      shape: 'ROUND',
-      widthMm: demoTemplate.widthMm,
-      heightMm: demoTemplate.heightMm,
-      inkColor: demoTemplate.defaultData.inkColor,
-      elementsJson: demoTemplate.defaultData.elements,
-      isTemplate: false,
-      isPublic: true,
-      createdAt: now,
-      updatedAt: now,
-    });
+    // (no demo account: accounts are only ever created by sign-up or by an admin — never with a password in the code)
   }
 
   // --- Users ---
@@ -333,12 +352,14 @@ class DatabaseService {
     this.exports = this.exports.filter((e) => e.userId !== id);
     for (const [sid, sess] of Array.from(this.adminSessions)) if (sess.userId === id) this.adminSessions.delete(sid);
     this.scheduleSave();
+    await this.persist("an account's content", () => content.deleteUserContent(id));
     return true;
   }
 
   async deleteProjectAsAdmin(id: string): Promise<boolean> {
     const ok = this.projects.delete(id);
     if (ok) this.scheduleSave();
+    if (ok) await this.persist('a design', () => content.deleteDesign(id));
     return ok;
   }
 
@@ -442,6 +463,7 @@ class DatabaseService {
     };
     this.projects.set(id, newProject);
     this.scheduleSave();
+    await this.persist('a design', () => content.upsertDesign(newProject));
     return newProject;
   }
 
@@ -451,6 +473,7 @@ class DatabaseService {
     const updated = { ...proj, ...update, updatedAt: new Date() };
     this.projects.set(id, updated);
     this.scheduleSave();
+    await this.persist('a design', () => content.upsertDesign(updated));
     return updated;
   }
 
@@ -459,6 +482,7 @@ class DatabaseService {
     if (!proj || proj.userId !== userId) return false;
     const ok = this.projects.delete(id);
     if (ok) this.scheduleSave();
+    if (ok) await this.persist('a design', () => content.deleteDesign(id));
     return ok;
   }
 

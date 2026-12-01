@@ -38,6 +38,7 @@ import {
   Compass,
   Award,
   Square,
+  UserCircle2,
 } from 'lucide-react';
 
 const TEMPLATE_DROPDOWN_ITEMS = [
@@ -390,6 +391,19 @@ export const Header: React.FC = () => {
                       </div>
                       <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
                     </Link>
+                    <Link
+                      href="/account"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="fx-item flex items-center justify-between min-h-[48px] px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 font-semibold text-[16px] group"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors shrink-0">
+                          <UserCircle2 className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-[16px]">My account</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all" />
+                    </Link>
                   </div>
 
                   <div className="border-t border-slate-100 my-1"></div>
@@ -627,6 +641,12 @@ export const Header: React.FC = () => {
                 <li className="min-[880px]:hidden">
                   <Link href="/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
                     My Stamp Designs
+                    <ChevronRight className="w-5 h-5 text-slate-500" aria-hidden />
+                  </Link>
+                </li>
+                <li className="min-[880px]:hidden">
+                  <Link href="/account" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center justify-between w-full min-h-[56px] font-semibold text-slate-900 dark:text-white hover:text-[#1a47b0] dark:hover:text-blue-300">
+                    My account
                     <ChevronRight className="w-5 h-5 text-slate-500" aria-hidden />
                   </Link>
                 </li>

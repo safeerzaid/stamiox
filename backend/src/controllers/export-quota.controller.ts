@@ -28,9 +28,11 @@ export const consumeExport = async (req: AuthRequest, res: Response) => {
   if (quota.remaining <= 0) {
     return res.status(403).json({ success: false, code: 'EXPORT_LIMIT', message: 'You have used all your exports', quota });
   }
-  const entry = { id: newId('exp'), userId: user.id, format, title, createdAt: new Date() };
-  db.exports.push(entry);
-  db.save();
+  // the saved design it came from and whether it was one stamp or an A4 sheet (for the dashboards)
+  const designId = typeof req.body?.designId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(req.body.designId) ? req.body.designId : undefined;
+  const kind = req.body?.kind === 'a4' ? 'a4' : req.body?.kind === 'single' ? 'single' : undefined;
+  const entry = { id: newId('exp'), userId: user.id, format, title, designId, kind, createdAt: new Date() } as const;
+  await db.addExport({ ...entry });
   logActivity('stamp.exported', `Exported ${title ? `“${title}”` : 'a design'} as ${format.toUpperCase()}`, user.id, { format, exportId: entry.id });
   return res.json({ success: true, exportId: entry.id, quota: quotaFor(user) });
 };
@@ -42,8 +44,7 @@ export const consumeExport = async (req: AuthRequest, res: Response) => {
 export const refundExport = async (req: AuthRequest, res: Response) => {
   const i = db.exports.findIndex((e) => e.id === req.params.id && e.userId === req.user!.id);
   if (i >= 0 && Date.now() - new Date(db.exports[i].createdAt).getTime() < 5 * 60 * 1000) {
-    db.exports.splice(i, 1);
-    db.save();
+    await db.removeExport(db.exports[i].id);
   }
   const user = await db.findUserById(req.user!.id);
   return res.json({ success: true, quota: user ? quotaFor(user) : null });

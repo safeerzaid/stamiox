@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 /** The backend, reached directly from the Next.js server (the browser goes through /api on this site). */
 const BACKEND_ORIGIN = (process.env.BACKEND_ORIGIN || 'http://localhost:5000').replace(/\/$/, '');
 
-export type ServerUser = { id: string; emailVerified?: boolean; hasEmail?: boolean };
+export type ServerUser = { id: string; emailVerified?: boolean; hasEmail?: boolean; mustChangePassword?: boolean };
 
 /** The signed-in user for this request (from the session cookie), or null. Throws if the backend can't be reached. */
 export async function getServerUser(): Promise<ServerUser | null> {
@@ -30,5 +30,7 @@ export async function requireVerifiedUser(fallbackPath: string): Promise<ServerU
   const user = await getServerUser();
   if (!user) redirect(`/login?tab=login&next=${next}`);
   if (!user.emailVerified) redirect(`${user.hasEmail ? '/verify-email' : '/add-email'}?next=${next}`);
+  // a super admin asked for a new password: only the account page (to change it) until then
+  if (user.mustChangePassword && !here.startsWith('/account')) redirect('/account?tab=security');
   return user;
 }

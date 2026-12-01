@@ -14,7 +14,8 @@
     "prisma:auth:deploy:test": "node scripts/with-test-db.js prisma migrate deploy --schema prisma/auth/schema.prisma",
     "test": "vitest run",
     "test:watch": "vitest",
-    "migrate:users": "ts-node scripts/migrate-users.ts"
+    "migrate:users": "ts-node scripts/migrate-users.ts",
+    "migrate:content": "ts-node scripts/migrate-content.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

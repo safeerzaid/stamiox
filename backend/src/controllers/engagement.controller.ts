@@ -26,7 +26,7 @@ export const getFavourites = async (req: AuthRequest, res: Response) => {
 function addFavourite(userId: string, templateId: string, quiet = false) {
   if (userFavourites(userId).some((f) => f.templateId === templateId)) return false;
   const f = { id: newId('fav'), userId, templateId, createdAt: new Date() };
-  db.favourites.set(f.id, f);
+  void db.addFavourite(f);
   if (!quiet) {
     const t = db.seedTemplates().find((x) => x.id === templateId) || db.customTemplates.get(templateId);
     logActivity('stamp.saved', `Saved template “${t?.title || templateId}”`, userId, { templateId });
@@ -47,7 +47,7 @@ export const removeFavourite = async (req: AuthRequest, res: Response) => {
   const { templateId } = req.params;
   const f = userFavourites(req.user!.id).find((x) => x.templateId === templateId);
   if (f) {
-    db.favourites.delete(f.id);
+    await db.removeFavourite(f.id);
     logActivity('stamp.unsaved', `Removed template “${templateId}” from saved`, req.user!.id, { templateId });
     db.save();
   }

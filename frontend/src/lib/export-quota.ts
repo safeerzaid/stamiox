@@ -57,7 +57,12 @@ export interface ExportClaim {
  * Ask permission to export. Returns { ok: true, exportId } when the export may go ahead.
  * Pass the exportId to `releaseExport` if the file then fails, so the user gets it back.
  */
-export async function claimExport(user: unknown, kind: ExportKind, title?: string): Promise<ExportClaim> {
+export async function claimExport(
+  user: unknown,
+  kind: ExportKind,
+  title?: string,
+  from?: { designId?: string | null; sheet?: 'single' | 'a4' }
+): Promise<ExportClaim> {
   if (!requireLogin(user, 'export')) return { ok: false };
   const t = token();
   if (!t) {
@@ -69,7 +74,7 @@ export async function claimExport(user: unknown, kind: ExportKind, title?: strin
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ format: kind, title }),
+      body: JSON.stringify({ format: kind, title, designId: from?.designId || undefined, kind: from?.sheet }),
     });
     const d = await r.json().catch(() => null);
     if (r.ok && d?.success) {

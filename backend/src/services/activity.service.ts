@@ -12,9 +12,7 @@ export const newId = (prefix: string) => `${prefix}_${crypto.randomBytes(6).toSt
 export function logActivity(type: ActivityType, description: string, userId?: string, meta?: Record<string, any>): ActivityEntity | null {
   try {
     const entry: ActivityEntity = { id: newId('act'), type, userId, description, meta, createdAt: new Date() };
-    db.activities.push(entry);
-    if (db.activities.length > MAX_ACTIVITIES) db.activities.splice(0, db.activities.length - MAX_ACTIVITIES);
-    db.save();
+    db.addActivity(entry, MAX_ACTIVITIES);
     return entry;
   } catch (e) {
     console.error('Could not log activity:', e);

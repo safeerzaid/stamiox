@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import { recordLoginEvent } from './auth/login-events';
+import { db } from './services/db.service';
 import { config } from './config';
 import { auth } from './auth/auth';
 import apiRoutes from './routes';
@@ -32,6 +33,10 @@ export function createApp() {
   });
   app.all('/api/auth/*', toNodeHandler(auth));
 
+  // designs etc.: wait until it is known whether they are in db.json or PostgreSQL (start-up only)
+  app.use((_req, _res, next) => {
+    db.ready.then(() => next(), next);
+  });
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 

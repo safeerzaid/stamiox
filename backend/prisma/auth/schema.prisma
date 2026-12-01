@@ -132,6 +132,7 @@ model Design {
   thumbnailSvg String?
   isTemplate  Boolean  @default(false)
   isPublic    Boolean  @default(false)
+  isFeatured  Boolean  @default(false) // set by an admin
   sizeBytes   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import * as me from '../controllers/me.controller';
 import { getMe } from '../controllers/auth.controller';
 import { getExportQuota, consumeExport, refundExport } from '../controllers/export-quota.controller';
 import { getTemplates, getTemplateById } from '../controllers/template.controller';
@@ -27,6 +28,23 @@ const router = Router();
 // Sign-up, login, logout, email verification and password reset: Better Auth at /api/auth/*
 // (mounted in app.ts). The old JWT register / login / demo-login endpoints were removed.
 router.get('/account/me', requireSignedIn, getMe);
+
+// --- My account (own data only; owner = the session user; lists paged) ---
+router.get('/me/summary', authenticateToken, me.getMySummary);
+router.get('/me/designs', authenticateToken, me.listMyDesigns);
+router.get('/me/templates', authenticateToken, me.listMyTemplates);
+router.patch('/me/designs/:id', authenticateToken, me.renameMyDesign);
+router.post('/me/designs/:id/duplicate', authenticateToken, me.duplicateMyDesign);
+router.delete('/me/designs/:id', authenticateToken, me.deleteMyDesign);
+router.post('/me/templates/import', authenticateToken, me.importMyTemplates);
+router.get('/me/exports', authenticateToken, me.listMyExports);
+router.get('/me/favourites', authenticateToken, me.listMyFavourites);
+router.get('/me/profile', authenticateToken, me.getMyProfile);
+router.patch('/me/profile', authenticateToken, me.updateMyProfile);
+router.get('/me/sessions', authenticateToken, me.listMySessions);
+router.delete('/me/sessions/:id', authenticateToken, me.revokeMySession);
+router.post('/me/sessions/revoke-others', authenticateToken, me.revokeMyOtherSessions);
+router.get('/me/logins', authenticateToken, me.listMyLogins);
 
 // --- Export allowance (StampDraw is free; only exports are limited) ---
 // The old paid-plan routes (plans / upgrade / cancel) were removed with pricing.

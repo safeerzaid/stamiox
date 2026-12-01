@@ -107,3 +107,33 @@ export const pathOf = (url: string) => {
   const u = new URL(url);
   return u.pathname + u.search;
 };
+
+/** a confirmed account (with a role in its site profile), signed in — for dashboard tests */
+export async function accountWithRole(base: string, role: 'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN' = 'USER') {
+  const { authPrisma } = await import('../src/auth/auth');
+  const { db } = await import('../src/services/db.service');
+  const acc = newAccount();
+  const v = new Visitor(base);
+  const up = await v.post('/api/auth/sign-up/email', { ...acc, name: acc.username });
+  if (up.status !== 200) throw new Error(`sign-up failed: ${up.status}`);
+  await new Visitor(base).get(pathOf(await linkFromEmail(acc.email, 'verify-email')));
+  const user = await authPrisma.user.findUnique({ where: { email: acc.email } });
+  if (!user) throw new Error('account not created');
+  if (role !== 'USER') await db.updateUser(user.id, { role });
+  const signIn = await v.post('/api/auth/sign-in/email', { email: acc.email, password: acc.password });
+  if (signIn.status !== 200) throw new Error(`sign-in failed: ${signIn.status}`);
+  return { acc, v, id: user.id as string };
+}
+
+/** every key in a JSON value (deep) — used to prove no secret field is ever returned */
+export function allKeys(value: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) value.forEach((v) => allKeys(v, out));
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      out.add(k);
+      allKeys(v, out);
+    }
+  }
+  return out;
+}
+export const SECRET_KEY = /pass(word)?|hash|token|secret|backup|otp|totp|mfa/i;

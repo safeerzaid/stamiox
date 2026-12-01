@@ -22,5 +22,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/editor/:path*', '/dashboard/:path*', '/interactive/:path*', '/ai-stamp-maker/:path*', '/ar-preview/:path*'],
+  matcher: ['/account/:path*', '/editor/:path*', '/dashboard/:path*', '/interactive/:path*', '/ai-stamp-maker/:path*', '/ar-preview/:path*'],
 };
