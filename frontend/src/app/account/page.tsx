@@ -744,22 +744,8 @@ function AccountPage() {
 
   return (
     <main>
-      {/* title band */}
-      <div className="relative overflow-hidden bg-[#f1f4fa] dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800">
-        <div aria-hidden className="absolute inset-0 opacity-60 bg-[radial-gradient(#c9d6f5_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(90deg,black,transparent_30%,transparent_70%,black)]" />
-        <div className="relative site-container py-8 sm:py-10 text-center">
-          <h1 className="text-[30px] sm:text-[36px] font-bold tracking-tight text-slate-900 dark:text-white">My account</h1>
-          <nav aria-label="Breadcrumb" className="mt-1.5 text-[15px] text-slate-500 dark:text-slate-400">
-            <Link href="/" className="hover:text-[#1a47b0] hover:underline">
-              Home
-            </Link>
-            <span className="mx-2" aria-hidden>
-              /
-            </span>
-            <span className="text-slate-700 dark:text-slate-200">My account</span>
-          </nav>
-        </div>
-      </div>
+      {/* page title for screen readers (no visible title band) */}
+      <h1 className="sr-only">My account</h1>
 
       <div className="site-container py-8 sm:py-10">
         {!forced && <BrowserDataPrompt onAdded={refreshSummary} />}
