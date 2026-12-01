@@ -2890,7 +2890,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           onScroll={(e) => syncFade(e.currentTarget)}
           data-fade-l="false"
           data-fade-r="false"
-          className="edge-fade no-scrollbar max-w-full overflow-x-auto overscroll-x-contain flex items-center gap-0.5 p-1 max-md:px-1.5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap"
+          className="edge-fade no-scrollbar max-w-full overflow-x-auto overscroll-x-contain flex items-center gap-0.5 p-1 max-md:px-1.5 max-md:pt-2.5 text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap"
         >
 
           {(() => {
@@ -2914,8 +2914,9 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                 <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
 
                 {/* Stamp shape: the whole design (borders, inner rings, curved text) changes with it */}
-                <div role="radiogroup" aria-label="Stamp shape" className="shrink-0 flex items-center gap-0.5 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-50/80 dark:bg-slate-800/50 pl-1.5 max-md:pl-0.5 pr-0.5 py-0.5">
+                <div role="radiogroup" aria-label="Stamp shape" className="relative shrink-0 flex items-center gap-0.5 rounded-lg ring-1 ring-slate-200 dark:ring-slate-700 bg-slate-50/80 dark:bg-slate-800/50 pl-1.5 max-md:pl-0.5 pr-0.5 py-0.5">
                   <span aria-hidden className="max-md:hidden text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400 mr-0.5 whitespace-nowrap">Stamp shape</span>
+                  <span aria-hidden className="md:hidden absolute -top-[6px] left-1/2 -translate-x-1/2 px-1 rounded bg-white dark:bg-slate-900 text-[8.5px] leading-none font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap pointer-events-none">Stamp shape</span>
                   {([
                     { s: 'ROUND', label: 'Round stamp', icon: <circle cx="8" cy="8" r="6" /> },
                     { s: 'OVAL', label: 'Oval stamp', icon: <ellipse cx="8" cy="8" rx="7" ry="4.6" /> },
@@ -3187,6 +3188,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
           }`}
         >
           <div className="overflow-hidden">
+            <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">Add to your stamp</p>
             <div className="grid grid-cols-5 gap-1">
               {([
                 { key: 'rectangle', label: 'Rectangle', tip: 'Add a rectangle (inside the selected shape, if one is selected)', onClick: handleAddRectangle, icon: <RectangleHorizontal className="w-4 h-4" /> },
