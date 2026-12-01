@@ -11,6 +11,7 @@ import { ActivityRow } from '@/components/admin/activity-meta';
 import { EditUserModal, ExportAllowance, UserActionConfirm, UserRow } from '@/components/admin/users';
 import { StampSeal } from '@/components/common/StampSeal';
 import { adminFetch } from '@/lib/admin-api';
+import { BasicUserView, SecurityPanel, UserInsights } from '@/components/admin/user-security';
 
 type Tab = 'created' | 'saved' | 'activity' | 'exports';
 
@@ -56,6 +57,9 @@ export default function UserDetailPage() {
       </div>
     );
   }
+
+  // admin (not super admin): the basics only
+  if (data.basic) return <BasicUserView user={data.user} reload={reload} />;
 
   const u: UserRow = data.user;
   const st = STATUS[u.status] || STATUS.ACTIVE;
@@ -172,6 +176,8 @@ export default function UserDetailPage() {
             <MiniStat icon={Clock} label="Last active" value={u.lastActiveAt ? timeAgo(u.lastActiveAt) : 'Not yet'} tone="bg-adm-mint text-adm-mint-ink" />
           </div>
 
+          <SecurityPanel user={u} onChanged={reload} />
+
           <Card title="Export allowance">
             <ExportAllowance userId={u.id} quota={data.exportQuota} total={u.exportsTotal} canManage={can('users.manage')} onChanged={reload} />
           </Card>
@@ -266,6 +272,8 @@ export default function UserDetailPage() {
                 ))}
             </div>
           </Card>
+
+          {can('users.details') && <UserInsights userId={u.id} />}
         </div>
       </div>
 

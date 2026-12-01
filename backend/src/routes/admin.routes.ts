@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin, requirePermission } from '../middleware/admin.middleware';
+import * as sa from '../admin/superadmin.controller';
 import { adminMe, updateAdminProfile, changeAdminPassword } from '../admin/auth.controller';
 import { getAnalytics } from '../admin/analytics.controller';
 import { listUsers, getUser, updateUser, deleteUser, updateUserExports, setUserStatus, revokeUserSessions } from '../admin/users.controller';
@@ -66,6 +67,27 @@ router.delete('/users/:id', requirePermission('users.delete'), deleteUser);
 router.patch('/users/:id/exports', requirePermission('users.manage'), updateUserExports);
 router.patch('/users/:id/status', requirePermission('users.status'), setUserStatus);
 router.post('/users/:id/revoke-sessions', requirePermission('users.sessions'), revokeUserSessions);
+// super admin: one account's data (each look is audited) and security actions
+router.get('/users/:id/designs', requirePermission('users.details'), sa.userDesigns);
+router.get('/users/:id/templates', requirePermission('users.details'), sa.userTemplates);
+router.get('/users/:id/exports', requirePermission('users.details'), sa.userExports);
+router.get('/users/:id/favourites', requirePermission('users.details'), sa.userFavourites);
+router.get('/users/:id/ai-usage', requirePermission('users.details'), sa.userAiUsage);
+router.get('/users/:id/storage', requirePermission('users.details'), sa.userStorage);
+router.get('/users/:id/logins', requirePermission('users.details'), sa.userLogins);
+router.get('/users/:id/sessions', requirePermission('users.details'), sa.userSessions);
+router.post('/users/:id/send-reset-link', requirePermission('users.security'), sa.sendResetLink);
+router.post('/users/:id/force-password-change', requirePermission('users.security'), sa.forcePasswordChange);
+router.get('/logins', requirePermission('logins.view'), sa.listLoginActivity);
+router.get('/audit', requirePermission('audit.view'), sa.listAuditLog);
+// "view as user" — read-only: only GET routes exist for the user's data
+router.post('/view-as', requirePermission('viewas'), sa.startViewAs);
+router.get('/view-as/:grantId', requirePermission('viewas'), sa.getViewAs);
+router.get('/view-as/:grantId/designs', requirePermission('viewas'), sa.viewAsList('designs'));
+router.get('/view-as/:grantId/templates', requirePermission('viewas'), sa.viewAsList('templates'));
+router.get('/view-as/:grantId/exports', requirePermission('viewas'), sa.viewAsList('exports'));
+router.get('/view-as/:grantId/favourites', requirePermission('viewas'), sa.viewAsList('favourites'));
+router.delete('/view-as/:grantId', requirePermission('viewas'), sa.endViewAs);
 
 router.get('/stamps/stats', requirePermission('stamps.view'), stampStats);
 router.get('/stamps', requirePermission('stamps.view'), listStamps);

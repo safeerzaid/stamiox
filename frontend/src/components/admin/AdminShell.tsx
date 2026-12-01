@@ -29,8 +29,7 @@ import {
   CheckCheck,
   BellOff,
   UserPlus,
-  AlertTriangle,
-} from 'lucide-react';
+  AlertTriangle, KeyRound, ShieldCheck, Gauge, Server } from 'lucide-react';
 import { useAdmin } from './AdminProviders';
 import { StampSeal } from '../common/StampSeal';
 import { warmRoutes } from '../common/NavProgress';
@@ -68,6 +67,8 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: 'Monitoring',
     items: [
       { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, perm: 'dashboard.view' },
+      { href: '/admin/logins', label: 'Login activity', icon: KeyRound, perm: 'logins.view' },
+      { href: '/admin/audit', label: 'Audit log', icon: ShieldCheck, perm: 'audit.view' },
       { href: '/admin/activity', label: 'Activity Logs', icon: Activity, perm: 'activity.view' },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell, perm: 'notifications.view' },
       { href: '/admin/support', label: 'Support Inbox', icon: LifeBuoy, perm: 'activity.view' },
@@ -77,6 +78,8 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: 'Configuration',
     items: [
       { href: '/admin/settings', label: 'Admin Settings', icon: Settings, perm: 'settings.manage' },
+      { href: '/admin/limits', label: 'Usage limits', icon: Gauge, perm: 'limits.manage' },
+      { href: '/admin/system', label: 'System status', icon: Server, perm: 'system.view' },
       { href: '/admin/profile', label: 'Profile', icon: UserCircle },
     ],
   },
