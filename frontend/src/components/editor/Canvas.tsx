@@ -1435,8 +1435,13 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     }
     // short wide screens (a phone held sideways) put the two bars side by side
     const sideBySide = !!dockWrapRef.current && getComputedStyle(dockWrapRef.current).flexDirection === 'row';
-    const bars = sideBySide ? Math.max(qh, dh) : qh + dh;
-    const dockH = bars + (narrow ? 8 : 10) + (narrow ? 14 : 20) + 8; // gap between bars + bottom offset + air
+    // stacked: the whole bar area (stamp shape bar, tools, AND the bar for the selected item, with the
+    // gaps between them), with the "more tools" row at the height it is going to have
+    const wrapH = dockWrapRef.current?.offsetHeight || 0;
+    const stacked = wrapH ? wrapH - (dockBoxRef.current?.offsetHeight || 0) + dh : qh + dh + (narrow ? 8 : 10);
+    const dockH = sideBySide
+      ? Math.max(qh, dh) + (narrow ? 8 : 10) + (narrow ? 14 : 20) + 8
+      : stacked + (narrow ? 14 : 20) + 8; // + bottom offset + air
     const top = overlay ? (narrow ? 36 : 28) + 52 : 0; // size bar + floating Items / Settings buttons
     setDockSpace(overlay ? dockH : 0);
     setTopSpace(top);
@@ -1468,6 +1473,8 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
     if (ro && quickBarRef.current) ro.observe(quickBarRef.current);
     if (ro && dockBoxRef.current) ro.observe(dockBoxRef.current);
+    // the bar for a selected item appears / disappears above the others
+    if (ro && dockWrapRef.current) ro.observe(dockWrapRef.current);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener('resize', later);

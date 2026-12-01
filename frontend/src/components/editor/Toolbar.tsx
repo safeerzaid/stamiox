@@ -118,8 +118,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const zoomPeekTimer = useRef<number | null>(null);
   const peekWhileZooming = () => {
     if (!zoomPeek) {
-      const r = document.querySelector('[data-tour="settings-toggle"]')?.getBoundingClientRect();
-      setPillTop(r && r.height ? r.top + r.height / 2 : 120);
+      const r = Array.from(document.querySelectorAll('[data-tour="settings-toggle"]'))
+        .map((el) => el.getBoundingClientRect())
+        .find((b) => b.width > 0 && b.height > 0);
+      setPillTop(r ? r.top + r.height / 2 : 120);
     }
     setZoomPeek(true);
     if (zoomPeekTimer.current) window.clearTimeout(zoomPeekTimer.current);
@@ -565,13 +567,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 <div
                   role="group"
                   aria-label="Zoom"
-                  className="pointer-events-auto h-11 px-1 flex items-center gap-0.5 rounded-full bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg text-slate-700 dark:text-slate-200 fx-menu"
+                  className="pointer-events-auto h-10 px-0.5 flex items-center rounded-full bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-lg text-slate-700 dark:text-slate-200 fx-menu"
                 >
-                  <button type="button" onClick={() => { stepZoom(-1); peekWhileZooming(); }} disabled={atMin} aria-label="Zoom out" className={`w-10 h-10 rounded-full flex items-center justify-center ${atMin ? OFF : IDLE}`}>
+                  <button type="button" onClick={() => { stepZoom(-1); peekWhileZooming(); }} disabled={atMin} aria-label="Zoom out" className={`w-9 h-9 rounded-full flex items-center justify-center ${atMin ? OFF : IDLE}`}>
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="w-14 text-center text-[14px] font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
-                  <button type="button" onClick={() => { stepZoom(1); peekWhileZooming(); }} disabled={atMax} aria-label="Zoom in" className={`w-10 h-10 rounded-full flex items-center justify-center ${atMax ? OFF : IDLE}`}>
+                  <span className="w-12 text-center text-[13px] font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
+                  <button type="button" onClick={() => { stepZoom(1); peekWhileZooming(); }} disabled={atMax} aria-label="Zoom in" className={`w-9 h-9 rounded-full flex items-center justify-center ${atMax ? OFF : IDLE}`}>
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
