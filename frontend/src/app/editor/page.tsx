@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { gateRedirect } from '../../components/common/RequireLogin';
 import { useEditor } from '../../context/EditorContext';
 import { useAuth } from '../../context/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -224,12 +225,12 @@ export default function EditorGate() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (isLoading || user) return;
-    const here = window.location.pathname + window.location.search;
-    router.replace(`/login?tab=login&next=${encodeURIComponent(here)}`);
+    if (isLoading) return;
+    const to = gateRedirect(user, window.location.pathname + window.location.search);
+    if (to) router.replace(to);
   }, [isLoading, user, router]);
 
-  if (isLoading || !user) {
+  if (isLoading || !user || !user.emailVerified) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#f5f5f5] dark:bg-[#0b0f19]">
         <span className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />

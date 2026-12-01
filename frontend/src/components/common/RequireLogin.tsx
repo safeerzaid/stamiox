@@ -12,19 +12,32 @@ export function goToLogin(next?: string) {
 }
 
 /**
- * The design tools are for signed-in users only: guests are sent to the login page first and
- * come straight back to the same address once they are signed in (same as the Studio editor).
+ * Where someone must go before they may use a protected page, or null when they may stay.
+ * Guests log in; signed-in users without a confirmed email add or confirm one first.
+ * (The server checks the same thing on every page load and API call — this only avoids a flash.)
+ */
+export function gateRedirect(user: { emailVerified?: boolean; hasEmail?: boolean } | null, here: string): string | null {
+  const n = encodeURIComponent(here);
+  if (!user) return `/login?tab=login&next=${n}`;
+  if (!user.emailVerified) return `${user.hasEmail ? '/verify-email' : '/add-email'}?next=${n}`;
+  return null;
+}
+
+/**
+ * The design tools are for signed-in users with a confirmed email only: everyone else is sent to
+ * log in (or confirm their email) first and comes straight back to the same address afterwards.
  */
 export function RequireLogin({ children, label = 'Opening…' }: { children: React.ReactNode; label?: string }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const blocked = !isLoading && (!user || !user.emailVerified);
   useEffect(() => {
-    if (isLoading || user) return;
-    const here = window.location.pathname + window.location.search;
-    router.replace(`/login?tab=login&next=${encodeURIComponent(here)}`);
+    if (isLoading) return;
+    const to = gateRedirect(user, window.location.pathname + window.location.search);
+    if (to) router.replace(to);
   }, [isLoading, user, router]);
 
-  if (isLoading || !user) {
+  if (isLoading || blocked) {
     return (
       <div className="min-h-[60vh] w-full flex flex-col items-center justify-center gap-3">
         <span className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-[#1a47b0] animate-spin" />

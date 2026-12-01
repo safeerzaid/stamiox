@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { gateRedirect } from '../../components/common/RequireLogin';
 import { useExportQuota, periodText } from '../../lib/export-quota';
 import { useEditor } from '../../context/EditorContext';
 import { ApiService } from '../../lib/api';
@@ -48,8 +49,9 @@ export default function DashboardPage() {
   // My designs is for signed-in users: guests go to the login page and come back here afterwards
   useEffect(() => {
     if (authLoading) return;
-    if (!user) {
-      router.replace(`/login?tab=login&next=${encodeURIComponent('/dashboard')}`);
+    const to = gateRedirect(user, '/dashboard');
+    if (to) {
+      router.replace(to);
       return;
     }
     fetchProjects();
