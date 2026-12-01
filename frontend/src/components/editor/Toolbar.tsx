@@ -110,6 +110,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
   // ⋯ menu (below desktop): the controls that do not fit in the one-row header
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  // Zooming from the ⋯ menu: the menu covers the stamp, so while − / + are pressed only the Zoom row
+  // stays visible (the stamp shows behind it); the whole menu comes back a moment after the last press.
+  const [zoomPeek, setZoomPeek] = useState(false);
+  const zoomPeekTimer = useRef<number | null>(null);
+  const peekWhileZooming = () => {
+    setZoomPeek(true);
+    if (zoomPeekTimer.current) window.clearTimeout(zoomPeekTimer.current);
+    zoomPeekTimer.current = window.setTimeout(() => setZoomPeek(false), 1500);
+  };
+  useEffect(() => {
+    if (!isMoreOpen) setZoomPeek(false);
+  }, [isMoreOpen]);
+  useEffect(() => () => {
+    if (zoomPeekTimer.current) window.clearTimeout(zoomPeekTimer.current);
+  }, []);
   const moreRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme, toggleTheme } = useTheme();
   const { replay: replayTour } = useTour();
@@ -541,22 +556,23 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               {isMoreOpen && (
                 <div
                   role="menu"
-                  className="fx-menu absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-12px)] max-h-[calc(100vh-72px)] supports-[height:100dvh]:max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-xl p-2 z-50 text-slate-700 dark:text-slate-200 space-y-2"
+                  data-peek={zoomPeek || undefined}
+                  className={`${zoomPeek ? '!bg-transparent !ring-0 !shadow-none [&>*:not([data-zoom-row])]:invisible' : ''} transition-[background-color,box-shadow] duration-200` + " fx-menu absolute right-0 top-full mt-1.5 w-72 max-w-[calc(100vw-12px)] max-h-[calc(100vh-72px)] supports-[height:100dvh]:max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain rounded-xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 shadow-xl p-2 z-50 text-slate-700 dark:text-slate-200 space-y-2"}
                 >
                   {/* phones: Save + its options */}
                   <div className="md:hidden">
                     <SaveSplitButton layout="menu" />
                   </div>
 
-                  {/* phones: zoom + fit */}
-                  <div className="md:hidden rounded-lg bg-slate-50 dark:bg-slate-800/60 p-1.5 space-y-1.5">
+                  {/* phones: zoom + fit (stays visible while zooming, see zoomPeek) */}
+                  <div data-zoom-row className="md:hidden rounded-lg bg-slate-50 dark:bg-slate-800/60 p-1.5 space-y-1.5 shadow-lg ring-1 ring-slate-200/70 dark:ring-slate-700">
                     <div className="flex items-center gap-1">
                       <span className="px-1.5 text-[14px] font-medium mr-auto">Zoom</span>
-                      <button type="button" onClick={() => stepZoom(-1)} disabled={atMin} aria-label="Zoom out" className={`w-11 h-11 rounded-lg flex items-center justify-center ${atMin ? OFF : IDLE}`}>
+                      <button type="button" onClick={() => { stepZoom(-1); peekWhileZooming(); }} disabled={atMin} aria-label="Zoom out" className={`w-11 h-11 rounded-lg flex items-center justify-center ${atMin ? OFF : IDLE}`}>
                         <Minus className="w-4 h-4" />
                       </button>
                       <span className="w-14 text-center text-[14px] font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
-                      <button type="button" onClick={() => stepZoom(1)} disabled={atMax} aria-label="Zoom in" className={`w-11 h-11 rounded-lg flex items-center justify-center ${atMax ? OFF : IDLE}`}>
+                      <button type="button" onClick={() => { stepZoom(1); peekWhileZooming(); }} disabled={atMax} aria-label="Zoom in" className={`w-11 h-11 rounded-lg flex items-center justify-center ${atMax ? OFF : IDLE}`}>
                         <Plus className="w-4 h-4" />
                       </button>
                     </div>
