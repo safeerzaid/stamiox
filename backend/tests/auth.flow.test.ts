@@ -105,6 +105,16 @@ describe('3. wrong password and unknown account give the same answer', () => {
     expect((await new Visitor(base).post('/api/auth/sign-in/email', { email: acc.email, password: acc.password })).status).toBe(200);
   });
 
+  it('sign-up with a mobile number that is already registered says so clearly', async () => {
+    const { acc } = await signUp(true);
+    const again = newAccount();
+    const v = new Visitor(base);
+    const r = await v.post('/api/auth/sign-up/email', { ...again, mobile: acc.mobile, name: again.username });
+    expect(r.status).toBe(422);
+    expect(r.json.message).toMatch(/mobile number is already registered/);
+    expect((await v.get('/api/account/me')).status).toBe(401);
+  });
+
   it('password reset request gives the same answer for unknown emails', async () => {
     const { acc } = await signUp(true);
     const known = await new Visitor(base).post('/api/auth/request-password-reset', { email: acc.email, redirectTo: '/reset-password' });
