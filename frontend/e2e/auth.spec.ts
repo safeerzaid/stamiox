@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newPerson, register, login, linkFromEmail, verifiedUser, clearRateLimits, appAlert } from './helpers';
+import { newPerson, register, login, codeFromEmail, verifiedUser, clearRateLimits, appAlert } from './helpers';
 
 // each test starts with fresh attempt counters (the limits themselves are tested at the end)
 test.beforeEach(() => clearRateLimits());
@@ -72,6 +72,10 @@ test('wrong password and unknown account show the same message', async ({ page }
   expect(b).toBe(c);
   expect(page.url()).toContain('/login');
 
+  // the Log in form always has a "Forgot password?" link
+  await page.goto('/login?tab=login');
+  await expect(page.getByRole('link', { name: 'Forgot password?' })).toBeVisible();
+
   // a failed login offers "Forgot password?" — the email typed is carried over
   await login(page, p.email, 'wrong-password-123');
   await page.getByRole('link', { name: /Forgot password/ }).click();
@@ -87,36 +91,41 @@ test('login by mobile number works and ignores an outside "next" address', async
   expect(new URL(page.url()).host).toBe('localhost:3055');
 });
 
-test('forgot password: same answer for any email, link resets once, old password stops working', async ({ page }) => {
+test('forgot password: same answer for any email, a 6-digit code by email resets once, old password stops working', async ({ page }) => {
   const p = await verifiedUser(page);
-  const other = page.context();
-  await other.clearCookies();
+  await page.context().clearCookies();
 
+  // unknown email: the same next step as a real one (nobody can probe for accounts)
   await page.goto('/forgot-password');
   await page.locator('#email').fill('nobody-here@example.com');
-  await page.getByRole('button', { name: 'Send reset link' }).click();
-  const unknown = await page.getByRole('status').first().innerText();
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.locator('#otp')).toBeVisible();
 
   await page.goto('/forgot-password');
   await page.locator('#email').fill(p.email);
-  await page.getByRole('button', { name: 'Send reset link' }).click();
-  const known = await page.getByRole('status').first().innerText();
-  expect(known).toBe(unknown);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.locator('#otp')).toBeVisible();
+  const code = await codeFromEmail(p.email);
 
-  const link = await linkFromEmail(p.email, 'reset-password');
-  await page.goto(link);
-  await page.waitForURL('**/reset-password**');
+  // a wrong code is refused
   const newPassword = `${p.password}-new`;
+  await page.locator('#otp').fill(code === '000000' ? '111111' : '000000');
   await page.locator('#new-password').fill(newPassword);
   await page.locator('#confirm-password').fill(newPassword);
   await page.getByRole('button', { name: 'Save new password' }).click();
+  await expect(page.getByText(/code is wrong or has expired/)).toBeVisible();
+
+  // the right code changes the password
+  await page.locator('#otp').fill(code);
+  await page.getByRole('button', { name: 'Save new password' }).click();
   await expect(page.getByText('signed out on all devices')).toBeVisible();
 
-  // the same link again is refused before any form is shown
-  await page.goto(link);
-  await page.waitForURL('**/reset-password**');
-  await expect(appAlert(page)).toContainText(/invalid|expired|used/i);
-  await expect(page.locator('#new-password')).toHaveCount(0);
+  // the same code again is refused
+  const again = await page.request.post('/api/auth/email-otp/reset-password', {
+    data: { email: p.email, otp: code, password: `${p.password}-other` },
+    headers: { origin: new URL(page.url()).origin },
+  });
+  expect(again.status()).toBe(400);
 
   await login(page, p.email, p.password);
   await expect(appAlert(page)).toBeVisible();

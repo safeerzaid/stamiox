@@ -203,6 +203,17 @@ function AuthForm() {
           <Floating id="password" label={tab === 'register' ? 'Password (8+ characters)' : 'Password'} type={showPw ? 'text' : 'password'}
             autoComplete={tab === 'register' ? 'new-password' : 'current-password'} maxLength={128} value={password} onChange={setPassword} bad={errOn('password')} suffix={eye} />
 
+          {tab === 'login' && !(error && error.field !== 'identifier') && (
+            <div className="flex justify-end -mt-1">
+              <Link
+                href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
+                className="text-[13px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
               {error.text}
@@ -211,7 +222,7 @@ function AuthForm() {
                   href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
                   className="block mt-1.5 text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"
                 >
-                  Forgot password? Reset it by email
+                  Forgot password? Get a code by email
                 </Link>
               )}
             </div>

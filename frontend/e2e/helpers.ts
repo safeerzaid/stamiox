@@ -19,6 +19,24 @@ export function newPerson() {
   };
 }
 
+/** The newest 6-digit password-reset code emailed to an address (waits for it to arrive). */
+export async function codeFromEmail(to: string, notThis?: string): Promise<string> {
+  for (let i = 0; i < 50; i++) {
+    const files = fs.existsSync(OUTBOX) ? fs.readdirSync(OUTBOX).filter((f) => f.endsWith('-reset-otp.json')).sort() : [];
+    for (const f of files.reverse()) {
+      const mail = JSON.parse(fs.readFileSync(path.join(OUTBOX, f), 'utf8'));
+      const toList = Array.isArray(mail.to) ? mail.to : [mail.to];
+      if (toList.includes(to)) {
+        const m = String(mail.text).match(/Your code: (\d{6})/);
+        if (m && m[1] !== notThis) return m[1];
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no reset code email for ${to}`);
+}
+
 /** The newest link of one kind in the captured emails for an address (waits for it to arrive). */
 export async function linkFromEmail(to: string, kind: 'verify-email' | 'reset-password'): Promise<string> {
   for (let i = 0; i < 50; i++) {

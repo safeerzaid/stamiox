@@ -68,6 +68,12 @@ export const requestResetSchema = z.object({ email, redirectTo: z.string().max(5
 /** POST /api/auth/reset-password */
 export const resetPasswordSchema = z.object({ newPassword: password, token: z.string().min(10).max(512) });
 
+/** POST /api/auth/email-otp/request-password-reset — a 6-digit code is emailed */
+export const requestResetOtpSchema = z.object({ email });
+
+/** POST /api/auth/email-otp/reset-password — the emailed code + the new password */
+export const resetPasswordOtpSchema = z.object({ email, otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from the email.'), password });
+
 /** POST /api/auth/change-email (used to ADD a real email to an account that has none yet) */
 export const changeEmailSchema = z.object({ newEmail: email, callbackURL: z.string().max(512).optional() });
 

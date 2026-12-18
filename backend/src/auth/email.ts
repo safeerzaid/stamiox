@@ -69,6 +69,18 @@ export function readCapturedEmails(to?: string): (OutgoingEmail & { sentAt: stri
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
+/** A plain, readable email that shows a one-time code (no links, no tracking, no images). */
+export function codeEmail(title: string, intro: string, code: string, outro: string) {
+  const text = `${title}\n\n${intro}\n\nYour code: ${code}\n\n${outro}\n\n— StampDraw`;
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#0f172a;max-width:560px;margin:auto;padding:24px">
+<h1 style="font-size:22px;margin:0 0 16px">${escapeHtml(title)}</h1>
+<p>${escapeHtml(intro)}</p>
+<p style="margin:28px 0;font-size:32px;font-weight:bold;letter-spacing:8px;font-family:Consolas,monospace">${escapeHtml(code)}</p>
+<p style="font-size:14px;color:#475569">${escapeHtml(outro)}</p>
+<p>— StampDraw</p></body></html>`;
+  return { text, html };
+}
+
 /** A plain, readable email with one button (no tracking, no images). */
 export function simpleEmail(title: string, intro: string, buttonText: string, url: string, outro: string) {
   const text = `${title}\n\n${intro}\n\n${buttonText}: ${url}\n\n${outro}\n\n— StampDraw`;

@@ -1,14 +1,14 @@
 import crypto from 'crypto';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { username } from 'better-auth/plugins';
+import { username, emailOTP } from 'better-auth/plugins';
 import { isPasswordCompromised } from 'better-auth/plugins/haveibeenpwned';
 import { createAuthMiddleware, APIError, getSessionFromCtx } from 'better-auth/api';
 import { authPrisma } from './auth-prisma';
 import { recordLoginEvent, type LoginMethod } from './login-events';
 import { db } from '../services/db.service';
 import { hashPassword, verifyPassword, isLegacyBcryptHash } from './password';
-import { sendEmail, simpleEmail, isUndeliverable } from './email';
+import { sendEmail, simpleEmail, codeEmail, isUndeliverable } from './email';
 import {
   normalizeMobile,
   looksLikeMobile,
@@ -17,6 +17,8 @@ import {
   signInUsernameSchema,
   requestResetSchema,
   resetPasswordSchema,
+  requestResetOtpSchema,
+  resetPasswordOtpSchema,
   changeEmailSchema,
   PASSWORD_MIN,
   PASSWORD_MAX,
@@ -147,6 +149,8 @@ export const auth = betterAuth({
       '/send-verification-email': { window: 60 * 15, max: 3 },
       '/verify-email': { window: 60, max: 10 },
       '/change-email': { window: 60 * 15, max: 5 },
+      '/email-otp/request-password-reset': { window: 60 * 15, max: 3 },
+      '/email-otp/reset-password': { window: 60 * 15, max: 10 },
     },
   },
 
@@ -164,10 +168,39 @@ export const auth = betterAuth({
 
   // no "is this username free?" lookups for anonymous visitors
   // /list-sessions would hand the session tokens to the page — the account page uses /api/me/sessions (no tokens)
-  disabledPaths: ['/is-username-available', '/list-sessions'],
+  // the email-OTP plugin is used ONLY for "forgot password" (a 6-digit code by email);
+  // its sign-in-by-code, sign-up-by-code, email-verification and change-email routes are switched off
+  disabledPaths: [
+    '/is-username-available',
+    '/list-sessions',
+    '/sign-in/email-otp',
+    '/email-otp/send-verification-otp',
+    '/email-otp/check-verification-otp',
+    '/email-otp/verify-email',
+    '/email-otp/request-email-change',
+    '/email-otp/change-email',
+    '/forget-password/email-otp',
+  ],
 
   plugins: [
     username({ minUsernameLength: 3, maxUsernameLength: 20 }),
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 10 * 60, // 10 minutes
+      allowedAttempts: 5, // then the code stops working and a new one must be requested
+      storeOTP: 'hashed', // the database never holds a usable code
+      disableSignUp: true,
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type !== 'forget-password' || isUndeliverable(email)) return;
+        const { text, html } = codeEmail(
+          'Your StampDraw password reset code',
+          'Someone asked to reset the password of your StampDraw account. Enter this code on the reset page. It works once and expires in 10 minutes.',
+          otp,
+          'If you did not ask for this, you can ignore this email — your password stays the same. Never share this code with anyone.'
+        );
+        sendLater(sendEmail({ to: email, subject: 'Your StampDraw password reset code', text, html, kind: 'reset-otp' }), 'reset-otp');
+      },
+    }),
     // breached passwords: checked in the before-hook (rejectIfBreached), not with the plugin,
     // so an outage of the outside service never blocks sign-up or password reset
   ],
@@ -185,11 +218,17 @@ export const auth = betterAuth({
         const v = token ? await authPrisma.verification.findFirst({ where: { identifier: `reset-password:${token}` }, select: { value: true } }) : null;
         attemptInfo.set(key, { method: 'password_reset', resetUserId: v?.value ?? null });
       }
+      if (ctx.path === '/email-otp/reset-password' && key) {
+        const e = (ctx.body as { email?: unknown } | undefined)?.email;
+        const u = typeof e === 'string' ? await authPrisma.user.findUnique({ where: { email: e.trim().toLowerCase() }, select: { id: true } }) : null;
+        attemptInfo.set(key, { method: 'password_reset', resetUserId: u?.id ?? null });
+      }
 
       // passwords known from data breaches are refused (sign-up, reset, change)
       const body = (ctx.body ?? {}) as { password?: unknown; newPassword?: unknown };
       if (ctx.path === '/sign-up/email' && typeof body.password === 'string') await rejectIfBreached(body.password);
       if ((ctx.path === '/reset-password' || ctx.path === '/change-password') && typeof body.newPassword === 'string') await rejectIfBreached(body.newPassword);
+      if (ctx.path === '/email-otp/reset-password' && typeof body.password === 'string') await rejectIfBreached(body.password);
 
       switch (ctx.path) {
         case '/sign-up/email': {
@@ -248,6 +287,16 @@ export const auth = betterAuth({
           if (!parsed.success) throw generic(firstIssue(parsed.error));
           return;
         }
+        case '/email-otp/request-password-reset': {
+          const parsed = requestResetOtpSchema.safeParse(ctx.body ?? {});
+          if (!parsed.success) throw generic('Please enter a valid email address.');
+          return;
+        }
+        case '/email-otp/reset-password': {
+          const parsed = resetPasswordOtpSchema.safeParse(ctx.body ?? {});
+          if (!parsed.success) throw generic(firstIssue(parsed.error));
+          return;
+        }
         case '/change-email': {
           const parsed = changeEmailSchema.safeParse(ctx.body ?? {});
           if (!parsed.success) throw generic('Please enter a valid email address.');
@@ -303,7 +352,7 @@ export const auth = betterAuth({
         }
         await recordLoginEvent({ userId, result, method, headers: ctx.headers });
       }
-      if (ctx.path === '/reset-password') {
+      if (ctx.path === '/reset-password' || ctx.path === '/email-otp/reset-password') {
         const key = attemptKey(ctx);
         const info = key ? attemptInfo.get(key) : undefined;
         const failed = ctx.context.returned instanceof APIError || (ctx.context.returned instanceof Response && !ctx.context.returned.ok);

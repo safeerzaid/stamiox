@@ -88,6 +88,20 @@ export async function linkFromEmail(to: string, kind: 'verify-email' | 'reset-pa
   throw new Error(`no ${kind} email for ${to}`);
 }
 
+/** Newest 6-digit password-reset code emailed to an address. */
+export async function codeFromEmail(to: string, tries = 20): Promise<string> {
+  const { readCapturedEmails } = await import('../src/auth/email');
+  for (let i = 0; i < tries; i++) {
+    const mails = readCapturedEmails(to).filter((m) => m.kind === 'reset-otp');
+    if (mails.length) {
+      const m = mails[mails.length - 1].text.match(/Your code: (\d{6})/);
+      if (m) return m[1];
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no reset code email for ${to}`);
+}
+
 let n = 0;
 /** Unique sign-up details for a new test account. */
 export function newAccount() {

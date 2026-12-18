@@ -1,7 +1,7 @@
 'use client';
 
 import { createAuthClient } from 'better-auth/react';
-import { usernameClient, inferAdditionalFields } from 'better-auth/client/plugins';
+import { usernameClient, inferAdditionalFields, emailOTPClient } from 'better-auth/client/plugins';
 
 /**
  * Better Auth client. It talks to /api/auth on THIS website (forwarded to the backend), so the
@@ -12,6 +12,8 @@ export const authClient = createAuthClient({
   baseURL: typeof window !== 'undefined' ? window.location.origin : undefined,
   plugins: [
     usernameClient(),
+    // "forgot password": a 6-digit code by email (the only use of email codes)
+    emailOTPClient(),
     // extra sign-up field the backend accepts
     inferAdditionalFields({ user: { mobile: { type: 'string', required: false } } }),
   ],
