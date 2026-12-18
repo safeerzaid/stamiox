@@ -37,6 +37,28 @@ function getCharWidthRatio(char: string): number {
 }
 
 /**
+ * Arabic, Persian, Urdu, Hebrew… letters join and read right to left, so they cannot be placed one
+ * by one. Such curved text is laid out by the browser along the arc instead (see arcTextPath).
+ */
+export const isRtlText = (text?: string) => /[֐-ࣿיִ-﷿ﹰ-﻿]/.test(text || '');
+
+/**
+ * The arc a right-to-left curved text is written along: centred on the top (or, reversed, the
+ * bottom) apex and long enough for any text, read left to right on screen. Used with
+ * text-anchor="middle" + startOffset="50%" so the text is centred on the apex, like the
+ * letter-by-letter layout. The id depends only on the geometry, so identical arcs may share it.
+ */
+export function arcTextPath(cx: number, cy: number, rx: number, ry: number, isReversed = false, angleOffset = 0): { id: string; d: string } {
+  const half = 3.0; // radians either side of the apex (≈172°)
+  const apex = (isReversed ? Math.PI / 2 : -Math.PI / 2) + (angleOffset * Math.PI) / 180;
+  const [t0, t1] = isReversed ? [apex + half, apex - half] : [apex - half, apex + half];
+  const pt = (t: number) => `${(cx + rx * Math.cos(t)).toFixed(3)} ${(cy + ry * Math.sin(t)).toFixed(3)}`;
+  const d = `M ${pt(t0)} A ${rx.toFixed(3)} ${ry.toFixed(3)} 0 1 ${isReversed ? 0 : 1} ${pt(t1)}`;
+  const key = [cx, cy, rx, ry, isReversed ? 1 : 0, angleOffset].map((n) => Number(n).toFixed(3)).join('_').replace(/[^0-9_]/g, (c) => (c === '-' ? 'm' : 'p'));
+  return { id: `arcpath-${key}`, d };
+}
+
+/**
  * Calculates position and rotation for each character in an arc text element.
  * Text is dynamically centered at the 12 o'clock (top) or 6 o'clock (bottom) apex,
  * naturally expanding outward according to text length and font size.

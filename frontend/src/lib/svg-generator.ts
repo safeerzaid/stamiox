@@ -1,5 +1,5 @@
 import { StampElement, ArcTextElement, StraightTextElement, RingElement, SerratedRingElement, RectElement, OvalElement, LineElement, ClipartElement, ImageElement, QRCodeElement } from '../types/stamp';
-import { calculateArcGlyphs, generateSerratedPath, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from './arc-text';
+import { calculateArcGlyphs, isRtlText, arcTextPath, generateSerratedPath, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from './arc-text';
 import QRCode from 'qrcode';
 import { templateArt } from './template-art-registry';
 
@@ -115,6 +115,21 @@ function renderElementSvg(
       const maxDim = Math.max(widthMm || 40, heightMm || 40);
       const rx = (arc as any).rx || (isOvalShape ? arc.radius * ((widthMm || 40) / maxDim) : arc.radius);
       const ry = (arc as any).ry || (isOvalShape ? arc.radius * ((heightMm || 40) / maxDim) : arc.radius);
+      if (isRtlText(arc.text)) {
+        // Arabic & co: the browser lays the whole text along the arc (joined letters, right to left)
+        const p = arcTextPath(arc.cx, arc.cy, rx, ry, arc.isReversed, arc.angleOffset);
+        const ls = Number(arc.letterSpacing) || 0;
+        return `<g id="${arc.id}" class="element-arc-text"><defs><path id="${p.id}" d="${p.d}" fill="none"/></defs><text
+          font-family="${arc.fontFamily || 'Montserrat, Arial, sans-serif'}"
+          font-size="${arc.fontSize || 3.0}"
+          font-weight="${arc.fontWeight || 'bold'}"
+          font-style="${arc.fontStyle || 'normal'}"
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill="${inkColor}"
+          stroke="none"${ls ? ` letter-spacing="${ls}"` : ''}
+        ><textPath href="#${p.id}" startOffset="50%">${escapeXml(arc.text || '')}</textPath></text></g>`;
+      }
       const glyphs = calculateArcGlyphs(arc, arc.cx, arc.cy, arc.radius, undefined, undefined, arc.isReversed, arc.letterSpacing, rx, ry);
       const glyphElements = glyphs
         .map(

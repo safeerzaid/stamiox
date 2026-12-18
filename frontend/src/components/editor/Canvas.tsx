@@ -17,7 +17,7 @@ import {
   QRCodeElement,
   ImageElement,
 } from '../../types/stamp';
-import { calculateArcGlyphs, generateSerratedPath, getArcApexPoint, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from '../../lib/arc-text';
+import { calculateArcGlyphs, isRtlText, arcTextPath, generateSerratedPath, getArcApexPoint, generatePatternFrame, framePattern, isFilledPatternStyle, patternFillRule } from '../../lib/arc-text';
 import { getNamedClipart, getQrPath, getStrokeDash, shapeFill } from '../../lib/svg-generator';
 import { templateArt } from '../../lib/template-art-registry';
 import { readLogoFile, processLogo, processLogoAdvanced, stampReadyEdit, fitLogo, DEFAULT_LOGO_THRESHOLD } from '../../lib/logo';
@@ -2804,6 +2804,7 @@ export const Canvas: React.FC<CanvasProps> = ({ onOpenClipartModal }) => {
                         ref={textInputRef}
                         type="text"
                         aria-label="Edit text"
+                        dir="auto"
                         tabIndex={editable ? 0 : -1}
                         enterKeyHint="done"
                         autoComplete="off"
@@ -3615,7 +3616,30 @@ const RenderCanvasElementImpl: React.FC<RenderElementProps> = ({
             );
           })()}
 
-          {glyphs.map((g, i) => (
+          {isRtlText(arc.text) ? (() => {
+            // Arabic & co: the whole text along the arc, so the letters join and read right to left
+            const p = arcTextPath(arc.cx, arc.cy, rx, ry, arc.isReversed, arc.angleOffset);
+            return (
+              <>
+                <defs>
+                  <path id={p.id} d={p.d} fill="none" />
+                </defs>
+                <text
+                  fontSize={arc.fontSize}
+                  fontFamily={arc.fontFamily || 'Montserrat, Arial, sans-serif'}
+                  fontWeight={arc.fontWeight || 'bold'}
+                  fontStyle={arc.fontStyle || 'normal'}
+                  letterSpacing={arc.letterSpacing || undefined}
+                  fill={inkColor}
+                  stroke="none"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  <textPath href={`#${p.id}`} startOffset="50%">{arc.text}</textPath>
+                </text>
+              </>
+            );
+          })() : glyphs.map((g, i) => (
             <text
               key={i}
               x={g.x}

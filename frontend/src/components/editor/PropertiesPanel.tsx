@@ -1113,6 +1113,7 @@ export const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ activeRightTab
                 value={(selectedElement as any).text || ''}
                 onChange={(e) => updateElement(selectedElement.id, { text: e.target.value })}
                 rows={2}
+                dir="auto"
                 placeholder="Type your stamp text…"
                 className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-800 focus:border-[#0d99ff] focus:ring-2 focus:ring-[#0d99ff]/15 text-[12px] text-slate-900 dark:text-white outline-none resize-none transition-colors"
               />
