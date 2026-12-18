@@ -232,7 +232,7 @@ export default function EditorGate() {
     if (to) router.replace(to);
   }, [isLoading, user, router]);
 
-  if (isLoading || !user || !user.emailVerified) {
+  if (isLoading || !user) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#f5f5f5] dark:bg-[#0b0f19]">
         <span className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-[#0d99ff] animate-spin" />

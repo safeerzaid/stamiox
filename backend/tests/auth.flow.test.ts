@@ -11,35 +11,30 @@ beforeAll(async () => {
 });
 afterAll(async () => close());
 
-/** sign up → (optionally) open the verification link */
-async function signUp(verify = true) {
+/** sign up — this also signs in (no email confirmation) */
+async function signUp(_unused?: boolean) {
   const acc = newAccount();
   const v = new Visitor(base);
   const res = await v.post('/api/auth/sign-up/email', { ...acc, name: acc.username });
   expect(res.status).toBe(200);
-  if (verify) {
-    const link = await linkFromEmail(acc.email, 'verify-email');
-    const opened = await new Visitor(base).get(pathOf(link));
-    expect([200, 302]).toContain(opened.status);
-    if (opened.status === 302) expect(opened.location).not.toMatch(/error=/);
-  }
   return { acc, v };
 }
 
-describe('1. sign up, verify, log in, log out', () => {
+describe('1. sign up (signed in at once), log out, log in', () => {
   it('works with email, username and mobile number', async () => {
-    const { acc } = await signUp(true);
+    const { acc, v: signedUp } = await signUp(true);
 
-    // sign-up never logs in by itself (same answer for new and existing emails)
-    const fresh = new Visitor(base);
-    expect((await fresh.get('/api/account/me')).status).toBe(401);
+    // sign-up signs straight in: the account and the protected APIs work at once
+    expect((await signedUp.get('/api/account/me')).status).toBe(200);
+    expect((await signedUp.get('/api/projects')).status).toBe(200);
+    // a visitor without the cookie is not signed in
+    expect((await new Visitor(base).get('/api/account/me')).status).toBe(401);
 
     const byEmail = new Visitor(base);
     const r1 = await byEmail.post('/api/auth/sign-in/email', { email: acc.email, password: acc.password });
     expect(r1.status).toBe(200);
     const me = await byEmail.get('/api/account/me');
     expect(me.status).toBe(200);
-    expect(me.json.user.emailVerified).toBe(true);
     expect(me.json.user.mobile).toBe(`+91${acc.mobile}`);
 
     const byUsername = new Visitor(base);
@@ -56,14 +51,11 @@ describe('1. sign up, verify, log in, log out', () => {
   });
 });
 
-describe('2. unverified users are blocked from protected APIs', () => {
-  it('can log in and read their profile, but not use protected APIs', async () => {
+describe('2. no email confirmation step', () => {
+  it('a new account uses every protected API at once, and no confirmation email is sent', async () => {
     const { acc } = await signUp(false);
     const v = new Visitor(base);
     expect((await v.post('/api/auth/sign-in/username', { username: acc.username, password: acc.password })).status).toBe(200);
-    const me = await v.get('/api/account/me');
-    expect(me.status).toBe(200);
-    expect(me.json.user.emailVerified).toBe(false);
     for (const [method, path] of [
       ['GET', '/api/projects'],
       ['POST', '/api/projects'],
@@ -71,9 +63,10 @@ describe('2. unverified users are blocked from protected APIs', () => {
       ['GET', '/api/favourites'],
     ] as const) {
       const r = await v.req(method, path, method === 'POST' ? { title: 'x' } : undefined);
-      expect(r.status, `${method} ${path}`).toBe(403);
-      expect(r.json.code).toBe('EMAIL_NOT_VERIFIED');
+      expect(r.status, `${method} ${path}`).toBeLessThan(300);
     }
+    const { readCapturedEmails } = await import('../src/auth/email');
+    expect(readCapturedEmails(acc.email).filter((m) => m.kind === 'verify-email')).toEqual([]);
   });
 });
 
@@ -101,15 +94,15 @@ describe('3. wrong password and unknown account give the same answer', () => {
     }
   });
 
-  it('sign-up with an email that already exists looks the same as a new sign-up', async () => {
+  it('sign-up with an email that already exists is refused, signs nobody in and leaves the account alone', async () => {
     const { acc } = await signUp(true);
     const again = newAccount();
-    const existing = await new Visitor(base).post('/api/auth/sign-up/email', { ...again, email: acc.email, name: again.username });
-    const brandNew = await new Visitor(base).post('/api/auth/sign-up/email', { ...newAccount(), name: 'x' });
-    expect(existing.status).toBe(200);
-    expect(existing.status).toBe(brandNew.status);
-    expect(Object.keys(existing.json).sort()).toEqual(Object.keys(brandNew.json).sort());
-    expect(existing.json.token ?? null).toBeNull();
+    const intruder = new Visitor(base);
+    const existing = await intruder.post('/api/auth/sign-up/email', { ...again, email: acc.email, name: again.username });
+    expect(existing.status).toBeGreaterThanOrEqual(400);
+    expect((await intruder.get('/api/account/me')).status).toBe(401);
+    // the real owner still logs in with their own password
+    expect((await new Visitor(base).post('/api/auth/sign-in/email', { email: acc.email, password: acc.password })).status).toBe(200);
   });
 
   it('password reset request gives the same answer for unknown emails', async () => {

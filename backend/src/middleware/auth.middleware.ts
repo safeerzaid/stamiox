@@ -41,9 +41,6 @@ export async function getSessionUser(req: Request): Promise<SessionUser | null> 
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const user = await getSessionUser(req);
   if (!user) return res.status(401).json({ success: false, message: 'Please log in.' });
-  if (!user.emailVerified) {
-    return res.status(403).json({ success: false, code: 'EMAIL_NOT_VERIFIED', message: 'Please confirm your email address first.' });
-  }
   const profile = await db.findUserById(user.id);
   // no profile = the account was removed; a status other than ACTIVE = deactivated / blocked
   if (!profile || (profile.status && profile.status !== 'ACTIVE')) {
@@ -61,7 +58,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
 /** Public routes that behave differently for a signed-in, verified user (never rejects). */
 export const optionalAuth = async (req: AuthRequest, _res: Response, next: NextFunction) => {
   const user = await getSessionUser(req);
-  if (user && user.emailVerified) {
+  if (user) {
     const profile = await db.findUserById(user.id);
     if (profile && (!profile.status || profile.status === 'ACTIVE')) {
       req.user = { id: user.id, email: user.email, role: profile.role || 'USER' };

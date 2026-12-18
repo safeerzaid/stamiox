@@ -13,24 +13,23 @@ export function goToLogin(next?: string) {
 
 /**
  * Where someone must go before they may use a protected page, or null when they may stay.
- * Guests log in; signed-in users without a confirmed email add or confirm one first.
+ * Guests log in first (no email confirmation step).
  * (The server checks the same thing on every page load and API call — this only avoids a flash.)
  */
 export function gateRedirect(user: { emailVerified?: boolean; hasEmail?: boolean } | null, here: string): string | null {
   const n = encodeURIComponent(here);
   if (!user) return `/login?tab=login&next=${n}`;
-  if (!user.emailVerified) return `${user.hasEmail ? '/verify-email' : '/add-email'}?next=${n}`;
   return null;
 }
 
 /**
- * The design tools are for signed-in users with a confirmed email only: everyone else is sent to
- * log in (or confirm their email) first and comes straight back to the same address afterwards.
+ * The design tools are for signed-in users only: guests are sent to log in first and come straight
+ * back to the same address afterwards.
  */
 export function RequireLogin({ children, label = 'Opening…' }: { children: React.ReactNode; label?: string }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const blocked = !isLoading && (!user || !user.emailVerified);
+  const blocked = !isLoading && !user;
   useEffect(() => {
     if (isLoading) return;
     const to = gateRedirect(user, window.location.pathname + window.location.search);

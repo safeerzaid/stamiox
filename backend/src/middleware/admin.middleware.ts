@@ -25,7 +25,6 @@ export const requireAdmin = async (req: AdminRequest, res: Response, next: NextF
   if (!user || !isAdminRole(user.role) || (user.status && user.status !== 'ACTIVE')) {
     return res.status(403).json({ success: false, message: 'Admin access only' });
   }
-  if (!s.user.emailVerified) return res.status(403).json({ success: false, code: 'EMAIL_NOT_VERIFIED', message: 'Confirm your email first' });
   if (user.mustChangePassword) return res.status(403).json({ success: false, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Change your password first' });
   req.admin = { id: user.id, email: s.user.email, name: user.name, role: user.role, sessionId: s.session.id };
   next();

@@ -45,6 +45,7 @@ export default function LoginActivityPage() {
             <option value="email">Email</option>
             <option value="username">Username</option>
             <option value="mobile">Mobile number</option>
+            <option value="sign_up">New account</option>
             <option value="sign_out">Sign-out</option>
             <option value="password_reset">Password reset</option>
           </Select>

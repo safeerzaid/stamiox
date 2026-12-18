@@ -19,7 +19,6 @@ async function accountWithRole(role: 'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN'
   const acc = newAccount();
   const v = new Visitor(base);
   expect((await v.post('/api/auth/sign-up/email', { ...acc, name: acc.username })).status).toBe(200);
-  await new Visitor(base).get(pathOf(await linkFromEmail(acc.email, 'verify-email')));
   const user = await prisma.user.findUnique({ where: { email: acc.email } });
   if (role !== 'USER') await db.updateUser(user.id, { role });
   expect((await v.post('/api/auth/sign-in/email', { email: acc.email, password: acc.password })).status).toBe(200);

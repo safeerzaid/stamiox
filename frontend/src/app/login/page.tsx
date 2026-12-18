@@ -52,8 +52,8 @@ const Floating = ({
 );
 
 /** where a signed-in user goes next: confirm an email first, otherwise the requested page */
-const afterLoginPath = (u: { emailVerified?: boolean; hasEmail?: boolean } | null, next: string) =>
-  !u ? next : u.emailVerified ? next : `${u.hasEmail ? '/verify-email' : '/add-email'}?next=${encodeURIComponent(next)}`;
+/** where a signed-in user goes next: the requested page (no email confirmation step) */
+const afterLoginPath = (_u: unknown, next: string) => next;
 
 function AuthForm() {
   const router = useRouter();
@@ -117,8 +117,9 @@ function AuthForm() {
     setBusy(true);
     try {
       if (tab === 'register') {
-        await registerAccount({ mobile: mobileDigits, countryCode: country.dial, username: username.trim(), email: email.trim(), password });
-        setSentTo(email.trim());
+        // signed in straight away → open the page
+        const u = await registerAccount({ mobile: mobileDigits, countryCode: country.dial, username: username.trim(), email: email.trim(), password });
+        router.replace(afterLoginPath(u, next));
         setPassword('');
       } else {
         const u = await loginAccount(identifier.trim(), password);
@@ -221,18 +222,18 @@ function AuthForm() {
             <Floating id="password" label={tab === 'register' ? 'Password (8+ characters)' : 'Password'} type={showPw ? 'text' : 'password'}
               autoComplete={tab === 'register' ? 'new-password' : 'current-password'} maxLength={128} value={password} onChange={setPassword} bad={errOn('password')} suffix={eye} />
 
-            {tab === 'login' && (
-              <p className="text-right -mt-1">
-                <Link href="/forgot-password" className="text-[13px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline">
-                  Forgot password?
-                </Link>
-              </p>
-            )}
-
             {error && (
-              <p role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
+              <div role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
                 {error.text}
-              </p>
+                {tab === 'login' && error.field !== 'identifier' && (
+                  <Link
+                    href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
+                    className="block mt-1.5 text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"
+                  >
+                    Forgot password? Reset it by email
+                  </Link>
+                )}
+              </div>
             )}
 
             <button

@@ -14,7 +14,6 @@ afterAll(async () => close());
 const verifiedAccount = async () => {
   const acc = newAccount();
   await new Visitor(base).post('/api/auth/sign-up/email', { ...acc, name: acc.username });
-  await new Visitor(base).get(pathOf(await linkFromEmail(acc.email, 'verify-email')));
   return acc;
 };
 

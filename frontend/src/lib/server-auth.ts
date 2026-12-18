@@ -29,7 +29,6 @@ export async function requireVerifiedUser(fallbackPath: string): Promise<ServerU
   const next = encodeURIComponent(here.startsWith('/') && !here.startsWith('//') ? here : fallbackPath);
   const user = await getServerUser();
   if (!user) redirect(`/login?tab=login&next=${next}`);
-  if (!user.emailVerified) redirect(`${user.hasEmail ? '/verify-email' : '/add-email'}?next=${next}`);
   // a super admin asked for a new password: only the account page (to change it) until then
   if (user.mustChangePassword && !here.startsWith('/account')) redirect('/account?tab=security');
   return user;

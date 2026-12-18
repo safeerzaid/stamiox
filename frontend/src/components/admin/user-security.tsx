@@ -17,7 +17,7 @@ const RESULT: Record<string, { label: string; tone: 'green' | 'red' | 'amber' | 
   disabled: { label: 'Disabled account', tone: 'amber' },
   error: { label: 'Failed', tone: 'red' },
 };
-const METHOD: Record<string, string> = { email: 'Email', username: 'Username', mobile: 'Mobile', sign_out: 'Sign-out', password_reset: 'Password reset' };
+const METHOD: Record<string, string> = { email: 'Email', username: 'Username', mobile: 'Mobile', sign_up: 'New account', sign_out: 'Sign-out', password_reset: 'Password reset' };
 export const ResultBadge = ({ result }: { result: string }) => <Badge tone={RESULT[result]?.tone || 'gray'}>{RESULT[result]?.label || result}</Badge>;
 export const methodLabel = (m: string) => METHOD[m] || m;
 

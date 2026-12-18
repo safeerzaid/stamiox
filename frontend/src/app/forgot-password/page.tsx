@@ -10,6 +10,11 @@ const SENT = 'If an account uses this email, we have sent a link to reset the pa
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
+  // coming from a failed login: the email typed there is filled in
+  React.useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get('email');
+    if (e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) setEmail(e.slice(0, 254));
+  }, []);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);

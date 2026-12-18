@@ -31,42 +31,26 @@ test.describe('logged out', () => {
   });
 });
 
-test('sign up → blocked until verified → verify → editor → log out', async ({ page }) => {
+test('sign up → signed in at once (no email confirmation) → log out → log in by username', async ({ page }) => {
   const p = newPerson();
-  await register(page, p);
+  await register(page, p); // lands in the Studio
 
-  // log in before confirming: allowed, but only to the confirm page
-  await login(page, p.username, p.password);
-  await page.waitForURL('**/verify-email**');
-  await expect(page.getByText(p.email)).toBeVisible();
-
-  // pages and APIs stay closed while unverified
+  // every protected page and API is open straight away
   for (const path of PROTECTED) {
     await page.goto(path);
-    await page.waitForURL('**/verify-email**');
+    await expect(page).toHaveURL(new RegExp(path));
   }
-  const api = await page.request.get('/api/projects');
-  expect(api.status()).toBe(403);
-  expect((await api.json()).code).toBe('EMAIL_NOT_VERIFIED');
-
-  // open the link from the email
-  await page.goto(await linkFromEmail(p.email, 'verify-email'));
-  await page.waitForURL('**/editor**');
   expect((await page.request.get('/api/projects')).status()).toBe(200);
-
-  // the link works once only
-  await page.goto(await linkFromEmail(p.email, 'verify-email'));
-  await page.waitForURL('**/verify-email**');
-  expect(new URL(page.url()).searchParams.get('error')).toBe('invalid_token');
-
-  await page.goto('/dashboard');
-  await expect(page).toHaveURL(/\/dashboard/);
 
   // log out via the API the page uses, then everything is closed again
   await page.evaluate(() => fetch('/api/auth/sign-out', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }));
   await page.goto('/editor');
   await page.waitForURL('**/login**');
   expect((await page.request.get('/api/projects')).status()).toBe(401);
+
+  // log in again with the username and password → the Studio opens
+  await login(page, p.username, p.password);
+  await page.waitForURL('**/editor**');
 });
 
 test('wrong password and unknown account show the same message', async ({ page }) => {
@@ -82,6 +66,12 @@ test('wrong password and unknown account show the same message', async ({ page }
   expect(a).toBe(b);
   expect(b).toBe(c);
   expect(page.url()).toContain('/login');
+
+  // a failed login offers "Forgot password?" — the email typed is carried over
+  await login(page, p.email, 'wrong-password-123');
+  await page.getByRole('link', { name: /Forgot password/ }).click();
+  await page.waitForURL('**/forgot-password**');
+  await expect(page.locator('#email')).toHaveValue(p.email);
 });
 
 test('login by mobile number works and ignores an outside "next" address', async ({ page }) => {

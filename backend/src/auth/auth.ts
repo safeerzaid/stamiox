@@ -78,10 +78,10 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    // unverified users may log in, but only reach add-email / verify pages (see file comment)
+    // no email confirmation: sign-up logs straight in and every page opens (decided by the owner).
+    // Email is used only for "forgot password" (the reset link goes to the account's email).
     requireEmailVerification: false,
-    // sign-up never logs in: the same answer whether or not the email already exists
-    autoSignIn: false,
+    autoSignIn: true,
     minPasswordLength: PASSWORD_MIN,
     maxPasswordLength: PASSWORD_MAX,
     password: { hash: hashPassword, verify: verifyPassword },
@@ -101,7 +101,7 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false, // no confirmation email at sign-up
     sendOnSignIn: false,
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60, // 1 hour
@@ -277,6 +277,10 @@ export const auth = betterAuth({
     }),
     after: createAuthMiddleware(async (ctx) => {
       // login activity (recorded here, on the server only — the visitor's answer is unchanged)
+      // sign-up signs straight in: that first sign-in is recorded too
+      if (ctx.path === '/sign-up/email' && ctx.context.newSession) {
+        await recordLoginEvent({ userId: ctx.context.newSession.user.id, result: 'success', method: 'sign_up', headers: ctx.headers });
+      }
       if (ctx.path === '/sign-in/email' || ctx.path === '/sign-in/username') {
         const key = attemptKey(ctx);
         const method: LoginMethod = (key && attemptInfo.get(key)?.method) || (ctx.path === '/sign-in/email' ? 'email' : 'username');

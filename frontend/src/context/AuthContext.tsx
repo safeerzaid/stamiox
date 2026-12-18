@@ -24,7 +24,8 @@ interface AuthContextType {
   /** email, mobile number or username + password. Throws an Error with a friendly message. */
   loginAccount: (identifier: string, password: string) => Promise<AuthUser | null>;
   /** creates the account and sends the confirmation email (does not log in). Throws on failure. */
-  registerAccount: (input: RegisterInput) => Promise<void>;
+  /** creates the account and signs straight in. Throws on failure. */
+  registerAccount: (input: RegisterInput) => Promise<AuthUser | null>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
 }
@@ -43,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await ApiService.getMe();
       if (res.success && res.user) {
-        setSignedInVerified(!!res.user.emailVerified);
+        setSignedInVerified(true);
         setUser(res.user);
         setSubscription(res.subscription);
         try {
@@ -91,12 +92,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       mobile: input.mobile.trim(),
       // the backend combines the number with the chosen country
       ...({ countryCode: input.countryCode || '+91' } as Record<string, string>),
-      callbackURL: '/verify-email?verified=1',
     });
     if (result.error) {
       if (result.error.status === 429) throw new Error(TOO_MANY);
-      throw new Error(result.error.message || 'Sign-up did not work. Please check the details and try again.');
+      const m = String(result.error.message || '');
+      if (/already exists|already in use|already taken/i.test(m) && /email/i.test(m)) throw new Error('This email is already registered. Log in instead, or use “Forgot password?”.');
+      throw new Error(m || 'Sign-up did not work. Please check the details and try again.');
     }
+    // signed in straight away (no confirmation email)
+    return refreshUser();
   };
 
   const logout = async () => {

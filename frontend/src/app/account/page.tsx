@@ -455,13 +455,7 @@ function Profile() {
                 <Link href="/add-email?next=/account" className="text-[15px] font-semibold text-[#1a47b0] underline">
                   Add email
                 </Link>
-              ) : !p.emailVerified ? (
-                <Link href="/verify-email?next=/account" className="text-[15px] font-semibold text-[#1a47b0] underline">
-                  Confirm
-                </Link>
-              ) : (
-                <span className="text-[14px] text-emerald-600">Confirmed</span>
-              )
+              ) : null
             }
           />
           <Row label="Member since" value={day(p.memberSince)} />
@@ -527,7 +521,7 @@ function Security({ forced }: { forced: boolean }) {
     disabled: 'Account disabled',
     error: 'Failed',
   };
-  const methodText: Record<string, string> = { email: 'Email', username: 'Username', mobile: 'Mobile number', sign_out: 'Signed out', password_reset: 'Password reset' };
+  const methodText: Record<string, string> = { email: 'Email', username: 'Username', mobile: 'Mobile number', sign_up: 'New account', sign_out: 'Signed out', password_reset: 'Password reset' };
 
   return (
     <div className="space-y-6">

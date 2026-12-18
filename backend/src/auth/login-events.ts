@@ -10,7 +10,7 @@ import { authPrisma } from './auth-prisma';
 export const LOGIN_EVENT_RETENTION_DAYS = 90;
 
 export type LoginResult = 'success' | 'wrong_password' | 'unknown_account' | 'rate_limited' | 'disabled' | 'error';
-export type LoginMethod = 'email' | 'username' | 'mobile' | 'sign_out' | 'password_reset';
+export type LoginMethod = 'email' | 'username' | 'mobile' | 'sign_up' | 'sign_out' | 'password_reset';
 
 type HeaderSource = Headers | Record<string, string | string[] | undefined> | undefined | null;
 const header = (h: HeaderSource, name: string): string | undefined => {

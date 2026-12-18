@@ -102,7 +102,7 @@ model LoginEvent {
   id        String   @id
   userId    String?  // empty when no account matched
   result    String   // success | wrong_password | unknown_account | rate_limited | disabled | error
-  method    String   // email | username | mobile | sign_out | password_reset
+  method    String   // email | username | mobile | sign_up | sign_out | password_reset
   ip        String?
   userAgent String?
   device    String?  // Desktop | Mobile | Tablet

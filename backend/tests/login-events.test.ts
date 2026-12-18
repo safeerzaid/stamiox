@@ -18,7 +18,6 @@ async function verifiedAccount() {
   const acc = newAccount();
   const v = new Visitor(base);
   expect((await v.post('/api/auth/sign-up/email', { ...acc, name: acc.username })).status).toBe(200);
-  await new Visitor(base).get(pathOf(await linkFromEmail(acc.email, 'verify-email')));
   const user = await prisma.user.findUnique({ where: { email: acc.email } });
   return { acc, userId: user.id as string };
 }
@@ -39,8 +38,8 @@ describe('login activity', () => {
     await settle();
 
     const mine = await eventsFor({ userId });
-    expect(mine.map((e: any) => `${e.method}:${e.result}`)).toEqual(['email:success', 'email:wrong_password', 'username:success', 'mobile:success']);
-    const first = mine[0];
+    expect(mine.map((e: any) => `${e.method}:${e.result}`)).toEqual(['sign_up:success', 'email:success', 'email:wrong_password', 'username:success', 'mobile:success']);
+    const first = mine[1]; // the email login (mine[0] is the sign-up)
     expect(first.ip).toBe(v.ip);
     expect(first.device).toBe('Mobile');
     expect(first.browser).toBe('Chrome 131');
@@ -115,6 +114,16 @@ describe('login activity', () => {
     expect(res.loginEvents).toBeGreaterThanOrEqual(1);
     expect(await prisma.loginEvent.findUnique({ where: { id: 'old-1' } })).toBeNull();
     expect(await prisma.loginEvent.findUnique({ where: { id: 'recent-1' } })).not.toBeNull();
+  });
+});
+
+describe('sign-up', () => {
+  it('signing up signs in, and that first sign-in is in the login history', async () => {
+    const { acc, userId } = await verifiedAccount();
+    await settle();
+    const first = (await eventsFor({ userId }))[0];
+    expect(first).toMatchObject({ method: 'sign_up', result: 'success' });
+    expect(JSON.stringify(first)).not.toContain(acc.password);
   });
 });
 

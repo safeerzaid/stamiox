@@ -18,6 +18,11 @@ const signUp = async () => {
   expect((await new Visitor(base).post('/api/auth/sign-up/email', { ...acc, name: acc.username })).status).toBe(200);
   return acc;
 };
+/** the confirmation link is no longer sent at sign-up — ask for one */
+const askVerifyLink = async (email: string) => {
+  expect((await new Visitor(base).post('/api/auth/send-verification-email', { email, callbackURL: '/verify-email?verified=1' })).status).toBe(200);
+  return linkFromEmail(email, 'verify-email');
+};
 const isVerified = async (email: string) => {
   const { authPrisma } = await import('../src/auth/auth');
   return (await authPrisma.user.findUnique({ where: { email } }))?.emailVerified;
@@ -32,7 +37,7 @@ const openVerify = async (link: string) => {
 describe('4. expired and reused links fail', () => {
   it('verification link: works once, then fails', async () => {
     const acc = await signUp();
-    const link = await linkFromEmail(acc.email, 'verify-email');
+    const link = await askVerifyLink(acc.email);
     const first = await openVerify(link);
     expect(first.failed).toBe(false);
     expect(await isVerified(acc.email)).toBe(true);
@@ -42,7 +47,7 @@ describe('4. expired and reused links fail', () => {
 
   it('verification link: fails after it expires (1 hour)', async () => {
     const acc = await signUp();
-    const link = await linkFromEmail(acc.email, 'verify-email');
+    const link = await askVerifyLink(acc.email);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + 61 * 60 * 1000);
     const r = await openVerify(link);

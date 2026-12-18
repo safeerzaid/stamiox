@@ -108,7 +108,7 @@ export const pathOf = (url: string) => {
   return u.pathname + u.search;
 };
 
-/** a confirmed account (with a role in its site profile), signed in — for dashboard tests */
+/** an account (with a role in its site profile), signed in — for dashboard tests */
 export async function accountWithRole(base: string, role: 'USER' | 'EDITOR' | 'ADMIN' | 'SUPER_ADMIN' = 'USER') {
   const { authPrisma } = await import('../src/auth/auth');
   const { db } = await import('../src/services/db.service');
@@ -116,10 +116,10 @@ export async function accountWithRole(base: string, role: 'USER' | 'EDITOR' | 'A
   const v = new Visitor(base);
   const up = await v.post('/api/auth/sign-up/email', { ...acc, name: acc.username });
   if (up.status !== 200) throw new Error(`sign-up failed: ${up.status}`);
-  await new Visitor(base).get(pathOf(await linkFromEmail(acc.email, 'verify-email')));
   const user = await authPrisma.user.findUnique({ where: { email: acc.email } });
   if (!user) throw new Error('account not created');
   if (role !== 'USER') await db.updateUser(user.id, { role });
+  // sign-up signs in straight away; sign in again so the session reflects the role set above
   const signIn = await v.post('/api/auth/sign-in/email', { email: acc.email, password: acc.password });
   if (signIn.status !== 200) throw new Error(`sign-in failed: ${signIn.status}`);
   return { acc, v, id: user.id as string };

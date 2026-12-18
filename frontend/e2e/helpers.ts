@@ -43,7 +43,8 @@ export async function register(page: Page, p: ReturnType<typeof newPerson>) {
   await page.locator('#email').fill(p.email);
   await page.locator('#password').fill(p.password);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  // signed in straight away (no confirmation email) → the Studio opens
+  await page.waitForURL('**/editor**');
 }
 
 export async function login(page: Page, identifier: string, password: string, next?: string) {
@@ -53,14 +54,10 @@ export async function login(page: Page, identifier: string, password: string, ne
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
 }
 
-/** Registers, confirms the email and logs in. */
+/** Registers — which signs in and opens the Studio. */
 export async function verifiedUser(page: Page) {
   const p = newPerson();
   await register(page, p);
-  await page.goto(await linkFromEmail(p.email, 'verify-email'));
-  await expect(page.getByText('Your email is confirmed')).toBeVisible();
-  await login(page, p.email, p.password);
-  await page.waitForURL('**/editor**');
   return p;
 }
 
