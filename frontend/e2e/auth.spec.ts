@@ -42,6 +42,11 @@ test('sign up → signed in at once (no email confirmation) → log out → log 
   }
   expect((await page.request.get('/api/projects')).status()).toBe(200);
 
+  // the old "Confirm your email" page never stops a signed-in user
+  await page.goto('/verify-email?next=%2Faccount');
+  await page.waitForURL('**/account**');
+  await expect(page.getByText('Confirm your email')).toHaveCount(0);
+
   // log out via the API the page uses, then everything is closed again
   await page.evaluate(() => fetch('/api/auth/sign-out', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' }));
   await page.goto('/editor');

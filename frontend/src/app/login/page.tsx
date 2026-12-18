@@ -77,7 +77,6 @@ function AuthForm() {
   const [error, setError] = useState<{ field?: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   /** after sign-up: the address the confirmation email went to */
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
   // already signed in → confirm an email first if needed, else straight to where they were going
   useEffect(() => {
@@ -87,7 +86,6 @@ function AuthForm() {
   const switchTab = (t: Tab) => {
     setTab(t);
     setError(null);
-    setSentTo(null);
     router.replace(`/login?tab=${t}${next !== '/editor' ? `&next=${encodeURIComponent(next)}` : ''}`);
   };
 
@@ -181,79 +179,61 @@ function AuthForm() {
         </div>
       </div>
 
-      {sentTo ? (
-        // sign-up done: the account is used only after the email is confirmed
-        <div role="status" aria-live="polite">
-          <h2 className="text-[28px] font-bold tracking-tight !text-[#0f1838] dark:!text-white">Check your email</h2>
-          <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">
-            If <strong className="break-all">{sentTo}</strong> can be used, we have sent a link to confirm it. Open the link, then log in.
-          </p>
-          <p className="mt-3 text-[14px] text-slate-500 dark:text-slate-400">The link expires in 1 hour. Check your spam folder if it does not arrive.</p>
+      <>
+        <h2 className="text-[32px] font-bold tracking-tight !text-[#0f1838] dark:!text-white">
+          {tab === 'register' ? 'Create account' : 'Sign in'}
+        </h2>
+        <p className="mt-1 mb-6 text-[13.5px] text-slate-500 dark:text-slate-400">
+          {tab === 'register' ? 'It takes less than a minute.' : 'Log in to continue to the Studio.'}
+        </p>
+
+        <form onSubmit={submit} className="space-y-3" noValidate aria-busy={busy}>
+          {tab === 'register' ? (
+            <>
+              <PhoneField country={country} onCountry={setCountry} value={mobile} onChange={setMobile} bad={errOn('mobile')} />
+              <Floating id="username" label="Username" autoComplete="username" maxLength={20}
+                value={username} onChange={(v) => setUsername(v.replace(/\s/g, ''))} bad={errOn('username')} />
+              <Floating id="email" label="Email" type="email" autoComplete="email" inputMode="email" maxLength={254}
+                value={email} onChange={(v) => setEmail(v.replace(/\s/g, ''))} bad={errOn('email')} />
+            </>
+          ) : (
+            <Floating id="identifier" label="Email, mobile number or username" autoComplete="username"
+              value={identifier} onChange={setIdentifier} bad={errOn('identifier')} />
+          )}
+          <Floating id="password" label={tab === 'register' ? 'Password (8+ characters)' : 'Password'} type={showPw ? 'text' : 'password'}
+            autoComplete={tab === 'register' ? 'new-password' : 'current-password'} maxLength={128} value={password} onChange={setPassword} bad={errOn('password')} suffix={eye} />
+
+          {error && (
+            <div role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
+              {error.text}
+              {tab === 'login' && error.field !== 'identifier' && (
+                <Link
+                  href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
+                  className="block mt-1.5 text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"
+                >
+                  Forgot password? Reset it by email
+                </Link>
+              )}
+            </div>
+          )}
+
           <button
-            type="button"
-            onClick={() => switchTab('login')}
-            className="mt-6 w-full h-12 rounded-xl bg-[#1a47b0] hover:bg-[#2563eb] text-white text-[15px] font-semibold cursor-pointer"
+            type="submit"
+            disabled={busy}
+            className="w-full h-12 !mt-5 rounded-xl bg-[#1a47b0] hover:bg-[#2563eb] active:scale-[0.99] disabled:opacity-70 text-white text-[15px] font-semibold shadow-[0_10px_24px_-10px_rgba(26,71,176,0.85)] flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
-            Go to Log in
+            {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+            {busy ? (tab === 'register' ? 'Creating account…' : 'Logging in…') : tab === 'register' ? 'Create account' : 'Log in'}
           </button>
-        </div>
-      ) : (
-        <>
-          <h2 className="text-[32px] font-bold tracking-tight !text-[#0f1838] dark:!text-white">
-            {tab === 'register' ? 'Create account' : 'Sign in'}
-          </h2>
-          <p className="mt-1 mb-6 text-[13.5px] text-slate-500 dark:text-slate-400">
-            {tab === 'register' ? 'It takes less than a minute.' : 'Log in to continue to the Studio.'}
-          </p>
+        </form>
 
-          <form onSubmit={submit} className="space-y-3" noValidate aria-busy={busy}>
-            {tab === 'register' ? (
-              <>
-                <PhoneField country={country} onCountry={setCountry} value={mobile} onChange={setMobile} bad={errOn('mobile')} />
-                <Floating id="username" label="Username" autoComplete="username" maxLength={20}
-                  value={username} onChange={(v) => setUsername(v.replace(/\s/g, ''))} bad={errOn('username')} />
-                <Floating id="email" label="Email" type="email" autoComplete="email" inputMode="email" maxLength={254}
-                  value={email} onChange={(v) => setEmail(v.replace(/\s/g, ''))} bad={errOn('email')} />
-              </>
-            ) : (
-              <Floating id="identifier" label="Email, mobile number or username" autoComplete="username"
-                value={identifier} onChange={setIdentifier} bad={errOn('identifier')} />
-            )}
-            <Floating id="password" label={tab === 'register' ? 'Password (8+ characters)' : 'Password'} type={showPw ? 'text' : 'password'}
-              autoComplete={tab === 'register' ? 'new-password' : 'current-password'} maxLength={128} value={password} onChange={setPassword} bad={errOn('password')} suffix={eye} />
-
-            {error && (
-              <div role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
-                {error.text}
-                {tab === 'login' && error.field !== 'identifier' && (
-                  <Link
-                    href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
-                    className="block mt-1.5 text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"
-                  >
-                    Forgot password? Reset it by email
-                  </Link>
-                )}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full h-12 !mt-5 rounded-xl bg-[#1a47b0] hover:bg-[#2563eb] active:scale-[0.99] disabled:opacity-70 text-white text-[15px] font-semibold shadow-[0_10px_24px_-10px_rgba(26,71,176,0.85)] flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
-              {busy ? (tab === 'register' ? 'Creating account…' : 'Logging in…') : tab === 'register' ? 'Create account' : 'Log in'}
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
-            {tab === 'register' ? 'Already registered? ' : "Don't have an account? "}
-            <button type="button" onClick={() => switchTab(tab === 'register' ? 'login' : 'register')} className="font-semibold text-[#1a47b0] hover:underline cursor-pointer">
-              {tab === 'register' ? 'Log in' : 'Register'}
-            </button>
-          </p>
-        </>
-      )}
+        <p className="mt-5 text-center text-[13px] text-slate-500 dark:text-slate-400">
+          {tab === 'register' ? 'Already registered? ' : "Don't have an account? "}
+          <button type="button" onClick={() => switchTab(tab === 'register' ? 'login' : 'register')} className="font-semibold text-[#1a47b0] hover:underline cursor-pointer">
+            {tab === 'register' ? 'Log in' : 'Register'}
+          </button>
+        </p>
+      </>
     </div>
   );
 }
