@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { PhoneField } from '../../components/common/PhoneField';
 import { COUNTRIES, guessCountry, type Country } from '../../lib/countries';
 import { StampAuthLayout } from '../../components/common/StampSeal';
-import { safeNext } from '../../lib/auth-client';
+import { safeNext, FORGOT_PASSWORD_ON } from '../../lib/auth-client';
 
 type Tab = 'register' | 'login';
 
@@ -203,7 +203,7 @@ function AuthForm() {
           <Floating id="password" label={tab === 'register' ? 'Password (8+ characters)' : 'Password'} type={showPw ? 'text' : 'password'}
             autoComplete={tab === 'register' ? 'new-password' : 'current-password'} maxLength={128} value={password} onChange={setPassword} bad={errOn('password')} suffix={eye} />
 
-          {tab === 'login' && !(error && error.field !== 'identifier') && (
+          {FORGOT_PASSWORD_ON && tab === 'login' && !(error && error.field !== 'identifier') && (
             <div className="flex justify-end -mt-1">
               <Link
                 href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
@@ -217,7 +217,7 @@ function AuthForm() {
           {error && (
             <div role="alert" className="text-[13px] text-rose-600 dark:text-rose-400 px-0.5">
               {error.text}
-              {tab === 'login' && error.field !== 'identifier' && (
+              {FORGOT_PASSWORD_ON && tab === 'login' && error.field !== 'identifier' && (
                 <Link
                   href={`/forgot-password${identifier.includes('@') ? `?email=${encodeURIComponent(identifier.trim())}` : ''}`}
                   className="block mt-1.5 text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline"

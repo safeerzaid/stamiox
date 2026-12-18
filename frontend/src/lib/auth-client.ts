@@ -20,6 +20,12 @@ export const authClient = createAuthClient({
 });
 
 /**
+ * "Forgot password" is switched OFF for now (decided by the owner). To turn it back on, set
+ * NEXT_PUBLIC_FORGOT_PASSWORD=on for the website build (Coolify: frontend Environment Variables) and redeploy.
+ */
+export const FORGOT_PASSWORD_ON = process.env.NEXT_PUBLIC_FORGOT_PASSWORD === 'on';
+
+/**
  * Only same-site relative paths are used after login ("/editor", "/templates?x=1").
  * Absolute URLs, "//host", backslashes and control characters fall back to /editor.
  */

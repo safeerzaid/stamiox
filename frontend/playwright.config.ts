@@ -62,6 +62,8 @@ export default defineConfig({
       env: {
         BACKEND_ORIGIN: `http://localhost:${BACKEND_PORT}`,
         NEXT_DIST_DIR: process.env.E2E_PROD ? '.next-e2e-prod' : '.next-e2e',
+        // the tests keep checking the forgot-password flow so it still works when switched back on
+        NEXT_PUBLIC_FORGOT_PASSWORD: 'on',
       },
     },
   ],

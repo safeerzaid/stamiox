@@ -238,7 +238,7 @@ export const auth = betterAuth({
           if (!mobile) throw generic('Please enter a valid mobile number.');
           // one account per mobile number: say so clearly (the database would only refuse with a vague error)
           if (await authPrisma.user.findUnique({ where: { mobile }, select: { id: true } })) {
-            throw new APIError('UNPROCESSABLE_ENTITY', { code: 'MOBILE_TAKEN', message: 'This mobile number is already registered. Log in instead, or use “Forgot password?”.' });
+            throw new APIError('UNPROCESSABLE_ENTITY', { code: 'MOBILE_TAKEN', message: 'This mobile number is already registered. Log in instead.' });
           }
           const body = {
             email: parsed.data.email,

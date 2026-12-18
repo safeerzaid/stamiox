@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { authClient, TOO_MANY } from '../../lib/auth-client';
+import { authClient, TOO_MANY, FORGOT_PASSWORD_ON } from '../../lib/auth-client';
 import { AuthPage, Title, Field, PrimaryButton, Notice } from '../../components/auth/AuthUi';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -82,6 +82,20 @@ export default function ForgotPasswordPage() {
       setBusy(false);
     }
   };
+
+  if (!FORGOT_PASSWORD_ON) {
+    return (
+      <AuthPage>
+        <Title>Forgot password</Title>
+        <div className="space-y-4">
+          <Notice tone="info">Password reset is not available right now. Please contact support if you cannot log in.</Notice>
+          <Link href="/login?tab=login" className="block text-center text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline">
+            Back to Log in
+          </Link>
+        </div>
+      </AuthPage>
+    );
+  }
 
   if (step === 'done') {
     return (

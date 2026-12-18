@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { authClient, TOO_MANY } from '../../lib/auth-client';
+import { authClient, TOO_MANY, FORGOT_PASSWORD_ON } from '../../lib/auth-client';
 import { AuthPage, Title, Field, PrimaryButton, Notice, Spinner } from '../../components/auth/AuthUi';
 
 const BAD_LINK = 'This reset link is invalid, has expired or was already used. Ask for a new one.';
@@ -23,9 +23,11 @@ function ResetForm() {
     return (
       <div className="space-y-4">
         <Notice tone="error">{BAD_LINK}</Notice>
-        <Link href="/forgot-password" className="block text-center text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline">
-          Get a new link
-        </Link>
+        {FORGOT_PASSWORD_ON && (
+          <Link href="/forgot-password" className="block text-center text-[14px] font-semibold text-[#1a47b0] dark:text-blue-300 hover:underline">
+            Get a new link
+          </Link>
+        )}
       </div>
     );
   }
